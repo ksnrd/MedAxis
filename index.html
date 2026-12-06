@@ -303,7 +303,7 @@ function renderOPVisits(){
  document.getElementById("opEmpty").classList.toggle("hidden",rows.length>0);
 }
 const OP_STATUSES=["Registered","Checked-in","In Consultation","Completed"];
-renderOPManagement(){
+function renderOPManagement(){
  const all=getOPVisits();
  const counts={Registered:0,"Checked-in":0,"In Consultation":0,Completed:0};
  all.forEach(v=>{if(!v.status)v.status="Registered";if(counts[v.status]!==undefined)counts[v.status]++;});
