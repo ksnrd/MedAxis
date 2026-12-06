@@ -162,7 +162,7 @@ function savePatients(rows){patientCache=rows}
 function showView(view){["dashboard","register","patients","details","opregister","opmanagement"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 function mapPatientFromDb(row){
- return {mrn:row.mrn,firstName:row.first_name||"",middleName:row.middle_name||"",lastName:row.last_name||"",
+ return {id:row.id,mrn:row.mrn,firstName:row.first_name||"",middleName:row.middle_name||"",lastName:row.last_name||"",
  dob:row.date_of_birth||"",gender:row.gender||"",bloodGroup:row.blood_group||"",maritalStatus:row.marital_status||"",
  mobile:row.phone||"",email:row.email||"",address:row.address||"",city:row.city||"",state:row.state||"",pinCode:row.pin_code||"",
  emergencyName:row.emergency_contact_name||"",emergencyMobile:row.emergency_contact_phone||"",
@@ -230,70 +230,80 @@ function formatDate(value){if(!value)return "—";let d=new Date(value.length===
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
 const OP_STORAGE_KEY="medaxis_op_visits_v1";
-const OP_DEPARTMENTS={
- "General Medicine":["Dr. Ananya Rao","Dr. Kiran Kumar","Dr. Meera Shah"],
- "Cardiology":["Dr. Rahul Menon","Dr. Priya Nair"],
- "Orthopedics":["Dr. Arjun Reddy","Dr. Sneha Iyer"],
- "Pediatrics":["Dr. Kavya Sharma","Dr. Vivek Rao"],
- "Dermatology":["Dr. Neha Kapoor","Dr. Sandeep Joshi"],
- "Gynecology":["Dr. Divya Ramesh","Dr. Pooja Menon"]
-};
-function getOPVisits(){try{return JSON.parse(localStorage.getItem(OP_STORAGE_KEY)||"[]")}catch(e){return []}}
-function saveOPVisits(rows){localStorage.setItem(OP_STORAGE_KEY,JSON.stringify(rows))}
+let opVisitCache=[],departmentCache=[],doctorCache=[];
+function getOPVisits(){return opVisitCache}
+function saveOPVisits(rows){opVisitCache=rows}
+async function loadOPReferenceData(){
+ const [deptResult,docResult,visitResult]=await Promise.all([
+  window.medaxisSupabase.from("departments").select("id,code,name,active").eq("active",true).order("name"),
+  window.medaxisSupabase.from("doctors").select("id,doctor_code,name,department_id,specialization,active").eq("active",true).order("name"),
+  window.medaxisSupabase.from("op_visits").select("id,op_number,patient_id,department_id,doctor_id,consultation_type,visit_date,remarks,status,created_at,patients(mrn,first_name,middle_name,last_name),departments(name),doctors(name)").order("created_at",{ascending:false})
+ ]);
+ if(deptResult.error)throw deptResult.error;
+ if(docResult.error)throw docResult.error;
+ if(visitResult.error)throw visitResult.error;
+ departmentCache=deptResult.data||[];doctorCache=docResult.data||[];
+ opVisitCache=(visitResult.data||[]).map(r=>({
+  id:r.id,opNumber:r.op_number,mrn:r.patients?.mrn||"",patientName:[r.patients?.first_name,r.patients?.middle_name,r.patients?.last_name].filter(Boolean).join(" "),
+  patientId:r.patient_id,departmentId:r.department_id,doctorId:r.doctor_id,
+  department:r.departments?.name||"",consultant:r.doctors?.name||"",visitType:r.consultation_type,
+  visitDate:r.visit_date,remarks:r.remarks,status:r.status||"Registered",registeredAt:r.created_at
+ }));
+}
 function loadOPForm(){
- const patientSelect=document.getElementById("opPatient");
- const current=patientSelect.value;
- const patients=getPatients();
+ const patientSelect=document.getElementById("opPatient"),current=patientSelect.value,patients=getPatients();
+ patientSelect.innerHTML='<option value="">-- Search by MRN or patient name --option>'.replace("--option>","-->");
  patientSelect.innerHTML='<option value="">-- Search by MRN or patient name --</option>'+patients.map(p=>'<option value="'+esc(p.mrn)+'">'+esc(p.mrn+' - '+patientName(p)+' - '+p.mobile)+'</option>').join("");
  if(patients.some(p=>p.mrn===current))patientSelect.value=current;
- const dept=document.getElementById("opDepartment");
- if(!dept.options.length||dept.options.length===1)dept.innerHTML='<option value="">-- Select Department --</option>'+Object.keys(OP_DEPARTMENTS).map(d=>'<option value="'+esc(d)+'">'+esc(d)+'</option>').join("");
+ const dept=document.getElementById("opDepartment"),selected=dept.value;
+ dept.innerHTML='<option value="">-- Select Department --</option>'+departmentCache.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
+ if(departmentCache.some(d=>d.id===selected))dept.value=selected;
  loadConsultants();showSelectedOPPatient();renderOPVisits();
 }
 function loadConsultants(){
- const department=document.getElementById("opDepartment").value;
- const doctors=OP_DEPARTMENTS[department]||[];
- document.getElementById("opConsultant").innerHTML='<option value="">-- Select Doctor --</option>'+doctors.map(d=>'<option value="'+esc(d)+'">'+esc(d)+'</option>').join("");
+ const departmentId=document.getElementById("opDepartment").value,select=document.getElementById("opConsultant"),selected=select.value;
+ const doctors=doctorCache.filter(d=>d.department_id===departmentId);
+ select.innerHTML='<option value="">-- Select Doctor --</option>'+doctors.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
+ if(doctors.some(d=>d.id===selected))select.value=selected;
 }
 function showSelectedOPPatient(){
- const mrn=document.getElementById("opPatient").value;
- const p=getPatients().find(x=>x.mrn===mrn);
- const box=document.getElementById("opPatientSummary");
+ const mrn=document.getElementById("opPatient").value,p=getPatients().find(x=>x.mrn===mrn),box=document.getElementById("opPatientSummary");
  if(!p){box.innerHTML='<div class="detail-item"><div class="detail-label">Patient Details</div><div class="detail-value">Select a registered patient to view details.</div></div>';return}
  const details=[["MRN",p.mrn],["Patient Name",patientName(p)],["Gender",p.gender],["Date of Birth",formatDate(p.dob)],["Mobile",p.mobile],["Blood Group",p.bloodGroup||"—"]];
  box.innerHTML=details.map(([k,v])=>'<div class="detail-item"><div class="detail-label">'+esc(k)+'</div><div class="detail-value">'+esc(v||"—")+'</div></div>').join("");
 }
 function showOPAlert(type,message){const el=document.getElementById("opAlert");el.className="alert "+type;el.textContent=message;el.style.display="block"}
-function resetOPForm(){
- document.getElementById("opForm").reset();document.getElementById("opAlert").style.display="none";
- document.getElementById("opVisitDate").value=new Date().toISOString().slice(0,10);
- loadOPForm();
-}
+function resetOPForm(){document.getElementById("opForm").reset();document.getElementById("opAlert").style.display="none";document.getElementById("opVisitDate").value=new Date().toISOString().slice(0,10);loadOPForm()}
 function generateOPNumber(){
- const rows=getOPVisits(),today=new Date(),datePart=today.getFullYear().toString()+String(today.getMonth()+1).padStart(2,"0")+String(today.getDate()).padStart(2,"0");
- let n;do{n="OP"+datePart+String(Math.floor(1+Math.random()*9999)).padStart(4,"0")}while(rows.some(x=>x.opNumber===n));return n;
+ const today=new Date(),datePart=today.getFullYear().toString()+String(today.getMonth()+1).padStart(2,"0")+String(today.getDate()).padStart(2,"0");
+ let n;do{n="OP"+datePart+String(Math.floor(1+Math.random()*9999)).padStart(4,"0")}while(opVisitCache.some(x=>x.opNumber===n));return n;
 }
-document.getElementById("opForm").addEventListener("submit",function(e){
+document.getElementById("opForm").addEventListener("submit",async function(e){
  e.preventDefault();
- const mrn=document.getElementById("opPatient").value,department=document.getElementById("opDepartment").value,consultant=document.getElementById("opConsultant").value,visitType=document.getElementById("opVisitType").value,visitDate=document.getElementById("opVisitDate").value;
+ const mrn=document.getElementById("opPatient").value,departmentId=document.getElementById("opDepartment").value,doctorId=document.getElementById("opConsultant").value,visitType=document.getElementById("opVisitType").value,visitDate=document.getElementById("opVisitDate").value;
  const patient=getPatients().find(p=>p.mrn===mrn);
  if(!patient){showOPAlert("error","Please select a registered patient.");return}
- if(!department||!consultant||!visitType||!visitDate){showOPAlert("error","Please complete all mandatory visit details.");return}
- const visit={status:"Registered",opNumber:generateOPNumber(),mrn:patient.mrn,patientName:patientName(patient),department,consultant,visitType,visitDate,remarks:document.getElementById("opRemarks").value.trim(),registeredAt:new Date().toISOString()};
- const rows=getOPVisits();rows.unshift(visit);saveOPVisits(rows);
- showOPAlert("success","OP visit successfully registered. OP Number: "+visit.opNumber);
- document.getElementById("opForm").reset();document.getElementById("opVisitDate").value=new Date().toISOString().slice(0,10);
- loadOPForm();document.getElementById("opAlert").className="alert success";document.getElementById("opAlert").textContent="OP visit successfully registered. OP Number: "+visit.opNumber;document.getElementById("opAlert").style.display="block";
+ if(!departmentId||!doctorId||!visitType||!visitDate){showOPAlert("error","Please complete all mandatory visit details.");return}
+ const opNumber=generateOPNumber(),payload={op_number:opNumber,patient_id:patient.id,department_id:departmentId,doctor_id:doctorId,consultation_type:visitType,visit_date:visitDate,remarks:document.getElementById("opRemarks").value.trim()||null,status:"Registered"};
+ const button=document.querySelector('#opForm button[type="submit"]');button.disabled=true;
+ try{
+  const {data,error}=await window.medaxisSupabase.from("op_visits").insert(payload).select("id,op_number,patient_id,department_id,doctor_id,consultation_type,visit_date,remarks,status,created_at").single();
+  if(error)throw error;
+  const dept=departmentCache.find(x=>x.id===departmentId),doc=doctorCache.find(x=>x.id===doctorId);
+  opVisitCache.unshift({id:data.id,opNumber:data.op_number,mrn:patient.mrn,patientName:patientName(patient),patientId:data.patient_id,departmentId,doctorId,department:dept?.name||"",consultant:doc?.name||"",visitType:data.consultation_type,visitDate:data.visit_date,remarks:data.remarks,status:data.status,registeredAt:data.created_at});
+  await window.medaxisSupabase.from("visit_status_history").insert({op_visit_id:data.id,old_status:null,new_status:"Registered"});
+  document.getElementById("opForm").reset();document.getElementById("opVisitDate").value=new Date().toISOString().slice(0,10);
+  loadOPForm();showOPAlert("success","OP visit successfully registered. OP Number: "+opNumber);
+ }catch(error){showOPAlert("error",error.message||"Unable to register OP visit.")}
+ finally{button.disabled=false}
 });
 function renderOPVisits(){
  const rows=getOPVisits();document.getElementById("opCount").textContent=rows.length+" VISITS";
  document.getElementById("opRows").innerHTML=rows.slice(0,10).map(v=>'<tr><td><strong>'+esc(v.opNumber)+'</strong></td><td>'+esc(v.mrn)+'</td><td>'+esc(v.patientName)+'</td><td>'+esc(v.department)+'</td><td>'+esc(v.consultant)+'</td><td>'+esc(v.visitType)+'</td><td>'+formatDate(v.visitDate)+'</td></tr>').join("");
  document.getElementById("opEmpty").classList.toggle("hidden",rows.length>0);
 }
-
-
 const OP_STATUSES=["Registered","Checked-in","In Consultation","Completed"];
-function renderOPManagement(){
+renderOPManagement(){
  const all=getOPVisits();
  const counts={Registered:0,"Checked-in":0,"In Consultation":0,Completed:0};
  all.forEach(v=>{if(!v.status)v.status="Registered";if(counts[v.status]!==undefined)counts[v.status]++;});
@@ -315,22 +325,22 @@ function renderOPManagement(){
  }).join("");
  document.getElementById("opManagementEmpty").classList.toggle("hidden",rows.length>0);
 }
-function updateOPStatus(opNumber,status){
+async function updateOPStatus(opNumber,status){
  if(!OP_STATUSES.includes(status))return;
- const rows=getOPVisits();
- const visit=rows.find(v=>v.opNumber===opNumber);
- if(!visit)return;
- visit.status=status;
- visit.statusUpdatedAt=new Date().toISOString();
- saveOPVisits(rows);
- renderOPManagement();
- renderOPVisits();
+ const visit=opVisitCache.find(v=>v.opNumber===opNumber);if(!visit)return;
+ const oldStatus=visit.status;
+ const {error}=await window.medaxisSupabase.from("op_visits").update({status}).eq("id",visit.id);
+ if(error){alert("Unable to update visit status: "+error.message);renderOPManagement();return}
+ const history=await window.medaxisSupabase.from("visit_status_history").insert({op_visit_id:visit.id,old_status:oldStatus,new_status:status});
+ if(history.error){alert("Status updated, but history could not be saved: "+history.error.message);}
+ visit.status=status;renderOPManagement();renderOPVisits();
 }
 
 window.initializeMedAxisData=async function(){
  try{
   await loadPatientsFromDatabase();
-  renderDashboard();renderPatients();loadOPForm();
+  await loadOPReferenceData();
+  renderDashboard();renderPatients();loadOPForm();renderOPManagement();
   document.getElementById("opVisitDate").value=new Date().toISOString().slice(0,10);
  }catch(error){
   const msg=document.getElementById("authMessage");
