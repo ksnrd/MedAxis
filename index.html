@@ -113,7 +113,7 @@ const fieldIds=["firstName","middleName","lastName","dob","gender","bloodGroup",
 let editingMrn=null,selectedMrn=null;
 function getPatients(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]")}catch(e){return []}}
 function savePatients(rows){localStorage.setItem(STORAGE_KEY,JSON.stringify(rows))}
-function showView(view){["dashboard","register","patients","details"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();window.scrollTo({top:0,behavior:"smooth"})}
+function showView(view){["dashboard","register","patients","details","opregister"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 function patientName(p){return [p.firstName,p.middleName,p.lastName].filter(Boolean).join(" ")}
 function generateMrn(){let rows=getPatients(),n;do{n="MAX"+Math.floor(100000+Math.random()*900000)}while(rows.some(p=>p.mrn===n));return n}
