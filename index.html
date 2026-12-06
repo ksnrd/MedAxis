@@ -32,6 +32,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <button class="nav-btn" data-view="register"><span class="nav-icon">＋</span>Patient Registration</button>
 <button class="nav-btn" data-view="patients"><span class="nav-icon">♙</span>Patient Search</button>
 <button class="nav-btn" data-view="opregister"><span class="nav-icon">＋</span>OP Registration</button>
+<button class="nav-btn" data-view="opmanagement"><span class="nav-icon">☷</span>OP Visit Management</button>
 </aside>
 <main>
 <section id="dashboardView">
@@ -105,6 +106,27 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <div class="notice">Sample departments and doctors are provided for UI testing. OP visits are stored only in this browser and are not connected to a hospital database.</div>
 </section>
 
+
+<section id="opmanagementView" class="hidden">
+<div class="page-head"><div><h1>OP Visit Management</h1><p class="subtitle">Track outpatient visits from registration through completion.</p></div><span class="tag">VISIT WORKLIST</span></div>
+<div class="cards">
+<div class="stat"><span class="stat-icon">▣</span><div class="stat-label">Registered</div><div class="stat-value" id="opStatusRegistered">0</div></div>
+<div class="stat"><span class="stat-icon">◷</span><div class="stat-label">Checked-in</div><div class="stat-value" id="opStatusCheckedIn">0</div></div>
+<div class="stat"><span class="stat-icon">✓</span><div class="stat-label">Completed</div><div class="stat-value" id="opStatusCompleted">0</div></div>
+</div>
+<div class="panel">
+<div class="toolbar">
+<input class="search" id="opManagementSearch" placeholder="Search OP number, MRN, patient or doctor..." oninput="renderOPManagement()">
+<select id="opStatusFilter" style="max-width:210px" onchange="renderOPManagement()">
+<option value="">All statuses</option><option>Registered</option><option>Checked-in</option><option>In Consultation</option><option>Completed</option>
+</select>
+<span class="tag" id="opManagementCount">0 VISITS</span>
+</div>
+<div class="table-wrap"><table><thead><tr><th>OP Number</th><th>MRN</th><th>Patient</th><th>Department / Doctor</th><th>Visit Date</th><th>Status</th><th>Update Status</th></tr></thead><tbody id="opManagementRows"></tbody></table></div>
+<div id="opManagementEmpty" class="empty">No OP visits found. Register an OP visit first.</div>
+</div>
+<div class="notice">Status changes are saved in this browser only. This prototype does not yet send notifications or update a central hospital database.</div>
+</section>
 <footer class="notice">MedAxis Patient Management · Frontend prototype</footer>
 </main></div>
 <script>
@@ -113,7 +135,7 @@ const fieldIds=["firstName","middleName","lastName","dob","gender","bloodGroup",
 let editingMrn=null,selectedMrn=null;
 function getPatients(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]")}catch(e){return []}}
 function savePatients(rows){localStorage.setItem(STORAGE_KEY,JSON.stringify(rows))}
-function showView(view){["dashboard","register","patients","details","opregister"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();window.scrollTo({top:0,behavior:"smooth"})}
+function showView(view){["dashboard","register","patients","details","opregister","opmanagement"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 function patientName(p){return [p.firstName,p.middleName,p.lastName].filter(Boolean).join(" ")}
 function generateMrn(){let rows=getPatients(),n;do{n="MAX"+Math.floor(100000+Math.random()*900000)}while(rows.some(p=>p.mrn===n));return n}
@@ -191,6 +213,42 @@ function renderOPVisits(){
  const rows=getOPVisits();document.getElementById("opCount").textContent=rows.length+" VISITS";
  document.getElementById("opRows").innerHTML=rows.slice(0,10).map(v=>'<tr><td><strong>'+esc(v.opNumber)+'</strong></td><td>'+esc(v.mrn)+'</td><td>'+esc(v.patientName)+'</td><td>'+esc(v.department)+'</td><td>'+esc(v.consultant)+'</td><td>'+esc(v.visitType)+'</td><td>'+formatDate(v.visitDate)+'</td></tr>').join("");
  document.getElementById("opEmpty").classList.toggle("hidden",rows.length>0);
+}
+
+
+const OP_STATUSES=["Registered","Checked-in","In Consultation","Completed"];
+function renderOPManagement(){
+ const all=getOPVisits();
+ const counts={Registered:0,"Checked-in":0,"In Consultation":0,Completed:0};
+ all.forEach(v=>{if(!v.status)v.status="Registered";if(counts[v.status]!==undefined)counts[v.status]++;});
+ document.getElementById("opStatusRegistered").textContent=counts.Registered;
+ document.getElementById("opStatusCheckedIn").textContent=counts["Checked-in"]+counts["In Consultation"];
+ document.getElementById("opStatusCompleted").textContent=counts.Completed;
+ const q=(document.getElementById("opManagementSearch").value||"").toLowerCase();
+ const filter=document.getElementById("opStatusFilter").value;
+ const rows=all.filter(v=>{
+  const status=v.status||"Registered";
+  const hay=[v.opNumber,v.mrn,v.patientName,v.department,v.consultant].join(" ").toLowerCase();
+  return (!q||hay.includes(q))&&(!filter||status===filter);
+ });
+ document.getElementById("opManagementCount").textContent=rows.length+" VISITS";
+ document.getElementById("opManagementRows").innerHTML=rows.map(v=>{
+  const status=v.status||"Registered";
+  const options=OP_STATUSES.map(s=>'<option value="'+esc(s)+'" '+(s===status?"selected":"")+'>'+esc(s)+'</option>').join("");
+  return '<tr><td><strong>'+esc(v.opNumber)+'</strong></td><td>'+esc(v.mrn)+'</td><td>'+esc(v.patientName)+'</td><td>'+esc(v.department)+'<br><span style="color:#647484">'+esc(v.consultant)+'</span></td><td>'+formatDate(v.visitDate)+'</td><td><span class="badge">'+esc(status)+'</span></td><td><select aria-label="Update visit status" onchange="updateOPStatus(\''+esc(v.opNumber)+'\',this.value)">'+options+'</select></td></tr>';
+ }).join("");
+ document.getElementById("opManagementEmpty").classList.toggle("hidden",rows.length>0);
+}
+function updateOPStatus(opNumber,status){
+ if(!OP_STATUSES.includes(status))return;
+ const rows=getOPVisits();
+ const visit=rows.find(v=>v.opNumber===opNumber);
+ if(!visit)return;
+ visit.status=status;
+ visit.statusUpdatedAt=new Date().toISOString();
+ saveOPVisits(rows);
+ renderOPManagement();
+ renderOPVisits();
 }
 
 renderDashboard();
