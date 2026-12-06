@@ -27,6 +27,7 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
+      # Keep one Pages artifact upload per workflow run; deploy-pages expects a single artifact.
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
