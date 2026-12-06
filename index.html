@@ -21,10 +21,31 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 .detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.detail-item{padding:12px;background:#f8fafb;border-radius:8px}.detail-label{font-size:10px;color:var(--muted);margin-bottom:5px}.detail-value{font-size:13px;font-weight:650;overflow-wrap:anywhere}.hidden{display:none!important}.notice{font-size:11px;color:var(--muted);line-height:1.5;margin-top:14px}
 @media(max-width:800px){.sidebar{width:190px}main{padding:24px 18px}.cards{grid-template-columns:1fr 1fr}.detail-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.layout{display:block}.sidebar{width:100%;display:flex;gap:5px;padding:9px;border-right:0;border-bottom:1px solid var(--border);overflow-x:auto}.nav-label{display:none}.nav-btn{width:auto;white-space:nowrap;padding:9px 10px}.topbar{padding:0 15px}.user-chip{display:none}main{padding:22px 13px}.page-head{align-items:flex-start;flex-direction:column}.cards{grid-template-columns:1fr}.grid,.detail-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.form-card,.panel{padding:16px}.actions{flex-direction:column-reverse}.actions .btn{width:100%}}
+
+.auth-screen{position:fixed;inset:0;z-index:1000;background:linear-gradient(135deg,#eef5f8,#f7fafc);display:grid;place-items:center;padding:20px}
+.auth-card{width:min(420px,100%);background:#fff;border:1px solid var(--border);border-radius:16px;padding:30px;box-shadow:0 15px 45px rgba(20,55,75,.12)}
+.auth-card h1{font-size:23px;margin:0 0 8px}.auth-card p{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 22px}
+.auth-card .field{margin-bottom:15px}.auth-message{font-size:12px;line-height:1.5;margin-top:12px;color:var(--danger);min-height:18px}
+.auth-actions{display:flex;gap:10px;align-items:center}.auth-actions .btn{width:100%}
+.logout-btn{border:1px solid var(--border);background:#fff;color:var(--muted);border-radius:8px;padding:8px 11px;font-size:12px;font-weight:700}
+
 </style>
 </head>
 <body>
-<header class="topbar"><div class="brand"><div class="logo">M</div><div><div class="brand-title">MedAxis</div><div class="brand-subtitle">Hospital Information Management System</div></div></div><div class="user-chip">PATIENT MANAGEMENT</div></header>
+<div id="authScreen" class="auth-screen">
+  <div class="auth-card">
+    <div class="brand" style="margin-bottom:22px"><div class="logo">M</div><div><div class="brand-title">MedAxis</div><div class="brand-subtitle">Staff sign in</div></div></div>
+    <h1>Welcome back</h1>
+    <p>Sign in with the staff account created in your Supabase project.</p>
+    <form id="loginForm">
+      <div class="field"><label for="loginEmail">Email address</label><input id="loginEmail" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+      <div class="auth-actions"><button class="btn btn-primary" id="loginButton" type="submit">Sign in</button></div>
+      <div id="authMessage" class="auth-message" role="status"></div>
+    </form>
+  </div>
+</div>
+<header class="topbar"><div class="brand"><div class="logo">M</div><div><div class="brand-title">MedAxis</div><div class="brand-subtitle">Hospital Information Management System</div></div></div><div style="display:flex;align-items:center;gap:10px"><div class="user-chip" id="signedInUser">PATIENT MANAGEMENT</div><button class="logout-btn" id="logoutButton" type="button">Sign out</button></div></header>
 <div class="layout">
 <aside class="sidebar">
 <div class="nav-label">WORKSPACE</div>
@@ -129,6 +150,8 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 </section>
 <footer class="notice">MedAxis Patient Management · Frontend prototype</footer>
 </main></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
 <script>
 const STORAGE_KEY="medaxis_patients_v1";
 const fieldIds=["firstName","middleName","lastName","dob","gender","bloodGroup","maritalStatus","mobile","email","address","city","state","pinCode","emergencyName","emergencyMobile","relationship"];
@@ -254,5 +277,45 @@ function updateOPStatus(opNumber,status){
 renderDashboard();
 loadOPForm();
 document.getElementById("opVisitDate").value=new Date().toISOString().slice(0,10);
+</script>
+<script>
+(function(){
+  const screen=document.getElementById("authScreen");
+  const form=document.getElementById("loginForm");
+  const message=document.getElementById("authMessage");
+  const loginButton=document.getElementById("loginButton");
+  const logoutButton=document.getElementById("logoutButton");
+  const config=window.MEDAXIS_SUPABASE_CONFIG||{};
+  if(!window.supabase||!config.url||!config.anonKey||config.anonKey==="PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE"){
+    message.textContent="Setup required: add your Supabase publishable key in supabase-config.js, then reload this page.";
+    loginButton.disabled=true;
+    return;
+  }
+  const client=window.supabase.createClient(config.url,config.anonKey);
+  window.medaxisSupabase=client;
+  function showSession(session){
+    screen.classList.toggle("hidden",!!session);
+    logoutButton.classList.toggle("hidden",!session);
+    document.getElementById("signedInUser").textContent=session&&session.user?session.user.email:"PATIENT MANAGEMENT";
+  }
+  form.addEventListener("submit",async function(event){
+    event.preventDefault();
+    message.textContent="";
+    loginButton.disabled=true;
+    loginButton.textContent="Signing in...";
+    const email=document.getElementById("loginEmail").value.trim();
+    const password=document.getElementById("loginPassword").value;
+    const result=await client.auth.signInWithPassword({email,password});
+    if(result.error){message.textContent=result.error.message;}
+    loginButton.disabled=false;
+    loginButton.textContent="Sign in";
+  });
+  logoutButton.addEventListener("click",async function(){
+    const result=await client.auth.signOut();
+    if(result.error)message.textContent=result.error.message;
+  });
+  client.auth.onAuthStateChange(function(_event,session){showSession(session);});
+  client.auth.getSession().then(function(result){showSession(result.data.session);});
+})();
 </script>
 </body></html>
