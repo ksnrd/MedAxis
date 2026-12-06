@@ -203,7 +203,7 @@ document.getElementById("opForm").addEventListener("submit",function(e){
  const patient=getPatients().find(p=>p.mrn===mrn);
  if(!patient){showOPAlert("error","Please select a registered patient.");return}
  if(!department||!consultant||!visitType||!visitDate){showOPAlert("error","Please complete all mandatory visit details.");return}
- const visit={opNumber:generateOPNumber(),mrn:patient.mrn,patientName:patientName(patient),department,consultant,visitType,visitDate,remarks:document.getElementById("opRemarks").value.trim(),registeredAt:new Date().toISOString()};
+ const visit={status:"Registered",opNumber:generateOPNumber(),mrn:patient.mrn,patientName:patientName(patient),department,consultant,visitType,visitDate,remarks:document.getElementById("opRemarks").value.trim(),registeredAt:new Date().toISOString()};
  const rows=getOPVisits();rows.unshift(visit);saveOPVisits(rows);
  showOPAlert("success","OP visit successfully registered. OP Number: "+visit.opNumber);
  document.getElementById("opForm").reset();document.getElementById("opVisitDate").value=new Date().toISOString().slice(0,10);
