@@ -1,88 +1,110 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MedAxis | Patient Registration</title>
-  <style>
-    :root{--primary:#176b87;--primary-dark:#10536b;--bg:#f3f7fa;--surface:#fff;--text:#1d2935;--muted:#647484;--border:#dce5eb;--success:#16834a;--danger:#b42318}
-    *{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text)}
-    .topbar{background:#fff;border-bottom:1px solid var(--border);padding:15px 5%;display:flex;align-items:center;gap:12px}
-    .logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--primary);font-size:21px;font-weight:800}
-    .brand-title{font-weight:750;font-size:18px}.brand-subtitle{color:var(--muted);font-size:12px;margin-top:3px}
-    main{max-width:980px;margin:34px auto;padding:0 18px}.page-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
-    h1{margin:0;font-size:25px}.page-heading p{margin:6px 0 0;color:var(--muted);font-size:14px}
-    .tag{background:#e4f3f7;color:var(--primary-dark);padding:7px 12px;border-radius:20px;font-size:12px;font-weight:700}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:15px;box-shadow:0 5px 22px rgba(20,55,75,.05);overflow:hidden}
-    form{padding:25px}.section{padding:2px 0 22px;margin-bottom:22px;border-bottom:1px solid var(--border)}
-    .section:last-of-type{border-bottom:0;margin-bottom:5px}.section h2{font-size:16px;margin:0 0 18px;display:flex;align-items:center;gap:9px}
-    .section-number{width:25px;height:25px;border-radius:8px;background:#e7f2f6;color:var(--primary);display:grid;place-items:center;font-size:12px}
-    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.field{display:flex;flex-direction:column;gap:7px;min-width:0}.field.full{grid-column:1/-1}
-    label{font-size:13px;font-weight:650}.required{color:var(--danger)}
-    input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padding:11px 12px;font:inherit;font-size:14px;color:var(--text);background:#fff;outline:none;transition:border .15s,box-shadow .15s}
-    input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(23,107,135,.12)}textarea{min-height:82px;resize:vertical}
-    .actions{display:flex;justify-content:flex-end;gap:10px;padding-top:8px}button{border:0;border-radius:8px;padding:11px 19px;font-size:14px;font-weight:700;cursor:pointer}
-    .btn-secondary{background:#edf2f5;color:#344554}.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-dark)}
-    .message{display:none;margin:20px 25px 0;padding:15px;border-radius:10px;background:#e9f7ef;border:1px solid #b9e5ca;color:#145c35}
-    .message strong{display:block;margin-bottom:5px}.mrn{font-weight:800;font-size:19px;margin-top:7px}
-    .error{display:none;margin:0 25px 16px;padding:11px 13px;background:#fff0ef;color:var(--danger);border-radius:8px;font-size:13px}
-    footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
-    @media(max-width:650px){main{margin:22px auto}form{padding:18px}.grid{grid-template-columns:1fr;gap:13px}.field.full{grid-column:auto}.page-heading{align-items:flex-start;flex-direction:column}.actions{flex-direction:column-reverse}button{width:100%}.message,.error{margin-left:18px;margin-right:18px}}
-  </style>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedAxis | Patient Management</title>
+<style>
+:root{--primary:#176b87;--primary-dark:#10536b;--bg:#f3f7fa;--surface:#fff;--text:#1d2935;--muted:#647484;--border:#dce5eb;--success:#16834a;--danger:#b42318}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text)}
+.topbar{height:70px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 4%;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:11px}.logo{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:#fff;background:var(--primary);font-size:21px;font-weight:800}.brand-title{font-weight:750;font-size:18px}.brand-subtitle{color:var(--muted);font-size:11px;margin-top:3px}.user-chip{background:#eaf2f6;color:var(--primary-dark);border-radius:20px;padding:8px 12px;font-size:12px;font-weight:700}
+.layout{display:flex;min-height:calc(100vh - 70px)}.sidebar{width:230px;background:#fff;border-right:1px solid var(--border);padding:22px 14px;flex-shrink:0}.nav-label{font-size:10px;letter-spacing:1px;color:#91a0ad;font-weight:800;padding:0 12px;margin:7px 0 10px}.nav-btn{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:11px 12px;border:0;border-radius:8px;background:transparent;color:#526271;font-size:13px;font-weight:650;margin:3px 0}.nav-btn:hover,.nav-btn.active{background:#eaf4f7;color:var(--primary-dark)}.nav-icon{width:20px;text-align:center;font-size:16px}
+main{width:100%;max-width:1250px;margin:0 auto;padding:30px 34px 45px}.page-head{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:22px}h1{font-size:25px;margin:0}h2{font-size:16px;margin:0 0 16px}.subtitle{font-size:13px;color:var(--muted);margin:6px 0 0}.tag{background:#e4f3f7;color:var(--primary-dark);padding:7px 11px;border-radius:20px;font-size:11px;font-weight:800}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:22px}.stat,.panel,.form-card{background:#fff;border:1px solid var(--border);border-radius:13px;box-shadow:0 4px 18px rgba(20,55,75,.035)}.stat{padding:18px}.stat-label{font-size:12px;color:var(--muted)}.stat-value{font-size:27px;font-weight:800;margin-top:8px}.stat-icon{float:right;background:#eaf4f7;color:var(--primary);padding:9px;border-radius:9px}
+.panel{padding:20px;margin-bottom:18px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.panel-head h2{margin:0}
+button{cursor:pointer;font:inherit}.btn{border:0;border-radius:8px;padding:10px 15px;font-size:13px;font-weight:700}.btn-primary{background:var(--primary);color:white}.btn-primary:hover{background:var(--primary-dark)}.btn-light{background:#edf2f5;color:#344554}.btn-outline{background:#fff;color:var(--primary);border:1px solid #b9d2dc}.btn-small{padding:7px 10px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.field{display:flex;flex-direction:column;gap:7px;min-width:0}.field.full{grid-column:1/-1}label{font-size:12px;font-weight:700}.required{color:var(--danger)}
+input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padding:10px 11px;font:inherit;font-size:13px;color:var(--text);background:#fff;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(23,107,135,.1)}textarea{min-height:72px;resize:vertical}
+.section{padding:2px 0 20px;margin-bottom:19px;border-bottom:1px solid var(--border)}.section:last-of-type{border-bottom:0;margin-bottom:0}.section h2{display:flex;align-items:center;gap:9px}.section-num{width:24px;height:24px;border-radius:7px;background:#e7f2f6;color:var(--primary);display:grid;place-items:center;font-size:11px}
+.form-card{padding:23px}.actions{display:flex;justify-content:flex-end;gap:9px;padding-top:10px}.alert{display:none;padding:12px 14px;border-radius:8px;font-size:13px;margin-bottom:15px}.alert.success{background:#e9f7ef;border:1px solid #b9e5ca;color:#145c35}.alert.error{background:#fff0ef;color:var(--danger)}
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px}.search{max-width:420px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #edf1f4;font-size:12px}th{color:#687987;font-size:11px;background:#f8fafb;font-weight:800}td strong{font-size:12px}.link-btn{border:0;background:transparent;color:var(--primary);font-weight:750;padding:4px 6px}.empty{text-align:center;padding:32px 12px;color:var(--muted);font-size:13px}.badge{display:inline-block;padding:5px 8px;border-radius:20px;background:#edf6f1;color:#24764a;font-size:10px;font-weight:800}
+.detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.detail-item{padding:12px;background:#f8fafb;border-radius:8px}.detail-label{font-size:10px;color:var(--muted);margin-bottom:5px}.detail-value{font-size:13px;font-weight:650;overflow-wrap:anywhere}.hidden{display:none!important}.notice{font-size:11px;color:var(--muted);line-height:1.5;margin-top:14px}
+@media(max-width:800px){.sidebar{width:190px}main{padding:24px 18px}.cards{grid-template-columns:1fr 1fr}.detail-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.layout{display:block}.sidebar{width:100%;display:flex;gap:5px;padding:9px;border-right:0;border-bottom:1px solid var(--border);overflow-x:auto}.nav-label{display:none}.nav-btn{width:auto;white-space:nowrap;padding:9px 10px}.topbar{padding:0 15px}.user-chip{display:none}main{padding:22px 13px}.page-head{align-items:flex-start;flex-direction:column}.cards{grid-template-columns:1fr}.grid,.detail-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.form-card,.panel{padding:16px}.actions{flex-direction:column-reverse}.actions .btn{width:100%}}
+</style>
 </head>
 <body>
-  <header class="topbar"><div class="logo">M</div><div><div class="brand-title">MedAxis – Hospital Management</div><div class="brand-subtitle">Hospital Information Management System</div></div></header>
-  <main>
-    <div class="page-heading"><div><h1>Patient Registration</h1><p>Enter the patient's details to create a registration record.</p></div><span class="tag">NEW REGISTRATION</span></div>
-    <div class="card">
-      <div id="successMessage" class="message" role="status" aria-live="polite"><strong>✓ Patient successfully registered!</strong>Registration completed successfully.<div>Patient Registration Number:</div><div id="mrnValue" class="mrn"></div></div>
-      <div id="errorMessage" class="error" role="alert"></div>
-      <form id="patientForm" novalidate>
-        <section class="section"><h2><span class="section-number">1</span> Personal Information</h2><div class="grid">
-          <div class="field"><label for="firstName">First Name <span class="required">*</span></label><input id="firstName" name="firstName" required autocomplete="given-name"></div>
-          <div class="field"><label for="middleName">Middle Name</label><input id="middleName" name="middleName"></div>
-          <div class="field"><label for="lastName">Last Name <span class="required">*</span></label><input id="lastName" name="lastName" required autocomplete="family-name"></div>
-          <div class="field"><label for="dob">Date of Birth <span class="required">*</span></label><input id="dob" name="dob" type="date" required></div>
-          <div class="field"><label for="gender">Gender <span class="required">*</span></label><select id="gender" name="gender" required><option value="">-- Select --</option><option>Male</option><option>Female</option><option>Other</option></select></div>
-          <div class="field"><label for="bloodGroup">Blood Group</label><select id="bloodGroup" name="bloodGroup"><option value="">-- Select --</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option><option>Unknown</option></select></div>
-          <div class="field"><label for="maritalStatus">Marital Status</label><select id="maritalStatus" name="maritalStatus"><option value="">-- Select --</option><option>Single</option><option>Married</option><option>Divorced</option><option>Widowed</option></select></div>
-        </div></section>
-        <section class="section"><h2><span class="section-number">2</span> Contact Information</h2><div class="grid">
-          <div class="field"><label for="mobile">Mobile Number <span class="required">*</span></label><input id="mobile" name="mobile" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" required></div>
-          <div class="field"><label for="email">Email Address</label><input id="email" name="email" type="email" autocomplete="email"></div>
-          <div class="field full"><label for="address">Address <span class="required">*</span></label><textarea id="address" name="address" required placeholder="House number, street, area"></textarea></div>
-          <div class="field"><label for="city">City</label><input id="city" name="city"></div><div class="field"><label for="state">State</label><input id="state" name="state" value="Telangana"></div>
-          <div class="field"><label for="pinCode">PIN Code</label><input id="pinCode" name="pinCode" inputmode="numeric" maxlength="6"></div>
-        </div></section>
-        <section class="section"><h2><span class="section-number">3</span> Emergency Contact</h2><div class="grid">
-          <div class="field"><label for="emergencyName">Contact Person</label><input id="emergencyName" name="emergencyName"></div>
-          <div class="field"><label for="emergencyMobile">Mobile Number</label><input id="emergencyMobile" name="emergencyMobile" type="tel" maxlength="10"></div>
-          <div class="field"><label for="relationship">Relationship</label><select id="relationship" name="relationship"><option value="">-- Select --</option><option>Father</option><option>Mother</option><option>Spouse</option><option>Son</option><option>Daughter</option><option>Brother</option><option>Sister</option><option>Other</option></select></div>
-        </div></section>
-        <div class="actions"><button type="reset" class="btn-secondary">Clear</button><button type="submit" class="btn-primary">Register Patient</button></div>
-      </form>
-    </div>
-    <footer>MedAxis Patient Registration · Frontend UI Demo</footer>
-  </main>
-  <script>
-    const form=document.getElementById("patientForm");
-    const errorMessage=document.getElementById("errorMessage");
-    const successMessage=document.getElementById("successMessage");
-    form.addEventListener("submit",function(event){
-      event.preventDefault();errorMessage.style.display="none";successMessage.style.display="none";
-      const requiredFields=["firstName","lastName","dob","gender","mobile","address"];
-      if(requiredFields.some(id=>!document.getElementById(id).value.trim())){
-        errorMessage.textContent="Please fill in all mandatory fields marked with *.";errorMessage.style.display="block";return;
-      }
-      const mobile=document.getElementById("mobile").value.trim();
-      if(!/^[0-9]{10}$/.test(mobile)){errorMessage.textContent="Please enter a valid 10-digit mobile number.";errorMessage.style.display="block";return;}
-      if(document.getElementById("email").value && !document.getElementById("email").validity.valid){
-        errorMessage.textContent="Please enter a valid email address.";errorMessage.style.display="block";return;
-      }
-      document.getElementById("mrnValue").textContent="MRN"+Math.floor(100000+Math.random()*900000);
-      successMessage.style.display="block";successMessage.scrollIntoView({behavior:"smooth",block:"nearest"});
-    });
-    form.addEventListener("reset",function(){errorMessage.style.display="none";successMessage.style.display="none";});
-  </script>
-</body>
-</html>
+<header class="topbar"><div class="brand"><div class="logo">M</div><div><div class="brand-title">MedAxis</div><div class="brand-subtitle">Hospital Information Management System</div></div></div><div class="user-chip">PATIENT MANAGEMENT</div></header>
+<div class="layout">
+<aside class="sidebar">
+<div class="nav-label">WORKSPACE</div>
+<button class="nav-btn active" data-view="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
+<button class="nav-btn" data-view="register"><span class="nav-icon">＋</span>Patient Registration</button>
+<button class="nav-btn" data-view="patients"><span class="nav-icon">♙</span>Patient Search</button>
+</aside>
+<main>
+<section id="dashboardView">
+<div class="page-head"><div><h1>Dashboard</h1><p class="subtitle">Patient management overview</p></div><button class="btn btn-primary" onclick="showView('register')">＋ Register Patient</button></div>
+<div class="cards">
+<div class="stat"><span class="stat-icon">♙</span><div class="stat-label">Total Registered Patients</div><div class="stat-value" id="totalPatients">0</div></div>
+<div class="stat"><span class="stat-icon">♂</span><div class="stat-label">Male Patients</div><div class="stat-value" id="malePatients">0</div></div>
+<div class="stat"><span class="stat-icon">♀</span><div class="stat-label">Female Patients</div><div class="stat-value" id="femalePatients">0</div></div>
+</div>
+<div class="panel"><div class="panel-head"><h2>Recently Registered Patients</h2><button class="btn btn-outline btn-small" onclick="showView('patients')">View All Patients</button></div><div class="table-wrap"><table><thead><tr><th>MRN</th><th>Patient Name</th><th>Gender</th><th>Mobile</th><th>Registered On</th><th>Action</th></tr></thead><tbody id="recentPatients"></tbody></table></div><div id="recentEmpty" class="empty">No patients registered yet. Start by registering a patient.</div></div>
+<div class="notice">Demo data is stored only in this browser using local storage. It is not shared with other users or devices.</div>
+</section>
+<section id="registerView" class="hidden">
+<div class="page-head"><div><h1 id="formHeading">Patient Registration</h1><p class="subtitle">Capture patient demographic and contact information.</p></div><span class="tag" id="formTag">NEW REGISTRATION</span></div>
+<div class="form-card"><div id="formAlert" class="alert"></div>
+<form id="patientForm" novalidate>
+<section class="section"><h2><span class="section-num">1</span> Personal Information</h2><div class="grid">
+<div class="field"><label for="firstName">First Name <span class="required">*</span></label><input id="firstName" required></div>
+<div class="field"><label for="middleName">Middle Name</label><input id="middleName"></div>
+<div class="field"><label for="lastName">Last Name <span class="required">*</span></label><input id="lastName" required></div>
+<div class="field"><label for="dob">Date of Birth <span class="required">*</span></label><input id="dob" type="date" required></div>
+<div class="field"><label for="gender">Gender <span class="required">*</span></label><select id="gender" required><option value="">-- Select --</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+<div class="field"><label for="bloodGroup">Blood Group</label><select id="bloodGroup"><option value="">-- Select --</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option><option>Unknown</option></select></div>
+<div class="field"><label for="maritalStatus">Marital Status</label><select id="maritalStatus"><option value="">-- Select --</option><option>Single</option><option>Married</option><option>Divorced</option><option>Widowed</option></select></div>
+</div></section>
+<section class="section"><h2><span class="section-num">2</span> Contact Information</h2><div class="grid">
+<div class="field"><label for="mobile">Mobile Number <span class="required">*</span></label><input id="mobile" type="tel" maxlength="10" inputmode="numeric" required></div>
+<div class="field"><label for="email">Email Address</label><input id="email" type="email"></div>
+<div class="field full"><label for="address">Address <span class="required">*</span></label><textarea id="address" required></textarea></div>
+<div class="field"><label for="city">City</label><input id="city"></div><div class="field"><label for="state">State</label><input id="state" value="Telangana"></div>
+<div class="field"><label for="pinCode">PIN Code</label><input id="pinCode" maxlength="6" inputmode="numeric"></div>
+</div></section>
+<section class="section"><h2><span class="section-num">3</span> Emergency Contact</h2><div class="grid">
+<div class="field"><label for="emergencyName">Contact Person</label><input id="emergencyName"></div>
+<div class="field"><label for="emergencyMobile">Mobile Number</label><input id="emergencyMobile" maxlength="10" inputmode="numeric"></div>
+<div class="field"><label for="relationship">Relationship</label><select id="relationship"><option value="">-- Select --</option><option>Father</option><option>Mother</option><option>Spouse</option><option>Son</option><option>Daughter</option><option>Brother</option><option>Sister</option><option>Other</option></select></div>
+</div></section>
+<div class="actions"><button type="button" class="btn btn-light" onclick="resetForm()">Clear</button><button type="button" class="btn btn-light hidden" id="cancelEdit" onclick="resetForm();showView('patients')">Cancel</button><button type="submit" class="btn btn-primary" id="saveButton">Register Patient</button></div>
+</form></div>
+</section>
+<section id="patientsView" class="hidden">
+<div class="page-head"><div><h1>Patient Search</h1><p class="subtitle">Search, view and update registered patient details.</p></div><button class="btn btn-primary" onclick="showView('register')">＋ Register Patient</button></div>
+<div class="panel"><div class="toolbar"><input class="search" id="patientSearch" placeholder="Search by MRN, name or mobile number..." oninput="renderPatients()"><span class="tag" id="patientCount">0 PATIENTS</span></div><div class="table-wrap"><table><thead><tr><th>MRN</th><th>Patient Name</th><th>Gender</th><th>Date of Birth</th><th>Mobile</th><th>Action</th></tr></thead><tbody id="patientRows"></tbody></table></div><div id="patientEmpty" class="empty">No matching patients found.</div></div>
+</section>
+<section id="detailsView" class="hidden">
+<div class="page-head"><div><h1>Patient Details</h1><p class="subtitle">Patient demographic information and visit history.</p></div><div><button class="btn btn-light" onclick="showView('patients')">← Back to Search</button> <button class="btn btn-primary" id="editPatientBtn">Edit Patient</button></div></div>
+<div class="panel"><div class="panel-head"><h2 id="detailName">Patient</h2><span class="tag" id="detailMrn">MRN</span></div><div class="detail-grid" id="detailGrid"></div></div>
+<div class="panel"><div class="panel-head"><h2>Visit History</h2></div><div class="empty">No visit records available. Visit and encounter modules can be added in a later phase.</div></div>
+</section>
+<footer class="notice">MedAxis Patient Management · Frontend prototype</footer>
+</main></div>
+<script>
+const STORAGE_KEY="medaxis_patients_v1";
+const fieldIds=["firstName","middleName","lastName","dob","gender","bloodGroup","maritalStatus","mobile","email","address","city","state","pinCode","emergencyName","emergencyMobile","relationship"];
+let editingMrn=null,selectedMrn=null;
+function getPatients(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]")}catch(e){return []}}
+function savePatients(rows){localStorage.setItem(STORAGE_KEY,JSON.stringify(rows))}
+function showView(view){["dashboard","register","patients","details"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();window.scrollTo({top:0,behavior:"smooth"})}
+document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+function patientName(p){return [p.firstName,p.middleName,p.lastName].filter(Boolean).join(" ")}
+function generateMrn(){let rows=getPatients(),n;do{n="MAX"+Math.floor(100000+Math.random()*900000)}while(rows.some(p=>p.mrn===n));return n}
+function readForm(){let p={};fieldIds.forEach(id=>p[id]=document.getElementById(id).value.trim());return p}
+function setForm(p){fieldIds.forEach(id=>document.getElementById(id).value=p[id]||"")}
+function alertForm(type,msg){let el=document.getElementById("formAlert");el.className="alert "+type;el.textContent=msg;el.style.display="block"}
+function resetForm(){document.getElementById("patientForm").reset();document.getElementById("state").value="Telangana";document.getElementById("formAlert").style.display="none";editingMrn=null;document.getElementById("formHeading").textContent="Patient Registration";document.getElementById("formTag").textContent="NEW REGISTRATION";document.getElementById("saveButton").textContent="Register Patient";document.getElementById("cancelEdit").classList.add("hidden")}
+document.getElementById("patientForm").addEventListener("submit",function(e){e.preventDefault();let p=readForm();if(!p.firstName||!p.lastName||!p.dob||!p.gender||!p.mobile||!p.address){alertForm("error","Please fill in all mandatory fields marked with *.");return}if(!/^[0-9]{10}$/.test(p.mobile)){alertForm("error","Please enter a valid 10-digit mobile number.");return}if(p.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)){alertForm("error","Please enter a valid email address.");return}if(p.emergencyMobile&&!/^[0-9]{10}$/.test(p.emergencyMobile)){alertForm("error","Please enter a valid 10-digit emergency contact number.");return}
+let rows=getPatients(),now=new Date().toISOString();if(editingMrn){let i=rows.findIndex(x=>x.mrn===editingMrn);if(i<0){alertForm("error","Patient record was not found.");return}rows[i]={...rows[i],...p,updatedAt:now};savePatients(rows);let mrn=editingMrn;resetForm();showView("details");openDetails(mrn);return}
+let patient={...p,mrn:generateMrn(),registeredAt:now,updatedAt:now};rows.unshift(patient);savePatients(rows);resetForm();showView("details");openDetails(patient.mrn);});
+function renderDashboard(){let rows=getPatients();document.getElementById("totalPatients").textContent=rows.length;document.getElementById("malePatients").textContent=rows.filter(p=>p.gender==="Male").length;document.getElementById("femalePatients").textContent=rows.filter(p=>p.gender==="Female").length;let body=document.getElementById("recentPatients");body.innerHTML=rows.slice(0,5).map(p=>'<tr><td><strong>'+esc(p.mrn)+'</strong></td><td>'+esc(patientName(p))+'</td><td>'+esc(p.gender)+'</td><td>'+esc(p.mobile)+'</td><td>'+formatDate(p.registeredAt)+'</td><td><button class="link-btn" onclick="openDetails(\''+p.mrn+'\')">View</button></td></tr>').join("");document.getElementById("recentEmpty").classList.toggle("hidden",rows.length>0)}
+function renderPatients(){let q=(document.getElementById("patientSearch").value||"").toLowerCase(),rows=getPatients().filter(p=>[p.mrn,patientName(p),p.mobile].join(" ").toLowerCase().includes(q));document.getElementById("patientCount").textContent=rows.length+" PATIENTS";document.getElementById("patientRows").innerHTML=rows.map(p=>'<tr><td><strong>'+esc(p.mrn)+'</strong></td><td>'+esc(patientName(p))+'</td><td>'+esc(p.gender)+'</td><td>'+formatDate(p.dob)+'</td><td>'+esc(p.mobile)+'</td><td><button class="link-btn" onclick="openDetails(\''+p.mrn+'\')">View</button> <button class="link-btn" onclick="editPatient(\''+p.mrn+'\')">Edit</button></td></tr>').join("");document.getElementById("patientEmpty").classList.toggle("hidden",rows.length>0)}
+function openDetails(mrn){let p=getPatients().find(x=>x.mrn===mrn);if(!p)return;selectedMrn=mrn;document.getElementById("detailName").textContent=patientName(p);document.getElementById("detailMrn").textContent=p.mrn;let items=[["Date of Birth",formatDate(p.dob)],["Gender",p.gender],["Blood Group",p.bloodGroup],["Marital Status",p.maritalStatus],["Mobile Number",p.mobile],["Email",p.email],["Address",p.address],["City",p.city],["State",p.state],["PIN Code",p.pinCode],["Emergency Contact",p.emergencyName],["Emergency Mobile",p.emergencyMobile],["Relationship",p.relationship],["Registered On",formatDate(p.registeredAt)]];document.getElementById("detailGrid").innerHTML=items.map(([k,v])=>'<div class="detail-item"><div class="detail-label">'+esc(k)+'</div><div class="detail-value">'+esc(v||"—")+'</div></div>').join("");document.getElementById("editPatientBtn").onclick=()=>editPatient(mrn);showView("details")}
+function editPatient(mrn){let p=getPatients().find(x=>x.mrn===mrn);if(!p)return;editingMrn=mrn;setForm(p);document.getElementById("formHeading").textContent="Edit Patient";document.getElementById("formTag").textContent="UPDATE RECORD";document.getElementById("saveButton").textContent="Update Patient";document.getElementById("cancelEdit").classList.remove("hidden");document.getElementById("formAlert").style.display="none";showView("register")}
+function formatDate(value){if(!value)return "—";let d=new Date(value.length===10?value+"T00:00:00":value);return isNaN(d)?"—":d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}
+function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+renderDashboard();
+</script>
+</body></html>
