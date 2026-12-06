@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedAxis | Patient Registration</title>
+  <style>
+    :root{--primary:#176b87;--primary-dark:#10536b;--bg:#f3f7fa;--surface:#fff;--text:#1d2935;--muted:#647484;--border:#dce5eb;--success:#16834a;--danger:#b42318}
+    *{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text)}
+    .topbar{background:#fff;border-bottom:1px solid var(--border);padding:15px 5%;display:flex;align-items:center;gap:12px}
+    .logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--primary);font-size:21px;font-weight:800}
+    .brand-title{font-weight:750;font-size:18px}.brand-subtitle{color:var(--muted);font-size:12px;margin-top:3px}
+    main{max-width:980px;margin:34px auto;padding:0 18px}.page-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+    h1{margin:0;font-size:25px}.page-heading p{margin:6px 0 0;color:var(--muted);font-size:14px}
+    .tag{background:#e4f3f7;color:var(--primary-dark);padding:7px 12px;border-radius:20px;font-size:12px;font-weight:700}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:15px;box-shadow:0 5px 22px rgba(20,55,75,.05);overflow:hidden}
+    form{padding:25px}.section{padding:2px 0 22px;margin-bottom:22px;border-bottom:1px solid var(--border)}
+    .section:last-of-type{border-bottom:0;margin-bottom:5px}.section h2{font-size:16px;margin:0 0 18px;display:flex;align-items:center;gap:9px}
+    .section-number{width:25px;height:25px;border-radius:8px;background:#e7f2f6;color:var(--primary);display:grid;place-items:center;font-size:12px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.field{display:flex;flex-direction:column;gap:7px;min-width:0}.field.full{grid-column:1/-1}
+    label{font-size:13px;font-weight:650}.required{color:var(--danger)}
+    input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padding:11px 12px;font:inherit;font-size:14px;color:var(--text);background:#fff;outline:none;transition:border .15s,box-shadow .15s}
+    input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(23,107,135,.12)}textarea{min-height:82px;resize:vertical}
+    .actions{display:flex;justify-content:flex-end;gap:10px;padding-top:8px}button{border:0;border-radius:8px;padding:11px 19px;font-size:14px;font-weight:700;cursor:pointer}
+    .btn-secondary{background:#edf2f5;color:#344554}.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-dark)}
+    .message{display:none;margin:20px 25px 0;padding:15px;border-radius:10px;background:#e9f7ef;border:1px solid #b9e5ca;color:#145c35}
+    .message strong{display:block;margin-bottom:5px}.mrn{font-weight:800;font-size:19px;margin-top:7px}
+    .error{display:none;margin:0 25px 16px;padding:11px 13px;background:#fff0ef;color:var(--danger);border-radius:8px;font-size:13px}
+    footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+    @media(max-width:650px){main{margin:22px auto}form{padding:18px}.grid{grid-template-columns:1fr;gap:13px}.field.full{grid-column:auto}.page-heading{align-items:flex-start;flex-direction:column}.actions{flex-direction:column-reverse}button{width:100%}.message,.error{margin-left:18px;margin-right:18px}}
+  </style>
+</head>
+<body>
+  <header class="topbar"><div class="logo">M</div><div><div class="brand-title">MedAxis – Hospital Management</div><div class="brand-subtitle">Hospital Information Management System</div></div></header>
+  <main>
+    <div class="page-heading"><div><h1>Patient Registration</h1><p>Enter the patient's details to create a registration record.</p></div><span class="tag">NEW REGISTRATION</span></div>
+    <div class="card">
+      <div id="successMessage" class="message" role="status" aria-live="polite"><strong>✓ Patient successfully registered!</strong>Registration completed successfully.<div>Patient Registration Number:</div><div id="mrnValue" class="mrn"></div></div>
+      <div id="errorMessage" class="error" role="alert"></div>
+      <form id="patientForm" novalidate>
+        <section class="section"><h2><span class="section-number">1</span> Personal Information</h2><div class="grid">
+          <div class="field"><label for="firstName">First Name <span class="required">*</span></label><input id="firstName" name="firstName" required autocomplete="given-name"></div>
+          <div class="field"><label for="middleName">Middle Name</label><input id="middleName" name="middleName"></div>
+          <div class="field"><label for="lastName">Last Name <span class="required">*</span></label><input id="lastName" name="lastName" required autocomplete="family-name"></div>
+          <div class="field"><label for="dob">Date of Birth <span class="required">*</span></label><input id="dob" name="dob" type="date" required></div>
+          <div class="field"><label for="gender">Gender <span class="required">*</span></label><select id="gender" name="gender" required><option value="">-- Select --</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+          <div class="field"><label for="bloodGroup">Blood Group</label><select id="bloodGroup" name="bloodGroup"><option value="">-- Select --</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option><option>Unknown</option></select></div>
+          <div class="field"><label for="maritalStatus">Marital Status</label><select id="maritalStatus" name="maritalStatus"><option value="">-- Select --</option><option>Single</option><option>Married</option><option>Divorced</option><option>Widowed</option></select></div>
+        </div></section>
+        <section class="section"><h2><span class="section-number">2</span> Contact Information</h2><div class="grid">
+          <div class="field"><label for="mobile">Mobile Number <span class="required">*</span></label><input id="mobile" name="mobile" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" required></div>
+          <div class="field"><label for="email">Email Address</label><input id="email" name="email" type="email" autocomplete="email"></div>
+          <div class="field full"><label for="address">Address <span class="required">*</span></label><textarea id="address" name="address" required placeholder="House number, street, area"></textarea></div>
+          <div class="field"><label for="city">City</label><input id="city" name="city"></div><div class="field"><label for="state">State</label><input id="state" name="state" value="Telangana"></div>
+          <div class="field"><label for="pinCode">PIN Code</label><input id="pinCode" name="pinCode" inputmode="numeric" maxlength="6"></div>
+        </div></section>
+        <section class="section"><h2><span class="section-number">3</span> Emergency Contact</h2><div class="grid">
+          <div class="field"><label for="emergencyName">Contact Person</label><input id="emergencyName" name="emergencyName"></div>
+          <div class="field"><label for="emergencyMobile">Mobile Number</label><input id="emergencyMobile" name="emergencyMobile" type="tel" maxlength="10"></div>
+          <div class="field"><label for="relationship">Relationship</label><select id="relationship" name="relationship"><option value="">-- Select --</option><option>Father</option><option>Mother</option><option>Spouse</option><option>Son</option><option>Daughter</option><option>Brother</option><option>Sister</option><option>Other</option></select></div>
+        </div></section>
+        <div class="actions"><button type="reset" class="btn-secondary">Clear</button><button type="submit" class="btn-primary">Register Patient</button></div>
+      </form>
+    </div>
+    <footer>MedAxis Patient Registration · Frontend UI Demo</footer>
+  </main>
+  <script>
+    const form=document.getElementById("patientForm");
+    const errorMessage=document.getElementById("errorMessage");
+    const successMessage=document.getElementById("successMessage");
+    form.addEventListener("submit",function(event){
+      event.preventDefault();errorMessage.style.display="none";successMessage.style.display="none";
+      const requiredFields=["firstName","lastName","dob","gender","mobile","address"];
+      if(requiredFields.some(id=>!document.getElementById(id).value.trim())){
+        errorMessage.textContent="Please fill in all mandatory fields marked with *.";errorMessage.style.display="block";return;
+      }
+      const mobile=document.getElementById("mobile").value.trim();
+      if(!/^[0-9]{10}$/.test(mobile)){errorMessage.textContent="Please enter a valid 10-digit mobile number.";errorMessage.style.display="block";return;}
+      if(document.getElementById("email").value && !document.getElementById("email").validity.valid){
+        errorMessage.textContent="Please enter a valid email address.";errorMessage.style.display="block";return;
+      }
+      document.getElementById("mrnValue").textContent="MRN"+Math.floor(100000+Math.random()*900000);
+      successMessage.style.display="block";successMessage.scrollIntoView({behavior:"smooth",block:"nearest"});
+    });
+    form.addEventListener("reset",function(){errorMessage.style.display="none";successMessage.style.display="none";});
+  </script>
+</body>
+</html>
