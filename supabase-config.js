@@ -3,5 +3,5 @@
 // Never put a Supabase secret/service_role key in this file.
 window.MEDAXIS_SUPABASE_CONFIG = {
   url: "https://zsypvpmbqvggwzvzpqhh.supabase.co",
-  anonKey: "PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE"
+  anonKey: "sb_publishable_aNb_kOPmT20DantSevhbgw_NEpaOitA"
 };
