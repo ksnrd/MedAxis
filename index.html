@@ -156,19 +156,72 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 const STORAGE_KEY="medaxis_patients_v1";
 const fieldIds=["firstName","middleName","lastName","dob","gender","bloodGroup","maritalStatus","mobile","email","address","city","state","pinCode","emergencyName","emergencyMobile","relationship"];
 let editingMrn=null,selectedMrn=null;
-function getPatients(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]")}catch(e){return []}}
-function savePatients(rows){localStorage.setItem(STORAGE_KEY,JSON.stringify(rows))}
+let patientCache=[];
+function getPatients(){return patientCache}
+function savePatients(rows){patientCache=rows}
 function showView(view){["dashboard","register","patients","details","opregister","opmanagement"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+function mapPatientFromDb(row){
+ return {mrn:row.mrn,firstName:row.first_name||"",middleName:row.middle_name||"",lastName:row.last_name||"",
+ dob:row.date_of_birth||"",gender:row.gender||"",bloodGroup:row.blood_group||"",maritalStatus:row.marital_status||"",
+ mobile:row.phone||"",email:row.email||"",address:row.address||"",city:row.city||"",state:row.state||"",pinCode:row.pin_code||"",
+ emergencyName:row.emergency_contact_name||"",emergencyMobile:row.emergency_contact_phone||"",
+ relationship:row.emergency_contact_relationship||"",registeredAt:row.created_at||""};
+}
+async function loadPatientsFromDatabase(){
+ const {data,error}=await window.medaxisSupabase.from("patients").select("*").order("created_at",{ascending:false});
+ if(error)throw error;
+ patientCache=(data||[]).map(mapPatientFromDb);
+}
 function patientName(p){return [p.firstName,p.middleName,p.lastName].filter(Boolean).join(" ")}
 function generateMrn(){let rows=getPatients(),n;do{n="MAX"+Math.floor(100000+Math.random()*900000)}while(rows.some(p=>p.mrn===n));return n}
 function readForm(){let p={};fieldIds.forEach(id=>p[id]=document.getElementById(id).value.trim());return p}
 function setForm(p){fieldIds.forEach(id=>document.getElementById(id).value=p[id]||"")}
 function alertForm(type,msg){let el=document.getElementById("formAlert");el.className="alert "+type;el.textContent=msg;el.style.display="block"}
 function resetForm(){document.getElementById("patientForm").reset();document.getElementById("state").value="Telangana";document.getElementById("formAlert").style.display="none";editingMrn=null;document.getElementById("formHeading").textContent="Patient Registration";document.getElementById("formTag").textContent="NEW REGISTRATION";document.getElementById("saveButton").textContent="Register Patient";document.getElementById("cancelEdit").classList.add("hidden")}
-document.getElementById("patientForm").addEventListener("submit",function(e){e.preventDefault();let p=readForm();if(!p.firstName||!p.lastName||!p.dob||!p.gender||!p.mobile||!p.address){alertForm("error","Please fill in all mandatory fields marked with *.");return}if(!/^[0-9]{10}$/.test(p.mobile)){alertForm("error","Please enter a valid 10-digit mobile number.");return}if(p.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)){alertForm("error","Please enter a valid email address.");return}if(p.emergencyMobile&&!/^[0-9]{10}$/.test(p.emergencyMobile)){alertForm("error","Please enter a valid 10-digit emergency contact number.");return}
-let rows=getPatients(),now=new Date().toISOString();if(editingMrn){let i=rows.findIndex(x=>x.mrn===editingMrn);if(i<0){alertForm("error","Patient record was not found.");return}rows[i]={...rows[i],...p,updatedAt:now};savePatients(rows);let mrn=editingMrn;resetForm();showView("details");openDetails(mrn);return}
-let patient={...p,mrn:generateMrn(),registeredAt:now,updatedAt:now};rows.unshift(patient);savePatients(rows);resetForm();showView("details");openDetails(patient.mrn);});
+document.getElementById("patientForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ let p=readForm();
+ if(!p.firstName||!p.lastName||!p.dob||!p.gender||!p.mobile||!p.address){alertForm("error","Please fill in all mandatory fields marked with *.");return}
+ if(!/^[0-9]{10}$/.test(p.mobile)){alertForm("error","Please enter a valid 10-digit mobile number.");return}
+ if(p.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)){alertForm("error","Please enter a valid email address.");return}
+ if(p.emergencyMobile&&!/^[0-9]{10}$/.test(p.emergencyMobile)){alertForm("error","Please enter a valid 10-digit emergency contact number.");return}
+ const db=window.medaxisSupabase;
+ if(!db){alertForm("error","Database connection is not ready. Please sign in again.");return}
+ const dbPatient={
+  first_name:p.firstName,middle_name:p.middleName||null,last_name:p.lastName,
+  date_of_birth:p.dob,gender:p.gender,blood_group:p.bloodGroup||null,
+  marital_status:p.maritalStatus||null,phone:p.mobile,email:p.email||null,
+  address:p.address,city:p.city||null,state:p.state||null,pin_code:p.pinCode||null,
+  emergency_contact_name:p.emergencyName||null,
+  emergency_contact_phone:p.emergencyMobile||null,
+  emergency_contact_relationship:p.relationship||null
+ };
+ const button=document.getElementById("saveButton");
+ const wasEditing=!!editingMrn;
+ button.disabled=true;button.textContent=wasEditing?"Updating...":"Registering...";
+ try{
+  let result;
+  if(wasEditing){
+   result=await db.from("patients").update(dbPatient).eq("mrn",editingMrn).select().single();
+  }else{
+   dbPatient.mrn=generateMrn();
+   result=await db.from("patients").insert(dbPatient).select().single();
+  }
+  if(result.error)throw result.error;
+  const saved=mapPatientFromDb(result.data);
+  const index=patientCache.findIndex(x=>x.mrn===saved.mrn);
+  if(index>=0)patientCache[index]=saved;else patientCache.unshift(saved);
+  const mrn=saved.mrn;
+  resetForm();
+  renderDashboard();renderPatients();
+  showView("details");openDetails(mrn);
+ }catch(error){
+  alertForm("error",error.message||"Unable to save patient. Please try again.");
+ }finally{
+  button.disabled=false;button.textContent=wasEditing?"Update Patient":"Register Patient";
+ }
+});
 function renderDashboard(){let rows=getPatients();document.getElementById("totalPatients").textContent=rows.length;document.getElementById("malePatients").textContent=rows.filter(p=>p.gender==="Male").length;document.getElementById("femalePatients").textContent=rows.filter(p=>p.gender==="Female").length;let body=document.getElementById("recentPatients");body.innerHTML=rows.slice(0,5).map(p=>'<tr><td><strong>'+esc(p.mrn)+'</strong></td><td>'+esc(patientName(p))+'</td><td>'+esc(p.gender)+'</td><td>'+esc(p.mobile)+'</td><td>'+formatDate(p.registeredAt)+'</td><td><button class="link-btn" onclick="openDetails(\''+p.mrn+'\')">View</button></td></tr>').join("");document.getElementById("recentEmpty").classList.toggle("hidden",rows.length>0)}
 function renderPatients(){let q=(document.getElementById("patientSearch").value||"").toLowerCase(),rows=getPatients().filter(p=>[p.mrn,patientName(p),p.mobile].join(" ").toLowerCase().includes(q));document.getElementById("patientCount").textContent=rows.length+" PATIENTS";document.getElementById("patientRows").innerHTML=rows.map(p=>'<tr><td><strong>'+esc(p.mrn)+'</strong></td><td>'+esc(patientName(p))+'</td><td>'+esc(p.gender)+'</td><td>'+formatDate(p.dob)+'</td><td>'+esc(p.mobile)+'</td><td><button class="link-btn" onclick="openDetails(\''+p.mrn+'\')">View</button> <button class="link-btn" onclick="editPatient(\''+p.mrn+'\')">Edit</button></td></tr>').join("");document.getElementById("patientEmpty").classList.toggle("hidden",rows.length>0)}
 function openDetails(mrn){let p=getPatients().find(x=>x.mrn===mrn);if(!p)return;selectedMrn=mrn;document.getElementById("detailName").textContent=patientName(p);document.getElementById("detailMrn").textContent=p.mrn;let items=[["Date of Birth",formatDate(p.dob)],["Gender",p.gender],["Blood Group",p.bloodGroup],["Marital Status",p.maritalStatus],["Mobile Number",p.mobile],["Email",p.email],["Address",p.address],["City",p.city],["State",p.state],["PIN Code",p.pinCode],["Emergency Contact",p.emergencyName],["Emergency Mobile",p.emergencyMobile],["Relationship",p.relationship],["Registered On",formatDate(p.registeredAt)]];document.getElementById("detailGrid").innerHTML=items.map(([k,v])=>'<div class="detail-item"><div class="detail-label">'+esc(k)+'</div><div class="detail-value">'+esc(v||"—")+'</div></div>').join("");document.getElementById("editPatientBtn").onclick=()=>editPatient(mrn);showView("details")}
@@ -274,9 +327,16 @@ function updateOPStatus(opNumber,status){
  renderOPVisits();
 }
 
-renderDashboard();
-loadOPForm();
-document.getElementById("opVisitDate").value=new Date().toISOString().slice(0,10);
+window.initializeMedAxisData=async function(){
+ try{
+  await loadPatientsFromDatabase();
+  renderDashboard();renderPatients();loadOPForm();
+  document.getElementById("opVisitDate").value=new Date().toISOString().slice(0,10);
+ }catch(error){
+  const msg=document.getElementById("authMessage");
+  if(msg)msg.textContent="Unable to load patient records: "+(error.message||"Database error");
+ }
+};
 </script>
 <script>
 (function(){
@@ -293,10 +353,20 @@ document.getElementById("opVisitDate").value=new Date().toISOString().slice(0,10
   }
   const client=window.supabase.createClient(config.url,config.anonKey);
   window.medaxisSupabase=client;
+  let initializedUser=null;
   function showSession(session){
     screen.classList.toggle("hidden",!!session);
     logoutButton.classList.toggle("hidden",!session);
     document.getElementById("signedInUser").textContent=session&&session.user?session.user.email:"PATIENT MANAGEMENT";
+    if(session&&session.user){
+      if(initializedUser!==session.user.id){
+        initializedUser=session.user.id;
+        if(window.initializeMedAxisData)window.initializeMedAxisData();
+      }
+    }else{
+      initializedUser=null;
+      if(window.savePatients)window.savePatients([]);
+    }
   }
   form.addEventListener("submit",async function(event){
     event.preventDefault();
