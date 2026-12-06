@@ -31,6 +31,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <button class="nav-btn active" data-view="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
 <button class="nav-btn" data-view="register"><span class="nav-icon">＋</span>Patient Registration</button>
 <button class="nav-btn" data-view="patients"><span class="nav-icon">♙</span>Patient Search</button>
+<button class="nav-btn" data-view="opregister"><span class="nav-icon">＋</span>OP Registration</button>
 </aside>
 <main>
 <section id="dashboardView">
@@ -80,6 +81,30 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <div class="panel"><div class="panel-head"><h2 id="detailName">Patient</h2><span class="tag" id="detailMrn">MRN</span></div><div class="detail-grid" id="detailGrid"></div></div>
 <div class="panel"><div class="panel-head"><h2>Visit History</h2></div><div class="empty">No visit records available. Visit and encounter modules can be added in a later phase.</div></div>
 </section>
+
+<section id="opregisterView" class="hidden">
+<div class="page-head"><div><h1>OP Registration</h1><p class="subtitle">Register an outpatient visit for an existing patient.</p></div><span class="tag">OUTPATIENT</span></div>
+<div class="form-card">
+<div id="opAlert" class="alert"></div>
+<form id="opForm" novalidate>
+<section class="section"><h2><span class="section-num">1</span> Patient Selection</h2><div class="grid">
+<div class="field full"><label for="opPatient">Search / Select Patient <span class="required">*</span></label><select id="opPatient" required onchange="showSelectedOPPatient()"><option value="">-- Search by MRN or patient name --</option></select></div>
+<div class="field full"><div id="opPatientSummary" class="detail-grid"><div class="detail-item"><div class="detail-label">Patient Details</div><div class="detail-value">Select a registered patient to view details.</div></div></div></div>
+</div></section>
+<section class="section"><h2><span class="section-num">2</span> Visit Details</h2><div class="grid">
+<div class="field"><label for="opDepartment">Department <span class="required">*</span></label><select id="opDepartment" required onchange="loadConsultants()"><option value="">-- Select Department --</option></select></div>
+<div class="field"><label for="opConsultant">Consultant / Doctor <span class="required">*</span></label><select id="opConsultant" required><option value="">-- Select Doctor --</option></select></div>
+<div class="field"><label for="opVisitType">Consultation Type <span class="required">*</span></label><select id="opVisitType" required><option value="">-- Select Type --</option><option value="New">New Consultation</option><option value="Follow-up">Follow-up</option></select></div>
+<div class="field"><label for="opVisitDate">Visit Date <span class="required">*</span></label><input id="opVisitDate" type="date" required></div>
+<div class="field full"><label for="opRemarks">Remarks</label><textarea id="opRemarks" placeholder="Optional visit notes"></textarea></div>
+</div></section>
+<div class="actions"><button type="button" class="btn btn-light" onclick="resetOPForm()">Clear</button><button type="submit" class="btn btn-primary">Register OP Visit</button></div>
+</form>
+</div>
+<div class="panel" style="margin-top:20px"><div class="panel-head"><h2>Recent OP Registrations</h2><span class="tag" id="opCount">0 VISITS</span></div><div class="table-wrap"><table><thead><tr><th>OP Number</th><th>MRN</th><th>Patient</th><th>Department</th><th>Consultant</th><th>Visit Type</th><th>Visit Date</th></tr></thead><tbody id="opRows"></tbody></table></div><div id="opEmpty" class="empty">No OP visits registered yet.</div></div>
+<div class="notice">Sample departments and doctors are provided for UI testing. OP visits are stored only in this browser and are not connected to a hospital database.</div>
+</section>
+
 <footer class="notice">MedAxis Patient Management · Frontend prototype</footer>
 </main></div>
 <script>
@@ -88,7 +113,7 @@ const fieldIds=["firstName","middleName","lastName","dob","gender","bloodGroup",
 let editingMrn=null,selectedMrn=null;
 function getPatients(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]")}catch(e){return []}}
 function savePatients(rows){localStorage.setItem(STORAGE_KEY,JSON.stringify(rows))}
-function showView(view){["dashboard","register","patients","details"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();window.scrollTo({top:0,behavior:"smooth"})}
+function showView(view){["dashboard","register","patients","details"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 function patientName(p){return [p.firstName,p.middleName,p.lastName].filter(Boolean).join(" ")}
 function generateMrn(){let rows=getPatients(),n;do{n="MAX"+Math.floor(100000+Math.random()*900000)}while(rows.some(p=>p.mrn===n));return n}
@@ -105,6 +130,71 @@ function openDetails(mrn){let p=getPatients().find(x=>x.mrn===mrn);if(!p)return;
 function editPatient(mrn){let p=getPatients().find(x=>x.mrn===mrn);if(!p)return;editingMrn=mrn;setForm(p);document.getElementById("formHeading").textContent="Edit Patient";document.getElementById("formTag").textContent="UPDATE RECORD";document.getElementById("saveButton").textContent="Update Patient";document.getElementById("cancelEdit").classList.remove("hidden");document.getElementById("formAlert").style.display="none";showView("register")}
 function formatDate(value){if(!value)return "—";let d=new Date(value.length===10?value+"T00:00:00":value);return isNaN(d)?"—":d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+const OP_STORAGE_KEY="medaxis_op_visits_v1";
+const OP_DEPARTMENTS={
+ "General Medicine":["Dr. Ananya Rao","Dr. Kiran Kumar","Dr. Meera Shah"],
+ "Cardiology":["Dr. Rahul Menon","Dr. Priya Nair"],
+ "Orthopedics":["Dr. Arjun Reddy","Dr. Sneha Iyer"],
+ "Pediatrics":["Dr. Kavya Sharma","Dr. Vivek Rao"],
+ "Dermatology":["Dr. Neha Kapoor","Dr. Sandeep Joshi"],
+ "Gynecology":["Dr. Divya Ramesh","Dr. Pooja Menon"]
+};
+function getOPVisits(){try{return JSON.parse(localStorage.getItem(OP_STORAGE_KEY)||"[]")}catch(e){return []}}
+function saveOPVisits(rows){localStorage.setItem(OP_STORAGE_KEY,JSON.stringify(rows))}
+function loadOPForm(){
+ const patientSelect=document.getElementById("opPatient");
+ const current=patientSelect.value;
+ const patients=getPatients();
+ patientSelect.innerHTML='<option value="">-- Search by MRN or patient name --</option>'+patients.map(p=>'<option value="'+esc(p.mrn)+'">'+esc(p.mrn+' - '+patientName(p)+' - '+p.mobile)+'</option>').join("");
+ if(patients.some(p=>p.mrn===current))patientSelect.value=current;
+ const dept=document.getElementById("opDepartment");
+ if(!dept.options.length||dept.options.length===1)dept.innerHTML='<option value="">-- Select Department --</option>'+Object.keys(OP_DEPARTMENTS).map(d=>'<option value="'+esc(d)+'">'+esc(d)+'</option>').join("");
+ loadConsultants();showSelectedOPPatient();renderOPVisits();
+}
+function loadConsultants(){
+ const department=document.getElementById("opDepartment").value;
+ const doctors=OP_DEPARTMENTS[department]||[];
+ document.getElementById("opConsultant").innerHTML='<option value="">-- Select Doctor --</option>'+doctors.map(d=>'<option value="'+esc(d)+'">'+esc(d)+'</option>').join("");
+}
+function showSelectedOPPatient(){
+ const mrn=document.getElementById("opPatient").value;
+ const p=getPatients().find(x=>x.mrn===mrn);
+ const box=document.getElementById("opPatientSummary");
+ if(!p){box.innerHTML='<div class="detail-item"><div class="detail-label">Patient Details</div><div class="detail-value">Select a registered patient to view details.</div></div>';return}
+ const details=[["MRN",p.mrn],["Patient Name",patientName(p)],["Gender",p.gender],["Date of Birth",formatDate(p.dob)],["Mobile",p.mobile],["Blood Group",p.bloodGroup||"—"]];
+ box.innerHTML=details.map(([k,v])=>'<div class="detail-item"><div class="detail-label">'+esc(k)+'</div><div class="detail-value">'+esc(v||"—")+'</div></div>').join("");
+}
+function showOPAlert(type,message){const el=document.getElementById("opAlert");el.className="alert "+type;el.textContent=message;el.style.display="block"}
+function resetOPForm(){
+ document.getElementById("opForm").reset();document.getElementById("opAlert").style.display="none";
+ document.getElementById("opVisitDate").value=new Date().toISOString().slice(0,10);
+ loadOPForm();
+}
+function generateOPNumber(){
+ const rows=getOPVisits(),today=new Date(),datePart=today.getFullYear().toString()+String(today.getMonth()+1).padStart(2,"0")+String(today.getDate()).padStart(2,"0");
+ let n;do{n="OP"+datePart+String(Math.floor(1+Math.random()*9999)).padStart(4,"0")}while(rows.some(x=>x.opNumber===n));return n;
+}
+document.getElementById("opForm").addEventListener("submit",function(e){
+ e.preventDefault();
+ const mrn=document.getElementById("opPatient").value,department=document.getElementById("opDepartment").value,consultant=document.getElementById("opConsultant").value,visitType=document.getElementById("opVisitType").value,visitDate=document.getElementById("opVisitDate").value;
+ const patient=getPatients().find(p=>p.mrn===mrn);
+ if(!patient){showOPAlert("error","Please select a registered patient.");return}
+ if(!department||!consultant||!visitType||!visitDate){showOPAlert("error","Please complete all mandatory visit details.");return}
+ const visit={opNumber:generateOPNumber(),mrn:patient.mrn,patientName:patientName(patient),department,consultant,visitType,visitDate,remarks:document.getElementById("opRemarks").value.trim(),registeredAt:new Date().toISOString()};
+ const rows=getOPVisits();rows.unshift(visit);saveOPVisits(rows);
+ showOPAlert("success","OP visit successfully registered. OP Number: "+visit.opNumber);
+ document.getElementById("opForm").reset();document.getElementById("opVisitDate").value=new Date().toISOString().slice(0,10);
+ loadOPForm();document.getElementById("opAlert").className="alert success";document.getElementById("opAlert").textContent="OP visit successfully registered. OP Number: "+visit.opNumber;document.getElementById("opAlert").style.display="block";
+});
+function renderOPVisits(){
+ const rows=getOPVisits();document.getElementById("opCount").textContent=rows.length+" VISITS";
+ document.getElementById("opRows").innerHTML=rows.slice(0,10).map(v=>'<tr><td><strong>'+esc(v.opNumber)+'</strong></td><td>'+esc(v.mrn)+'</td><td>'+esc(v.patientName)+'</td><td>'+esc(v.department)+'</td><td>'+esc(v.consultant)+'</td><td>'+esc(v.visitType)+'</td><td>'+formatDate(v.visitDate)+'</td></tr>').join("");
+ document.getElementById("opEmpty").classList.toggle("hidden",rows.length>0);
+}
+
 renderDashboard();
+loadOPForm();
+document.getElementById("opVisitDate").value=new Date().toISOString().slice(0,10);
 </script>
 </body></html>
