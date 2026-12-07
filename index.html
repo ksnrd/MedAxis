@@ -784,7 +784,6 @@ window.initializeMedAxisData=async function(){
         if(window.initializeMedAxisData)window.initializeMedAxisData();
       }
     }else{
-      if(eventName==="SIGNED_OUT"&&window.medaxisAuditLog)window.medaxisAuditLog("LOGOUT","Authentication","User signed out");
       window.medaxisCurrentUser=null;
       initializedUser=null;
       if(window.savePatients)window.savePatients([]);
@@ -803,8 +802,22 @@ window.initializeMedAxisData=async function(){
     loginButton.textContent="Sign in";
   });
   logoutButton.addEventListener("click",async function(){
+    logoutButton.disabled=true;
+    logoutButton.textContent="Signing out...";
+    try{
+      // Save the logout event while the Supabase session is still authenticated.
+      if(window.medaxisAuditLog&&window.medaxisCurrentUser){
+        await window.medaxisAuditLog("LOGOUT","Authentication","User signed out");
+      }
+    }catch(error){
+      console.warn("Unable to save logout audit event:",error);
+    }
     const result=await client.auth.signOut();
-    if(result.error)message.textContent=result.error.message;
+    if(result.error){
+      message.textContent=result.error.message;
+      logoutButton.disabled=false;
+      logoutButton.textContent="Sign out";
+    }
   });
   client.auth.onAuthStateChange(function(eventName,session){showSession(session,eventName);});
   client.auth.getSession().then(function(result){showSession(result.data.session,"INITIAL_SESSION");});
