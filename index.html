@@ -224,7 +224,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
  <div class="table-wrap"><table><thead><tr><th>Appointment No.</th><th>MRN / Patient</th><th>Department / Doctor</th><th>Appointment</th><th>Status</th><th>Reschedule</th></tr></thead><tbody id="appointmentRows"></tbody></table></div>
  <div id="appointmentEmpty" class="empty">No appointments found.</div>
 </div>
-<div class="notice">Appointment times are currently offered in fixed 30-minute slots from 09:00 to 17:00. Doctor-specific working hours and leave calendars can be added in a later phase.</div>
+<div class="notice">Appointment availability and booking are managed by the Java API using doctor-specific schedules stored in PostgreSQL.</div>
 </section>
 <section id="auditView" class="hidden">
 <div class="page-head"><div><h1>Audit Log</h1><p class="subtitle">Review user sign-ins, sign-outs, module access and recorded actions.</p></div><span class="tag">ACTIVITY HISTORY</span></div>
@@ -626,34 +626,34 @@ function formatDate(value){if(!value)return "—";let d=new Date(value.length===
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
 const APPOINTMENT_STATUSES=["Booked","Confirmed","Checked-in","Completed","Cancelled"];
-let appointmentCache=[];
+let appointmentCache=[],appointmentReferenceRows=[],appointmentDepartmentCache=[],appointmentDoctorCache=[];
+async function loadAppointmentReferenceData(){
+ appointmentReferenceRows=await apiRequest("/appointment-reference-data");
+ const departments=new Map();
+ appointmentReferenceRows.forEach(x=>departments.set(String(x.departmentId),{id:x.departmentId,name:x.department}));
+ appointmentDepartmentCache=[...departments.values()];
+ appointmentDoctorCache=appointmentReferenceRows.map(x=>({id:x.doctorId,name:x.doctor,department_id:x.departmentId,department_name:x.department}));
+}
 async function loadAppointmentSlots(){
  const select=document.getElementById("appointmentTime"),doctorId=document.getElementById("appointmentDoctor").value,date=document.getElementById("appointmentDate").value,current=select.value;
  select.innerHTML='<option value="">-- Select Time --</option>';
  if(!doctorId||!date)return;
- const {data:schedule,error}=await window.medaxisSupabase.from("doctor_schedules").select("start_time,end_time,slot_duration_minutes").eq("doctor_id",doctorId).eq("schedule_date",date).eq("is_active",true).maybeSingle();
- if(error){showAppointmentAlert("error","Unable to load availability: "+error.message);return;}
- if(!schedule){select.innerHTML='<option value="">No availability configured for this doctor/date</option>';return;}
- const {data:booked,error:bookedError}=await window.medaxisSupabase.from("appointments").select("appointment_time").eq("doctor_id",doctorId).eq("appointment_date",date).neq("status","Cancelled");
- if(bookedError){showAppointmentAlert("error",bookedError.message);return;}
- const occupied=new Set((booked||[]).map(x=>String(x.appointment_time).slice(0,5)));
- const mins=v=>{const p=String(v).slice(0,5).split(":").map(Number);return p[0]*60+p[1];};
- for(let m=mins(schedule.start_time);m+Number(schedule.slot_duration_minutes)<=mins(schedule.end_time);m+=Number(schedule.slot_duration_minutes)){
-  const value=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
-  if(!occupied.has(value))select.add(new Option(value,value));
- }
- if([...select.options].some(o=>o.value===current))select.value=current;
- if(select.options.length===1)select.innerHTML='<option value="">No slots available</option>';
+ try{
+  const slots=await apiRequest("/appointment-slots?doctorId="+encodeURIComponent(doctorId)+"&date="+encodeURIComponent(date));
+  slots.forEach(slot=>{if(!slot.booked)select.add(new Option(slot.time,slot.time));});
+  if([...select.options].some(o=>o.value===current))select.value=current;
+  if(select.options.length===1)select.innerHTML='<option value="">No slots available</option>';
+ }catch(error){showAppointmentAlert("error","Unable to load availability: "+error.message);}
 }
 function loadAppointmentDoctors(){
  const departmentId=document.getElementById("appointmentDepartment").value,select=document.getElementById("appointmentDoctor");
- select.innerHTML='<option value="">-- Select Doctor --</option>'+doctorCache.filter(d=>String(d.department_id)===String(departmentId)).map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
+ select.innerHTML='<option value="">-- Select Doctor --</option>'+appointmentDoctorCache.filter(d=>String(d.department_id)===String(departmentId)).map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
  loadAppointmentSlots();
 }
 function loadAppointmentFormOptions(){
  const patient=document.getElementById("appointmentPatient"),dept=document.getElementById("appointmentDepartment");
- patient.innerHTML='<option value="">-- Select Patient --</option>'+patientCache.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.mrn+" - "+patientName(p))+'</option>').join("");
- dept.innerHTML='<option value="">-- Select Department --</option>'+departmentCache.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
+ patient.innerHTML='<option value="">-- Select Patient --</option>'+apiPatientCache.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.mrn+" - "+patientName(p))+'</option>').join("");
+ dept.innerHTML='<option value="">-- Select Department --</option>'+appointmentDepartmentCache.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
  loadAppointmentDoctors();
 }
 function resetAppointmentForm(){
@@ -665,67 +665,49 @@ function resetAppointmentForm(){
 function showAppointmentAlert(type,message){
  const el=document.getElementById("appointmentAlert");el.className="alert "+type;el.textContent=message;el.style.display="block";
 }
-function makeAppointmentNumber(){
- const d=new Date(),prefix="APT"+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
- return prefix+String(Math.floor(1000+Math.random()*9000));
+function mapAppointment(row){
+ return {...row,
+  appointment_number:row.appointmentNumber,patient_id:row.patientId,patient_name:row.patientName,
+  department_id:row.departmentId,department_name:row.department,doctor_id:row.doctorId,
+  doctor_name:row.doctor,appointment_date:String(row.appointmentDate),
+  appointment_time:String(row.appointmentTime).slice(0,5)
+ };
 }
 async function loadAppointments(){
- const {data,error}=await window.medaxisSupabase.from("appointments").select("*").order("appointment_date",{ascending:true}).order("appointment_time",{ascending:true});
- if(error)throw error;
- appointmentCache=(data||[]).map(a=>{
-  const p=patientCache.find(x=>String(x.id)===String(a.patient_id));
-  const d=departmentCache.find(x=>String(x.id)===String(a.department_id));
-  const doc=doctorCache.find(x=>String(x.id)===String(a.doctor_id));
-  return {...a,patientName:p?patientName(p):a.patient_name,mrn:p?p.mrn:a.mrn,department:d?.name||a.department_name,doctor:doc?.name||a.doctor_name};
- });
+ const data=await apiRequest("/appointments");
+ appointmentCache=(data||[]).map(mapAppointment);
  renderAppointments();
 }
 document.getElementById("appointmentForm").addEventListener("submit",async function(e){
  e.preventDefault();
  const patientId=document.getElementById("appointmentPatient").value,departmentId=document.getElementById("appointmentDepartment").value,doctorId=document.getElementById("appointmentDoctor").value,date=document.getElementById("appointmentDate").value,time=document.getElementById("appointmentTime").value;
- const patient=patientCache.find(p=>String(p.id)===String(patientId)),department=departmentCache.find(d=>String(d.id)===String(departmentId)),doctor=doctorCache.find(d=>String(d.id)===String(doctorId));
- if(!patient||!department||!doctor||!date||!time){showAppointmentAlert("error","Please complete all mandatory appointment details.");return;}
-  const {data:available,error:availabilityError}=await window.medaxisSupabase.from("doctor_schedules").select("start_time,end_time,slot_duration_minutes").eq("doctor_id",doctorId).eq("schedule_date",date).eq("is_active",true).maybeSingle();
-  if(availabilityError)throw availabilityError;
-  if(!available){showAppointmentAlert("error","No availability is configured for this doctor on the selected date.");return;}
-  const toMin=v=>Number(String(v).slice(0,2))*60+Number(String(v).slice(3,5)),slotMin=toMin(time),startMin=toMin(available.start_time),endMin=toMin(available.end_time),duration=Number(available.slot_duration_minutes);
-  if(slotMin<startMin||slotMin+duration>endMin||(slotMin-startMin)%duration!==0){showAppointmentAlert("error","Selected time is outside configured doctor slots.");return;}
+ const patient=apiPatientCache.find(p=>String(p.id)===String(patientId));
+ if(!patient||!departmentId||!doctorId||!date||!time){showAppointmentAlert("error","Please complete all mandatory appointment details.");return;}
  if(date<new Date().toISOString().slice(0,10)){showAppointmentAlert("error","Appointment date cannot be in the past.");return;}
  const button=document.getElementById("bookAppointmentButton");button.disabled=true;button.textContent="Booking...";
  try{
-  const {data:existing,error:checkError}=await window.medaxisSupabase.from("appointments").select("id").eq("doctor_id",doctorId).eq("appointment_date",date).eq("appointment_time",time).neq("status","Cancelled").limit(1);
-  if(checkError)throw checkError;
-  if(existing&&existing.length){showAppointmentAlert("error","This doctor already has an appointment at that time. Please select another slot.");return;}
-  const appointmentNumber=makeAppointmentNumber();
-  const payload={appointment_number:appointmentNumber,patient_id:patient.id,mrn:patient.mrn,patient_name:patientName(patient),department_id:String(departmentId),department_name:department.name,doctor_id:String(doctorId),doctor_name:doctor.name,appointment_date:date,appointment_time:time,reason:document.getElementById("appointmentReason").value.trim()||null,status:"Booked"};
-  const {error}=await window.medaxisSupabase.from("appointments").insert(payload);
-  if(error){if(error.code==="23505")throw new Error("This doctor already has an appointment at that time. Please select another slot.");throw error;}
-  await loadAppointments();showAppointmentAlert("success","Appointment booked successfully. Appointment No: "+appointmentNumber);this.reset();document.getElementById("appointmentDate").value=new Date().toISOString().slice(0,10);loadAppointmentFormOptions();
+  const row=await apiRequest("/appointments",{method:"POST",body:JSON.stringify({
+   patientId,departmentId,doctorId,appointmentDate:date,appointmentTime:time,
+   reason:document.getElementById("appointmentReason").value.trim()||null
+  })});
+  await loadAppointments();showAppointmentAlert("success","Appointment booked successfully. Appointment No: "+row.appointmentNumber);
+  this.reset();document.getElementById("appointmentDate").value=new Date().toISOString().slice(0,10);loadAppointmentFormOptions();
  }catch(error){showAppointmentAlert("error","Unable to book appointment: "+error.message);}
  finally{button.disabled=false;button.textContent="Book Appointment";}
 });
 async function changeAppointmentStatus(id,status){
  if(!APPOINTMENT_STATUSES.includes(status))return;
- const {error}=await window.medaxisSupabase.from("appointments").update({status}).eq("id",id);
- if(error){alert("Unable to update appointment: "+error.message);return;}
- await loadAppointments();
+ try{await apiRequest("/appointments/"+encodeURIComponent(id)+"/status",{method:"PATCH",body:JSON.stringify({status})});await loadAppointments();}
+ catch(error){alert("Unable to update appointment: "+error.message);await loadAppointments();}
 }
 async function rescheduleAppointment(id){
  const date=document.getElementById("rescheduleDate_"+id).value,time=document.getElementById("rescheduleTime_"+id).value;
  if(!date||!time){alert("Select a new date and time.");return;}
  if(date<new Date().toISOString().slice(0,10)){alert("Appointment date cannot be in the past.");return;}
- const appointment=appointmentCache.find(a=>String(a.id)===String(id));if(!appointment)return;
- const {data:schedule,error:scheduleError}=await window.medaxisSupabase.from("doctor_schedules").select("start_time,end_time,slot_duration_minutes").eq("doctor_id",appointment.doctor_id).eq("schedule_date",date).eq("is_active",true).maybeSingle();
- if(scheduleError){alert(scheduleError.message);return;}
- if(!schedule){alert("No availability is configured for this doctor on the selected date.");return;}
- const toMinutes=v=>Number(String(v).slice(0,2))*60+Number(String(v).slice(3,5)),chosen=toMinutes(time),start=toMinutes(schedule.start_time),end=toMinutes(schedule.end_time),duration=Number(schedule.slot_duration_minutes);
- if(chosen<start||chosen+duration>end||(chosen-start)%duration!==0){alert("Selected time is outside the configured doctor slots.");return;}
- const {data:existing,error:checkError}=await window.medaxisSupabase.from("appointments").select("id").eq("doctor_id",appointment.doctor_id).eq("appointment_date",date).eq("appointment_time",time).neq("status","Cancelled").neq("id",id).limit(1);
- if(checkError){alert(checkError.message);return;}
- if(existing&&existing.length){alert("This doctor already has an appointment at that time.");return;}
- const {error}=await window.medaxisSupabase.from("appointments").update({appointment_date:date,appointment_time:time,status:"Booked"}).eq("id",id);
- if(error){alert("Unable to reschedule: "+error.message);return;}
- await loadAppointments();
+ try{
+  await apiRequest("/appointments/"+encodeURIComponent(id)+"/reschedule",{method:"PUT",body:JSON.stringify({appointmentDate:date,appointmentTime:time})});
+  await loadAppointments();
+ }catch(error){alert("Unable to reschedule: "+error.message);}
 }
 function renderAppointments(){
  const q=(document.getElementById("appointmentSearch")?.value||"").toLowerCase(),filter=document.getElementById("appointmentStatusFilter")?.value||"";
