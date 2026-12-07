@@ -39,6 +39,12 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 .module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
 .module-card{background:#fff;border:1px solid var(--border);border-radius:13px;padding:19px;text-align:left;min-height:142px;transition:transform .15s,box-shadow .15s,border-color .15s}
 .module-card:hover{transform:translateY(-2px);border-color:#a9cbd6;box-shadow:0 8px 22px rgba(20,55,75,.08)}
+.circular-image{width:100%;max-height:220px;object-fit:cover;border-radius:9px;margin-top:9px}
+.circular-admin-image{width:100%;max-height:180px;object-fit:contain;background:#f7fafb;border:1px solid var(--border);border-radius:9px;margin:8px 0}
+.circular-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start;padding:14px 0;border-bottom:1px solid #edf1f4}
+.circular-row:last-child{border-bottom:0}
+@media(max-width:600px){.circular-row{grid-template-columns:1fr}}
+
 .module-icon{width:39px;height:39px;border-radius:10px;background:#eaf4f7;color:var(--primary);display:grid;place-items:center;font-size:20px;margin-bottom:13px}
 .module-card strong{display:block;font-size:14px;color:var(--text);margin-bottom:5px}.module-card span:last-child{font-size:11px;color:var(--muted);line-height:1.4}
 @media(max-width:800px){.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -73,14 +79,14 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <button class="nav-btn" data-view="opmanagement"><span class="nav-icon">☷</span>OP Visit Management</button>
 <button class="nav-btn" data-view="appointments"><span class="nav-icon">▦</span>Appointment Management</button>
 <button class="nav-btn" data-view="audit"><span class="nav-icon">◷</span>Audit Log</button>
+<button class="nav-btn" data-view="circulars"><span class="nav-icon">📢</span>Manage Circulars</button>
 </aside>
 <main>
 <section id="homeView" class="hidden">
 <div class="home-welcome"><div><h1>Welcome to MedAxis</h1><p>Your hospital workspace — access your modules and stay informed.</p></div><div class="home-date" id="homeDate"></div></div>
-<div class="announcement">
+<div class="announcement" id="homeCirculars">
  <div class="announcement-head"><span>📢</span> Circulars & Notices</div>
- <div class="announcement-item"><strong>Welcome to MedAxis</strong><div>Use the module shortcuts below to access patient registration, OP services, appointments and audit information.</div><div class="announcement-meta">System notice · Current</div></div>
- <div class="announcement-item"><strong>Important</strong><div>This prototype uses demonstration data. Do not enter real patient information.</div><div class="announcement-meta">System notice · Current</div></div>
+ <div id="homeCircularList"><div class="announcement-item">Loading notices...</div></div>
 </div>
 <div class="home-section-title"><h2>Modules</h2><span class="tag">WORKSPACE</span></div>
 <div class="module-grid">
@@ -90,6 +96,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
  <button class="module-card" onclick="showView('opmanagement')"><span class="module-icon">☷</span><strong>OP Visit Management</strong><span>Track and update outpatient visit status</span></button>
  <button class="module-card" onclick="showView('appointments')"><span class="module-icon">▦</span><strong>Appointment Management</strong><span>Book, confirm and manage appointments</span></button>
  <button class="module-card" onclick="showView('audit')"><span class="module-icon">◷</span><strong>Audit Log</strong><span>Review sign-ins, module access and recorded activity</span></button>
+ <button class="module-card" onclick="showView('circulars')"><span class="module-icon">📢</span><strong>Manage Circulars</strong><span>Publish notices and optionally attach an image</span></button>
  <button class="module-card" onclick="showView('dashboard')"><span class="module-icon">▤</span><strong>Dashboard</strong><span>View patient statistics and recent registrations</span></button>
 </div>
 </section>
@@ -201,6 +208,24 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
  <div class="notice">Audit timestamps are stored by Supabase in UTC and displayed in your browser's local time. IP lookup is performed through a third-party IP service from the browser.</div>
 </div>
 </section>
+<section id="circularsView" class="hidden">
+ <div class="page-head"><div><h1>Manage Circulars</h1><p class="subtitle">Publish announcements for staff on the MedAxis Home page.</p></div><span class="tag">NOTICE BOARD</span></div>
+ <div class="form-card">
+  <div class="panel-head"><h2>Add New Circular / Notice</h2></div>
+  <div id="circularAlert" class="alert"></div>
+  <form id="circularForm" novalidate>
+   <div class="grid">
+    <div class="field full"><label for="circularTitle">Title <span class="required">*</span></label><input id="circularTitle" maxlength="160" required placeholder="Enter circular title"></div>
+    <div class="field full"><label for="circularMessage">Notice / Description <span class="required">*</span></label><textarea id="circularMessage" maxlength="5000" required placeholder="Enter the circular details"></textarea></div>
+    <div class="field"><label for="circularExpiry">Expiry Date (optional)</label><input id="circularExpiry" type="date"></div>
+    <div class="field"><label for="circularImage">Attach Image (optional)</label><input id="circularImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><small class="subtitle">PNG, JPG, WEBP or GIF · Maximum 5 MB</small></div>
+    <div class="field full hidden" id="circularImagePreviewWrap"><label>Image Preview</label><img id="circularImagePreview" class="circular-admin-image" alt="Circular image preview"></div>
+   </div>
+   <div class="actions"><button type="reset" class="btn btn-light">Clear</button><button type="submit" class="btn btn-primary" id="saveCircularButton">Publish Circular</button></div>
+  </form>
+ </div>
+ <div class="panel" style="margin-top:18px"><div class="panel-head"><h2>Published Circulars</h2><button class="btn btn-outline btn-small" onclick="loadCirculars()">Refresh</button></div><div id="circularAdminList"><div class="empty">Loading circulars...</div></div></div>
+</section>
 <section id="opregisterView" class="hidden">
 <div class="page-head"><div><h1>OP Registration</h1><p class="subtitle">Register an outpatient visit for an existing patient.</p></div><span class="tag">OUTPATIENT</span></div>
 <div class="form-card">
@@ -257,7 +282,7 @@ let editingMrn=null,selectedMrn=null;
 let patientCache=[];
 function getPatients(){return patientCache}
 function savePatients(rows){patientCache=rows}
-function showView(view){["home","dashboard","register","patients","details","opregister","opmanagement","appointments","audit"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="audit")loadAuditLogs();if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
+function showView(view){["home","dashboard","register","patients","details","opregister","opmanagement","appointments","audit","circulars"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 function mapPatientFromDb(row){
  return {id:row.id,mrn:row.mrn,firstName:row.first_name||"",middleName:row.middle_name||"",lastName:row.last_name||"",
@@ -790,6 +815,70 @@ document.addEventListener("submit",function(event){
  const moduleName=form.id==="patientForm"?"Patient Registration":form.id==="opForm"?"OP Registration":form.id==="appointmentForm"?"Appointment Management":form.id==="medicalHistoryForm"?"Patient Medical History":form.id||"Application";
  window.medaxisAuditLog("ACTION",moduleName,"Submitted "+moduleName+" form");
 },true);
+
+
+let circularCache=[];
+function showCircularAlert(type,message){const el=document.getElementById("circularAlert");el.className="alert "+type;el.textContent=message;el.style.display="block";}
+document.getElementById("circularImage").addEventListener("change",function(){
+ const file=this.files&&this.files[0],wrap=document.getElementById("circularImagePreviewWrap"),img=document.getElementById("circularImagePreview");
+ if(!file){wrap.classList.add("hidden");img.removeAttribute("src");return;}
+ if(!file.type.startsWith("image/")||file.size>5*1024*1024){this.value="";wrap.classList.add("hidden");showCircularAlert("error","Please select a supported image smaller than 5 MB.");return;}
+ img.src=URL.createObjectURL(file);wrap.classList.remove("hidden");
+});
+async function loadCirculars(){
+ const admin=document.getElementById("circularAdminList"),home=document.getElementById("homeCircularList");
+ if(admin)admin.innerHTML='<div class="empty">Loading circulars...</div>';
+ const {data,error}=await window.medaxisSupabase.from("circulars").select("*").order("created_at",{ascending:false});
+ if(error){
+  if(admin)admin.innerHTML='<div class="empty">Unable to load circulars: '+esc(error.message)+'</div>';
+  if(home)home.innerHTML='<div class="announcement-item">Notices are temporarily unavailable.</div>';
+  return;
+ }
+ circularCache=data||[];
+ renderCirculars();
+}
+function renderCirculars(){
+ const today=new Date().toISOString().slice(0,10);
+ const active=circularCache.filter(c=>c.is_active!==false&&(!c.expiry_date||c.expiry_date>=today));
+ const home=document.getElementById("homeCircularList"),admin=document.getElementById("circularAdminList");
+ if(home)home.innerHTML=active.length?active.map(c=>'<div class="announcement-item"><strong>'+esc(c.title)+'</strong><div>'+esc(c.message).replace(/\n/g,"<br>")+'</div>'+(c.image_url?'<img class="circular-image" src="'+esc(c.image_url)+'" alt="'+esc(c.title)+'">':'')+'<div class="announcement-meta">Published '+formatDate(c.created_at)+'</div></div>').join(""):'<div class="announcement-item">There are no current circulars.</div>';
+ if(admin)admin.innerHTML=circularCache.length?circularCache.map(c=>'<div class="circular-row"><div><strong>'+esc(c.title)+'</strong><div class="subtitle" style="white-space:pre-wrap">'+esc(c.message)+'</div>'+(c.image_url?'<img class="circular-admin-image" src="'+esc(c.image_url)+'" alt="'+esc(c.title)+'">':'')+'<div class="announcement-meta">Published '+formatDate(c.created_at)+(c.expiry_date?' · Expires '+formatDate(c.expiry_date):'')+'</div></div><button class="btn btn-outline btn-small" onclick="deleteCircular(\''+esc(c.id)+'\')">Delete</button></div>').join(""):'<div class="empty">No circulars published yet.</div>';
+}
+document.getElementById("circularForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ const title=document.getElementById("circularTitle").value.trim(),message=document.getElementById("circularMessage").value.trim(),expiry=document.getElementById("circularExpiry").value,file=document.getElementById("circularImage").files[0],button=document.getElementById("saveCircularButton");
+ if(!title||!message){showCircularAlert("error","Please enter both a title and notice details.");return;}
+ if(file&&(!file.type.startsWith("image/")||file.size>5*1024*1024)){showCircularAlert("error","Image must be a supported format and no larger than 5 MB.");return;}
+ button.disabled=true;button.textContent="Publishing...";
+ try{
+  let imageUrl=null,imagePath=null;
+  if(file){
+   const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+   imagePath=window.medaxisCurrentUser.id+"/"+Date.now()+"-"+(window.crypto&&crypto.randomUUID?crypto.randomUUID():"upload")+"."+ext;
+   const upload=await window.medaxisSupabase.storage.from("circular-images").upload(imagePath,file,{contentType:file.type,upsert:false});
+   if(upload.error)throw upload.error;
+   imageUrl=window.medaxisSupabase.storage.from("circular-images").getPublicUrl(imagePath).data.publicUrl;
+  }
+  const {error}=await window.medaxisSupabase.from("circulars").insert({title,message,expiry_date:expiry||null,image_url:imageUrl,image_path:imagePath,created_by:window.medaxisCurrentUser.id,is_active:true});
+  if(error){
+   if(imagePath)await window.medaxisSupabase.storage.from("circular-images").remove([imagePath]);
+   throw error;
+  }
+  this.reset();document.getElementById("circularImagePreviewWrap").classList.add("hidden");
+  showCircularAlert("success","Circular published successfully.");
+  await loadCirculars();
+  if(window.medaxisAuditLog)window.medaxisAuditLog("ACTION","Circulars","Published circular: "+title);
+ }catch(error){showCircularAlert("error",error.message||"Unable to publish circular.");}
+ finally{button.disabled=false;button.textContent="Publish Circular";}
+});
+async function deleteCircular(id){
+ const item=circularCache.find(c=>String(c.id)===String(id));if(!item||!confirm("Delete this circular?"))return;
+ const {error}=await window.medaxisSupabase.from("circulars").delete().eq("id",id);
+ if(error){showCircularAlert("error","Unable to delete circular: "+error.message);return;}
+ if(item.image_path)await window.medaxisSupabase.storage.from("circular-images").remove([item.image_path]);
+ await loadCirculars();
+ if(window.medaxisAuditLog)window.medaxisAuditLog("ACTION","Circulars","Deleted circular: "+item.title);
+}
 
 window.initializeMedAxisData=async function(){
  try{
