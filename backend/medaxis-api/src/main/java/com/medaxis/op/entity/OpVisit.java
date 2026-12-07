@@ -20,7 +20,7 @@ public class OpVisit {
     @Column(name = "doctor_id", nullable = false) private UUID doctorId;
     @Column(name = "consultation_type", nullable = false) private String consultationType;
     @Column(name = "visit_date", nullable = false) private LocalDate visitDate;
-    private String remarks;
+    @Column(columnDefinition = "text") private String remarks;
     @Column(nullable = false) private String status;
     @Column(name = "created_at", nullable = false, updatable = false) private Instant createdAt;
     @Column(name = "updated_at", nullable = false) private Instant updatedAt;
