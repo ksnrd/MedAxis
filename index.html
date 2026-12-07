@@ -266,7 +266,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
  <div class="panel"><h2>Role Access Overview</h2><div class="table-wrap"><table><thead><tr><th>Role</th><th>Module Access</th></tr></thead><tbody>
  <tr><td><strong>Administrator</strong></td><td>All modules, including User & Role Management</td></tr>
  <tr><td><strong>Doctor</strong></td><td>Dashboard, Patient Search, OP Visit Management, Appointment Management</td></tr>
- <tr><td><strong>Receptionist</strong></td><td>Dashboard, Patient Registration, Patient Search, OP Registration, OP Visit Management, Appointment Management</td></tr>
+ <tr><td><strong>Receptionist</strong></td><td>Dashboard, Patient Registration, Patient Search, OP Visit Management, Appointment Management</td></tr>
  <tr><td><strong>Nurse</strong></td><td>Dashboard, Patient Search, OP Visit Management</td></tr>
  </tbody></table></div></div>
 </section>
@@ -341,9 +341,9 @@ let patientCache=[];
 function getPatients(){return patientCache}
 function savePatients(rows){patientCache=rows}
 const MEDAXIS_ROLE_VIEWS={
- Administrator:["home","dashboard","register","patients","details","opregister","opmanagement","appointments","audit","circulars","doctorschedule","users"],
+ Administrator:["home","dashboard","register","patients","details","opmanagement","appointments","audit","circulars","doctorschedule","users"],
  Doctor:["home","dashboard","patients","opmanagement","appointments"],
- Receptionist:["home","dashboard","register","patients","opregister","opmanagement","appointments"],
+ Receptionist:["home","dashboard","register","patients","opmanagement","appointments"],
  Nurse:["home","dashboard","patients","opmanagement"]
 };
 let medaxisCurrentRole=null,medaxisStaffCache=[];
