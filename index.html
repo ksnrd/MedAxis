@@ -174,8 +174,9 @@ async function loadPatientsFromDatabase(){
  patientCache=(data||[]).map(mapPatientFromDb);
 }
 const LOCATION_API="https://countriesnow.space/api/v0.1";
-async function locationPost(path,body){
- const response=await fetch(LOCATION_API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+async function locationGet(path,params){
+ const query=new URLSearchParams(params).toString();
+ const response=await fetch(LOCATION_API+path+"?"+query,{headers:{Accept:"application/json"}});
  if(!response.ok)throw new Error("Location service request failed ("+response.status+")");
  const json=await response.json();if(json.error)throw new Error(json.msg||"Location data unavailable");return json.data;
 }
@@ -215,7 +216,7 @@ async function loadLocationStates(selected=""){
  if(!country)return;
  state.innerHTML='<option value="">Loading states...</option>';
  try{
-  const data=await locationPost("/countries/states",{country});
+  const data=await locationGet("/countries/states/q",{country});
   state.innerHTML='<option value="">-- Select State --</option>';
   (data.states||[]).map(x=>typeof x==="string"?x:x.name).filter(Boolean).sort((a,b)=>a.localeCompare(b)).forEach(x=>state.add(new Option(x,x)));
   if(selected){if(![...state.options].some(o=>o.value===selected))state.add(new Option(selected,selected));state.value=selected;}
@@ -228,7 +229,7 @@ async function loadLocationCities(selected=""){
  city.innerHTML='<option value="">-- Select City --</option>';city.disabled=true;if(!country||!state)return;
  city.innerHTML='<option value="">Loading cities...</option>';
  try{
-  const data=await locationPost("/countries/state/cities",{country,state});
+  const data=await locationGet("/countries/state/cities/q",{country,state});
   city.innerHTML='<option value="">-- Select City --</option>';
   (Array.isArray(data)?data:[]).map(x=>typeof x==="string"?x:x.name).filter(Boolean).sort((a,b)=>a.localeCompare(b)).forEach(x=>city.add(new Option(x,x)));
   if(selected){if(![...city.options].some(o=>o.value===selected))city.add(new Option(selected,selected));city.value=selected;}
