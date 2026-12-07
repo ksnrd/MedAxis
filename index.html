@@ -305,7 +305,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 </form>
 </div>
 <div class="panel" style="margin-top:20px"><div class="panel-head"><h2>Recent OP Registrations</h2><span class="tag" id="opCount">0 VISITS</span></div><div class="table-wrap"><table><thead><tr><th>OP Number</th><th>MRN</th><th>Patient</th><th>Department</th><th>Consultant</th><th>Visit Type</th><th>Visit Date</th></tr></thead><tbody id="opRows"></tbody></table></div><div id="opEmpty" class="empty">No OP visits registered yet.</div></div>
-<div class="notice">Sample departments and doctors are provided for UI testing. OP visits are stored only in this browser and are not connected to a hospital database.</div>
+<div class="notice">Sample departments and doctors are provided for UI testing. OP visits are saved through the Java API to its PostgreSQL database.</div>
 </section>
 
 
@@ -327,7 +327,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <div class="table-wrap"><table><thead><tr><th>OP Number</th><th>MRN</th><th>Patient</th><th>Department / Doctor</th><th>Visit Date</th><th>Status</th><th>Update Status</th></tr></thead><tbody id="opManagementRows"></tbody></table></div>
 <div id="opManagementEmpty" class="empty">No OP visits found. Register an OP visit first.</div>
 </div>
-<div class="notice">Status changes are saved in this browser only. This prototype does not yet send notifications or update a central hospital database.</div>
+<div class="notice">OP visit statuses are saved through the Java API to its PostgreSQL database. Notifications are not implemented yet.</div>
 </section>
 <footer class="notice">MedAxis Patient Management · Frontend prototype</footer>
 </main></div>
