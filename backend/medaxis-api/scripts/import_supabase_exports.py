@@ -98,14 +98,14 @@ def import_schedules(cur, data):
                 COALESCE(%s,CURRENT_TIMESTAMP),COALESCE(%s,CURRENT_TIMESTAMP))
             ON CONFLICT (id) DO NOTHING
         """, (
-            value(r,"id"), value(r,"doctor_id"), dept, parse_date(value(r,"schedule_date")),
+            parse_uuid(value(r,"id")), parse_uuid(value(r,"doctor_id")), dept, parse_date(value(r,"schedule_date")),
             parse_time(value(r,"start_time")), parse_time(value(r,"end_time")),
             int(value(r,"slot_duration_minutes")), value(r,"is_active").lower() == "true",
             parse_uuid(value(r,"created_by")), parse_timestamp(value(r,"created_at")),
             parse_timestamp(value(r,"updated_at"))
         ))
         cur.execute("SELECT doctor_id, department_id FROM doctor_schedules WHERE id=%s",
-                    (value(r,"id"),))
+                    (parse_uuid(value(r,"id")),))
         saved = cur.fetchone()
         if not saved or str(saved[0]) != value(r,"doctor_id") or str(saved[1]) != str(dept):
             raise ValueError(f"Schedule ID conflict for source schedule {value(r,'id')}")
@@ -125,8 +125,8 @@ def import_appointments(cur, data):
                 COALESCE(%s,CURRENT_TIMESTAMP),COALESCE(%s,CURRENT_TIMESTAMP))
             ON CONFLICT (id) DO NOTHING
         """, (
-            value(r,"id"), value(r,"appointment_number"), value(r,"patient_id"), dept,
-            value(r,"doctor_id"), parse_date(value(r,"appointment_date")),
+            parse_uuid(value(r,"id")), value(r,"appointment_number"), parse_uuid(value(r,"patient_id")), dept,
+            parse_uuid(value(r,"doctor_id")), parse_date(value(r,"appointment_date")),
             parse_time(value(r,"appointment_time")), value(r,"reason"),
             value(r,"status"), parse_uuid(value(r,"created_by")), value(r,"linked_op_number"),
             created, updated
