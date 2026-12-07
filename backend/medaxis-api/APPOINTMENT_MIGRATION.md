@@ -48,6 +48,9 @@ If an ID, MRN, appointment number or reference conflicts with an existing row, t
 
 ## 4. API endpoints
 
+- `GET /api/doctor-schedules`
+- `POST /api/doctor-schedules`
+- `DELETE /api/doctor-schedules/{id}`
 - `GET /api/appointment-reference-data`
 - `GET /api/appointment-slots?doctorId={uuid}&date=YYYY-MM-DD`
 - `GET /api/appointments`
