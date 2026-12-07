@@ -189,9 +189,19 @@ async function loadCountries(selected=""){
   if(json.error||!Array.isArray(json.data)||!json.data.length)throw new Error(json.msg||"Country list is empty");
   el.innerHTML='<option value="">-- Select Country --</option>';
   json.data.sort((a,b)=>a.name.localeCompare(b.name)).forEach(x=>el.add(new Option(x.name,x.name)));
- }catch(e){
-  console.warn("Country API unavailable; using India fallback:",e);
-  if(![...el.options].some(o=>o.value==="India"))el.add(new Option("India","India"));
+ }catch(primaryError){
+  console.warn("CountriesNow country list failed; trying REST Countries:",primaryError);
+  try{
+   const backup=await fetch("https://restcountries.com/v3.1/all?fields=name",{headers:{Accept:"application/json"}});
+   if(!backup.ok)throw new Error("Backup country service returned HTTP "+backup.status);
+   const countries=await backup.json();
+   if(!Array.isArray(countries)||!countries.length)throw new Error("Backup country list is empty");
+   el.innerHTML='<option value="">-- Select Country --</option>';
+   countries.map(x=>x.name&&x.name.common).filter(Boolean).sort((a,b)=>a.localeCompare(b)).forEach(name=>el.add(new Option(name,name)));
+  }catch(backupError){
+   console.error("Both country services failed:",backupError);
+   if(![...el.options].some(o=>o.value==="India"))el.add(new Option("India","India"));
+  }
  }
  if(selected){
   if(![...el.options].some(o=>o.value===selected))el.add(new Option(selected,selected));
