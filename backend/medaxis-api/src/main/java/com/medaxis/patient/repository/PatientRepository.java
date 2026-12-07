@@ -10,10 +10,11 @@ import org.springframework.data.repository.query.Param;
 import com.medaxis.patient.entity.Patient;
 
 public interface PatientRepository extends JpaRepository<Patient, UUID> {
+    List<Patient> findAllByOrderByCreatedAtDesc();
+
     @Query("""
         select p from Patient p
-        where :term is null
-           or lower(p.mrn) like lower(concat('%', :term, '%'))
+        where lower(p.mrn) like lower(concat('%', :term, '%'))
            or lower(p.firstName) like lower(concat('%', :term, '%'))
            or lower(p.middleName) like lower(concat('%', :term, '%'))
            or lower(p.lastName) like lower(concat('%', :term, '%'))
