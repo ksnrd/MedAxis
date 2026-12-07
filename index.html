@@ -191,17 +191,29 @@ async function loadCountries(selected=""){
   el.innerHTML='<option value="">-- Select Country --</option>';
   json.data.sort((a,b)=>a.name.localeCompare(b.name)).forEach(x=>el.add(new Option(x.name,x.name)));
  }catch(primaryError){
-  console.warn("CountriesNow country list failed; trying REST Countries:",primaryError);
+  console.warn("CountriesNow ISO country list failed; trying its main countries endpoint:",primaryError);
   try{
-   const backup=await fetch("https://restcountries.com/v3.1/all?fields=name",{headers:{Accept:"application/json"}});
-   if(!backup.ok)throw new Error("Backup country service returned HTTP "+backup.status);
-   const countries=await backup.json();
-   if(!Array.isArray(countries)||!countries.length)throw new Error("Backup country list is empty");
+   const backup=await fetch(LOCATION_API+"/countries",{headers:{Accept:"application/json"}});
+   if(!backup.ok)throw new Error("Countries endpoint returned HTTP "+backup.status);
+   const json=await backup.json();
+   if(json.error||!Array.isArray(json.data)||!json.data.length)throw new Error(json.msg||"Countries endpoint returned no data");
+   const names=json.data.map(x=>x.name||x.country).filter(Boolean);
+   if(!names.length)throw new Error("No country names found in response");
    el.innerHTML='<option value="">-- Select Country --</option>';
-   countries.map(x=>x.name&&x.name.common).filter(Boolean).sort((a,b)=>a.localeCompare(b)).forEach(name=>el.add(new Option(name,name)));
+   [...new Set(names)].sort((a,b)=>a.localeCompare(b)).forEach(name=>el.add(new Option(name,name)));
   }catch(backupError){
-   console.error("Both country services failed:",backupError);
-   if(![...el.options].some(o=>o.value==="India"))el.add(new Option("India","India"));
+   console.warn("CountriesNow main list failed; trying REST Countries:",backupError);
+   try{
+    const response=await fetch("https://restcountries.com/v3.1/all?fields=name",{headers:{Accept:"application/json"}});
+    if(!response.ok)throw new Error("REST Countries returned HTTP "+response.status);
+    const countries=await response.json();
+    if(!Array.isArray(countries)||!countries.length)throw new Error("REST Countries returned no data");
+    el.innerHTML='<option value="">-- Select Country --</option>';
+    countries.map(x=>x.name&&x.name.common).filter(Boolean).sort((a,b)=>a.localeCompare(b)).forEach(name=>el.add(new Option(name,name)));
+   }catch(finalError){
+    console.error("All country list sources failed:",finalError);
+    if(![...el.options].some(o=>o.value==="India"))el.add(new Option("India","India"));
+   }
   }
  }
  if(selected){
