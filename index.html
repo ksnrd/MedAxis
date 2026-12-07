@@ -55,6 +55,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <button class="nav-btn" data-view="opregister"><span class="nav-icon">＋</span>OP Registration</button>
 <button class="nav-btn" data-view="opmanagement"><span class="nav-icon">☷</span>OP Visit Management</button>
 <button class="nav-btn" data-view="appointments"><span class="nav-icon">▦</span>Appointment Management</button>
+<button class="nav-btn" data-view="audit"><span class="nav-icon">◷</span>Audit Log</button>
 </aside>
 <main>
 <section id="dashboardView">
@@ -156,6 +157,15 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 </div>
 <div class="notice">Appointment times are currently offered in fixed 30-minute slots from 09:00 to 17:00. Doctor-specific working hours and leave calendars can be added in a later phase.</div>
 </section>
+<section id="auditView" class="hidden">
+<div class="page-head"><div><h1>Audit Log</h1><p class="subtitle">Review user sign-ins, sign-outs, module access and recorded actions.</p></div><span class="tag">ACTIVITY HISTORY</span></div>
+<div class="panel">
+ <div class="toolbar"><input id="auditSearch" class="search" placeholder="Search user, action, module or IP..." oninput="renderAuditLogs()"><select id="auditEventFilter" onchange="renderAuditLogs()" style="max-width:200px"><option value="">All events</option><option value="LOGIN">Login</option><option value="LOGOUT">Logout</option><option value="PAGE_VIEW">Page opened</option><option value="ACTION">Action</option></select><button class="btn btn-outline btn-small" onclick="loadAuditLogs()">Refresh</button></div>
+ <div class="table-wrap"><table><thead><tr><th>Date / Time</th><th>User</th><th>Event</th><th>Module</th><th>Activity</th><th>IP Address</th></tr></thead><tbody id="auditRows"></tbody></table></div>
+ <div id="auditEmpty" class="empty">No audit events found.</div>
+ <div class="notice">Audit timestamps are stored by Supabase in UTC and displayed in your browser's local time. IP lookup is performed through a third-party IP service from the browser.</div>
+</div>
+</section>
 <section id="opregisterView" class="hidden">
 <div class="page-head"><div><h1>OP Registration</h1><p class="subtitle">Register an outpatient visit for an existing patient.</p></div><span class="tag">OUTPATIENT</span></div>
 <div class="form-card">
@@ -212,7 +222,7 @@ let editingMrn=null,selectedMrn=null;
 let patientCache=[];
 function getPatients(){return patientCache}
 function savePatients(rows){patientCache=rows}
-function showView(view){["dashboard","register","patients","details","opregister","opmanagement","appointments"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();window.scrollTo({top:0,behavior:"smooth"})}
+function showView(view){["dashboard","register","patients","details","opregister","opmanagement","appointments","audit"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="audit")loadAuditLogs();if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 function mapPatientFromDb(row){
  return {id:row.id,mrn:row.mrn,firstName:row.first_name||"",middleName:row.middle_name||"",lastName:row.last_name||"",
@@ -684,6 +694,55 @@ async function updateOPStatus(opNumber,status){
  visit.status=status;renderOPManagement();renderOPVisits();
 }
 
+
+let auditSessionId=null,auditIpAddress=null,auditIpPromise=null;
+function getAuditSessionId(){
+ if(!auditSessionId)auditSessionId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():"session-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+ return auditSessionId;
+}
+async function getAuditIp(){
+ if(auditIpAddress)return auditIpAddress;
+ if(!auditIpPromise)auditIpPromise=fetch("https://api.ipify.org?format=json").then(r=>r.ok?r.json():null).then(x=>{auditIpAddress=x&&x.ip?x.ip:null;return auditIpAddress;}).catch(()=>null);
+ return auditIpPromise;
+}
+window.medaxisAuditLog=async function(eventType,moduleName,action,details){
+ try{
+  const user=window.medaxisSupabase?.auth?.getUser?await window.medaxisSupabase.auth.getUser():null;
+  const current=user?.data?.user;if(!current)return;
+  const ip=await getAuditIp();
+  const {error}=await window.medaxisSupabase.from("audit_logs").insert({
+   user_id:current.id,user_email:current.email||null,session_id:getAuditSessionId(),
+   event_type:eventType,module:moduleName||null,action:action||null,
+   details:details||null,ip_address:ip,user_agent:navigator.userAgent
+  });
+  if(error)console.warn("Audit event could not be saved:",error.message);
+ }catch(error){console.warn("Audit logging failed:",error);}
+};
+async function loadAuditLogs(){
+ const rows=document.getElementById("auditRows");if(!rows)return;
+ rows.innerHTML='<tr><td colspan="6">Loading audit logs...</td></tr>';
+ const {data,error}=await window.medaxisSupabase.from("audit_logs").select("id,user_email,event_type,module,action,details,ip_address,created_at").order("created_at",{ascending:false}).limit(500);
+ if(error){rows.innerHTML='<tr><td colspan="6">Unable to load audit logs: '+esc(error.message)+'</td></tr>';return;}
+ window.auditLogCache=data||[];renderAuditLogs();
+}
+function renderAuditLogs(){
+ const q=(document.getElementById("auditSearch")?.value||"").toLowerCase(),filter=document.getElementById("auditEventFilter")?.value||"";
+ const list=(window.auditLogCache||[]).filter(x=>(!filter||x.event_type===filter)&&(!q||[x.user_email,x.event_type,x.module,x.action,x.details,x.ip_address].join(" ").toLowerCase().includes(q)));
+ document.getElementById("auditRows").innerHTML=list.map(x=>'<tr><td>'+new Date(x.created_at).toLocaleString()+'</td><td>'+esc(x.user_email||x.user_id||"—")+'</td><td><span class="badge">'+esc(x.event_type)+'</span></td><td>'+esc(x.module||"—")+'</td><td>'+esc(x.action||x.details||"—")+'</td><td>'+esc(x.ip_address||"Unavailable")+'</td></tr>').join("");
+ document.getElementById("auditEmpty").classList.toggle("hidden",list.length>0);
+}
+document.addEventListener("click",function(event){
+ const button=event.target.closest("button");if(!button||button.id==="logoutButton")return;
+ const label=(button.innerText||button.getAttribute("aria-label")||"Button").trim().replace(/\\s+/g," ").slice(0,180);
+ const view=button.dataset.view||document.querySelector("main section:not(.hidden)")?.id?.replace("View","");
+ if(label&&view!=="audit")window.medaxisAuditLog("ACTION",view||"Application","Clicked: "+label);
+});
+document.addEventListener("submit",function(event){
+ const form=event.target;if(!form||form.id==="loginForm")return;
+ const moduleName=form.id==="patientForm"?"Patient Registration":form.id==="opForm"?"OP Registration":form.id==="appointmentForm"?"Appointment Management":form.id==="medicalHistoryForm"?"Patient Medical History":form.id||"Application";
+ window.medaxisAuditLog("ACTION",moduleName,"Submitted "+moduleName+" form");
+},true);
+
 window.initializeMedAxisData=async function(){
  try{
   await loadPatientsFromDatabase();
@@ -714,16 +773,18 @@ window.initializeMedAxisData=async function(){
   const client=window.supabase.createClient(config.url,config.anonKey);
   window.medaxisSupabase=client;
   let initializedUser=null;
-  function showSession(session){
+  function showSession(session,eventName){
     screen.classList.toggle("hidden",!!session);
     logoutButton.classList.toggle("hidden",!session);
     document.getElementById("signedInUser").textContent=session&&session.user?session.user.email:"PATIENT MANAGEMENT";
     if(session&&session.user){
+      if(eventName==="SIGNED_IN"&&window.medaxisAuditLog)window.medaxisAuditLog("LOGIN","Authentication","User signed in");
       if(initializedUser!==session.user.id){
         initializedUser=session.user.id;
         if(window.initializeMedAxisData)window.initializeMedAxisData();
       }
     }else{
+      if(eventName==="SIGNED_OUT"&&window.medaxisAuditLog)window.medaxisAuditLog("LOGOUT","Authentication","User signed out");
       initializedUser=null;
       if(window.savePatients)window.savePatients([]);
     }
@@ -741,11 +802,12 @@ window.initializeMedAxisData=async function(){
     loginButton.textContent="Sign in";
   });
   logoutButton.addEventListener("click",async function(){
+    if(window.medaxisAuditLog)await window.medaxisAuditLog("LOGOUT","Authentication","User clicked Sign out");
     const result=await client.auth.signOut();
     if(result.error)message.textContent=result.error.message;
   });
-  client.auth.onAuthStateChange(function(_event,session){showSession(session);});
-  client.auth.getSession().then(function(result){showSession(result.data.session);});
+  client.auth.onAuthStateChange(function(eventName,session){showSession(session,eventName);});
+  client.auth.getSession().then(function(result){showSession(result.data.session,"INITIAL_SESSION");});
 })();
 </script>
 </body></html>
