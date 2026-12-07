@@ -105,6 +105,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <button class="nav-btn" data-view="audit"><span class="nav-icon">◷</span>Audit Log</button>
 <button class="nav-btn" data-view="circulars"><span class="nav-icon">📢</span>Manage Circulars</button>
 <button class="nav-btn" data-view="doctorschedule"><span class="nav-icon">◷</span>Doctor Slot Configuration</button>
+<button class="nav-btn" data-view="users"><span class="nav-icon">♙</span>User & Role Management</button>
 </aside>
 <main>
 <section id="homeView" class="hidden">
@@ -123,6 +124,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
  <button class="module-card" onclick="showView('audit')"><span class="module-icon">◷</span><strong>Audit Log</strong><span>Review sign-ins, module access and recorded activity</span></button>
  <button class="module-card" onclick="showView('circulars')"><span class="module-icon">📢</span><strong>Manage Circulars</strong><span>Publish notices and optionally attach an image</span></button>
  <button class="module-card" onclick="showView('dashboard')"><span class="module-icon">▤</span><strong>Dashboard</strong><span>View patient statistics and recent registrations</span></button>
+ <button class="module-card" data-admin-only="true" onclick="showView('users')"><span class="module-icon">♙</span><strong>User & Role Management</strong><span>Manage staff roles and module access</span></button>
 </div>
 </section>
 <section id="dashboardView">
@@ -251,6 +253,23 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
  </div>
  <div class="panel" style="margin-top:18px"><div class="panel-head"><h2>Published Circulars</h2><button class="btn btn-outline btn-small" onclick="loadCirculars()">Refresh</button></div><div id="circularAdminList"><div class="empty">Loading circulars...</div></div></div>
 </section>
+<section id="usersView" class="hidden" data-admin-only="true">
+ <div class="page-head"><div><h1>User & Role Management</h1><p class="subtitle">Assign application roles to existing MedAxis staff login accounts.</p></div><span class="tag">ADMINISTRATION</span></div>
+ <div class="panel">
+  <div class="panel-head"><h2>Staff Accounts</h2><button class="btn btn-outline btn-small" type="button" onclick="loadMedAxisStaff()">Refresh</button></div>
+  <div id="userRoleAlert" class="alert"></div>
+  <div class="notice" style="margin:0 0 14px">Only accounts already created in Supabase Authentication appear here. This screen assigns roles; it does not create login accounts.</div>
+  <div class="toolbar"><input class="search" id="staffSearch" placeholder="Search by email..." oninput="renderMedAxisStaff()"></div>
+  <div class="table-wrap"><table><thead><tr><th>Staff Email</th><th>Assigned Role</th><th>Account Access</th><th>Action</th></tr></thead><tbody id="staffRows"><tr><td colspan="4">Loading staff accounts...</td></tr></tbody></table></div>
+  <div id="staffEmpty" class="empty hidden">No staff accounts found.</div>
+ </div>
+ <div class="panel"><h2>Role Access Overview</h2><div class="table-wrap"><table><thead><tr><th>Role</th><th>Module Access</th></tr></thead><tbody>
+ <tr><td><strong>Administrator</strong></td><td>All modules, including User & Role Management</td></tr>
+ <tr><td><strong>Doctor</strong></td><td>Dashboard, Patient Search, OP Visit Management, Appointment Management</td></tr>
+ <tr><td><strong>Receptionist</strong></td><td>Dashboard, Patient Registration, Patient Search, OP Registration, OP Visit Management, Appointment Management</td></tr>
+ <tr><td><strong>Nurse</strong></td><td>Dashboard, Patient Search, OP Visit Management</td></tr>
+ </tbody></table></div></div>
+</section>
 <section id="doctorscheduleView" class="hidden">
  <div class="page-head"><div><h1>Doctor Slot Configuration</h1><p class="subtitle">Configure date-wise availability and appointment slot timings for each doctor.</p></div><span class="tag">DOCTOR SCHEDULE</span></div>
  <div class="form-card"><div class="panel-head"><h2>Configure Doctor Availability</h2></div><div id="doctorScheduleAlert" class="alert"></div>
@@ -321,7 +340,45 @@ let editingMrn=null,selectedMrn=null;
 let patientCache=[];
 function getPatients(){return patientCache}
 function savePatients(rows){patientCache=rows}
-function showView(view){["home","dashboard","register","patients","details","opregister","opmanagement","appointments","audit","circulars","doctorschedule"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
+const MEDAXIS_ROLE_VIEWS={
+ Administrator:["home","dashboard","register","patients","details","opregister","opmanagement","appointments","audit","circulars","doctorschedule","users"],
+ Doctor:["home","dashboard","patients","opmanagement","appointments"],
+ Receptionist:["home","dashboard","register","patients","opregister","opmanagement","appointments"],
+ Nurse:["home","dashboard","patients","opmanagement"]
+};
+let medaxisCurrentRole=null,medaxisStaffCache=[];
+function applyMedAxisRole(role){
+ medaxisCurrentRole=role||null;
+ const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];
+ document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("hidden",!allowed.includes(b.dataset.view)));
+ document.querySelectorAll("[data-admin-only]").forEach(el=>el.classList.toggle("hidden",medaxisCurrentRole!=="Administrator"));
+}
+function userRoleAlert(type,msg){const el=document.getElementById("userRoleAlert");if(!el)return;el.className="alert "+type;el.textContent=msg;el.style.display="block";}
+async function loadMedAxisStaff(){
+ const body=document.getElementById("staffRows");if(!body)return;
+ body.innerHTML='<tr><td colspan="4">Loading staff accounts...</td></tr>';
+ const {data,error}=await window.medaxisSupabase.rpc("get_medaxis_staff");
+ if(error){body.innerHTML='<tr><td colspan="4">Unable to load staff: '+esc(error.message)+'</td></tr>';return;}
+ medaxisStaffCache=data||[];renderMedAxisStaff();
+}
+function renderMedAxisStaff(){
+ const q=(document.getElementById("staffSearch")?.value||"").toLowerCase();
+ const rows=medaxisStaffCache.filter(x=>(x.email||"").toLowerCase().includes(q));
+ document.getElementById("staffRows").innerHTML=rows.map(x=>{
+  const role=x.role||"Receptionist",active=!!x.is_active;
+  return '<tr><td>'+esc(x.email||x.user_id)+'</td><td><select id="role_'+x.user_id+'"><option value="Administrator" '+(role==="Administrator"?"selected":"")+'>Administrator</option><option value="Doctor" '+(role==="Doctor"?"selected":"")+'>Doctor</option><option value="Receptionist" '+(role==="Receptionist"?"selected":"")+'>Receptionist</option><option value="Nurse" '+(role==="Nurse"?"selected":"")+'>Nurse</option></select></td><td><select id="active_'+x.user_id+'"><option value="true" '+(active?"selected":"")+'>Active</option><option value="false" '+(!active?"selected":"")+'>Inactive</option></select></td><td><button class="btn btn-primary btn-small" onclick="saveMedAxisRole(\\''+x.user_id+'\\')">Save</button></td></tr>';
+ }).join("");
+ document.getElementById("staffEmpty").classList.toggle("hidden",rows.length>0);
+}
+async function saveMedAxisRole(userId){
+ const role=document.getElementById("role_"+userId).value,active=document.getElementById("active_"+userId).value==="true";
+ const {error}=await window.medaxisSupabase.rpc("set_medaxis_user_role",{target_user_id:userId,target_role:role,target_active:active});
+ if(error){userRoleAlert("error",error.message);return;}
+ userRoleAlert("success","Staff role updated successfully.");await loadMedAxisStaff();
+ if(userId===window.medaxisCurrentUser?.id){applyMedAxisRole(role);if(!active){alert("Your account has been deactivated. You will be signed out.");await window.medaxisSupabase.auth.signOut();}}
+ if(window.medaxisAuditLog)window.medaxisAuditLog("ACTION","User Management","Updated staff role to "+role);
+}
+function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","appointments","audit","circulars","doctorschedule","users"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="users")loadMedAxisStaff();if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const sidebarToggle=document.getElementById("sidebarToggle"),mainLayout=document.querySelector(".layout");
 function setSidebarCollapsed(collapsed){
@@ -988,6 +1045,11 @@ async function deleteCircular(id){
 
 window.initializeMedAxisData=async function(){
  try{
+  const {data:roleRows,error:roleError}=await window.medaxisSupabase.from("medaxis_user_roles").select("role,is_active").eq("user_id",window.medaxisCurrentUser.id).limit(1);
+  if(roleError)throw roleError;
+  const assignedRole=roleRows&&roleRows[0]&&roleRows[0].is_active?roleRows[0].role:null;
+  if(!assignedRole){applyMedAxisRole(null);document.getElementById("authMessage").textContent="Your account does not have an active MedAxis role. Please contact an Administrator.";await window.medaxisSupabase.auth.signOut();return;}
+  applyMedAxisRole(assignedRole);
   await loadPatientsFromDatabase();
   await loadOPReferenceData();
   loadAppointmentFormOptions();
