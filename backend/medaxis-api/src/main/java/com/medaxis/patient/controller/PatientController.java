@@ -1,0 +1,49 @@
+package com.medaxis.patient.controller;
+
+import java.net.URI;
+import java.util.List;
+import java.util.UUID;
+
+import jakarta.validation.Valid;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import com.medaxis.patient.dto.PatientCreateRequest;
+import com.medaxis.patient.entity.Patient;
+import com.medaxis.patient.service.PatientService;
+
+@RestController
+@RequestMapping("/api/patients")
+public class PatientController {
+    private final PatientService patientService;
+
+    public PatientController(PatientService patientService) {
+        this.patientService = patientService;
+    }
+
+    @PostMapping
+    public ResponseEntity<Patient> create(@Valid @RequestBody PatientCreateRequest request) {
+        Patient created = patientService.create(request);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}").buildAndExpand(created.getId()).toUri();
+        return ResponseEntity.created(location).body(created);
+    }
+
+    @GetMapping
+    public List<Patient> search(@RequestParam(required = false) String q) {
+        return patientService.search(q);
+    }
+
+    @GetMapping("/{id}")
+    public Patient get(@PathVariable UUID id) {
+        return patientService.get(id);
+    }
+}
