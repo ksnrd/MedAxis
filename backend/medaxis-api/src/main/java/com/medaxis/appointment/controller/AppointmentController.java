@@ -19,6 +19,17 @@ public class AppointmentController {
     private final AppointmentService service;
     public AppointmentController(AppointmentService service) { this.service=service; }
 
+    @GetMapping("/doctor-schedules")
+    public List<Map<String,Object>> schedules() { return service.schedules(); }
+
+    @PostMapping("/doctor-schedules")
+    public Map<String,Object> saveSchedule(@Valid @RequestBody DoctorScheduleRequest request) {
+        return service.saveSchedule(request);
+    }
+
+    @DeleteMapping("/doctor-schedules/{id}")
+    public void deleteSchedule(@PathVariable UUID id) { service.deleteSchedule(id); }
+
     @GetMapping("/appointments")
     public List<Map<String,Object>> list() { return service.list(); }
 
