@@ -343,7 +343,7 @@ document.getElementById("patientForm").addEventListener("submit",async function(
   resetForm();
   renderDashboard();renderPatients();
   showView("details");openDetails(mrn);
-  if(createdOPNumber)alertForm("success","Patient registered and OP encounter created successfully. OP Number: "+createdOPNumber);
+  if(createdOPNumber)window.alert("Patient registered and OP encounter created successfully. OP Number: "+createdOPNumber);
  }catch(error){
   alertForm("error",error.message||"Unable to save patient. Please try again.");
  }finally{
