@@ -7,6 +7,7 @@ Monolithic REST API starter for MedAxis HIMS.
 - Spring Boot 3.5.6
 - Maven
 - Spring Web, Spring Data JPA, Hibernate
+- Flyway database migrations
 - PostgreSQL 16
 
 ## Project structure
