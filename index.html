@@ -291,6 +291,14 @@ document.getElementById("patientForm").addEventListener("submit",async function(
  if(!/^[0-9]{10}$/.test(p.mobile)){alertForm("error","Please enter a valid 10-digit mobile number.");return}
  if(p.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)){alertForm("error","Please enter a valid email address.");return}
  if(p.emergencyMobile&&!/^[0-9]{10}$/.test(p.emergencyMobile)){alertForm("error","Please enter a valid 10-digit emergency contact number.");return}
+ const createEncounter=document.getElementById("encounterRequired").checked;
+ const encounterDepartment=document.getElementById("regDepartment").value;
+ const encounterDoctor=document.getElementById("regDoctor").value;
+ const encounterType=document.getElementById("regVisitType").value;
+ const encounterDate=document.getElementById("regVisitDate").value;
+ if(createEncounter&&(!encounterDepartment||!encounterDoctor||!encounterType||!encounterDate)){
+  alertForm("error","Please select Department, Consultant, Consultation Type and Visit Date for the OP encounter.");return;
+ }
  const db=window.medaxisSupabase;
  if(!db){alertForm("error","Database connection is not ready. Please sign in again.");return}
  const dbPatient={
@@ -315,12 +323,27 @@ document.getElementById("patientForm").addEventListener("submit",async function(
   }
   if(result.error)throw result.error;
   const saved=mapPatientFromDb(result.data);
+  let createdOPNumber=null;
+  if(createEncounter){
+   const opNumber=generateOPNumber();
+   const opPayload={op_number:opNumber,patient_id:saved.id,department_id:encounterDepartment,doctor_id:encounterDoctor,consultation_type:encounterType,visit_date:encounterDate,remarks:document.getElementById("regRemarks").value.trim()||null,status:"Registered"};
+   const opResult=await db.from("op_visits").insert(opPayload).select("id,op_number,patient_id,department_id,doctor_id,consultation_type,visit_date,remarks,status,created_at").single();
+   if(opResult.error)throw new Error("Patient was saved, but OP encounter creation failed: "+opResult.error.message);
+   const op=opResult.data;
+   const dept=departmentCache.find(d=>String(d.id)===String(encounterDepartment));
+   const doc=doctorCache.find(d=>String(d.id)===String(encounterDoctor));
+   opVisitCache.unshift({id:op.id,opNumber:op.op_number,mrn:saved.mrn,patientName:patientName(saved),patientId:op.patient_id,departmentId:op.department_id,doctorId:op.doctor_id,department:dept?.name||"",consultant:doc?.name||"",visitType:op.consultation_type,visitDate:op.visit_date,remarks:op.remarks,status:op.status||"Registered",registeredAt:op.created_at});
+   const historyResult=await db.from("visit_status_history").insert({op_visit_id:op.id,old_status:null,new_status:"Registered"});
+   if(historyResult.error)console.error("OP status history was not saved:",historyResult.error);
+   createdOPNumber=op.op_number;
+  }
   const index=patientCache.findIndex(x=>x.mrn===saved.mrn);
   if(index>=0)patientCache[index]=saved;else patientCache.unshift(saved);
   const mrn=saved.mrn;
   resetForm();
   renderDashboard();renderPatients();
   showView("details");openDetails(mrn);
+  if(createdOPNumber)alertForm("success","Patient registered and OP encounter created successfully. OP Number: "+createdOPNumber);
  }catch(error){
   alertForm("error",error.message||"Unable to save patient. Please try again.");
  }finally{
