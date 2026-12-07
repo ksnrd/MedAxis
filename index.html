@@ -80,6 +80,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <button class="nav-btn" data-view="appointments"><span class="nav-icon">▦</span>Appointment Management</button>
 <button class="nav-btn" data-view="audit"><span class="nav-icon">◷</span>Audit Log</button>
 <button class="nav-btn" data-view="circulars"><span class="nav-icon">📢</span>Manage Circulars</button>
+<button class="nav-btn" data-view="doctorschedule"><span class="nav-icon">◷</span>Doctor Slot Configuration</button>
 </aside>
 <main>
 <section id="homeView" class="hidden">
@@ -183,8 +184,8 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
   <div class="grid">
    <div class="field full"><label for="appointmentPatient">Patient <span class="required">*</span></label><select id="appointmentPatient" required><option value="">-- Select Patient --</option></select></div>
    <div class="field"><label for="appointmentDepartment">Department <span class="required">*</span></label><select id="appointmentDepartment" required onchange="loadAppointmentDoctors()"><option value="">-- Select Department --</option></select></div>
-   <div class="field"><label for="appointmentDoctor">Doctor <span class="required">*</span></label><select id="appointmentDoctor" required><option value="">-- Select Doctor --</option></select></div>
-   <div class="field"><label for="appointmentDate">Appointment Date <span class="required">*</span></label><input id="appointmentDate" type="date" required></div>
+   <div class="field"><label for="appointmentDoctor">Doctor <span class="required">*</span></label><select id="appointmentDoctor" required onchange="loadAppointmentSlots()"><option value="">-- Select Doctor --</option></select></div>
+   <div class="field"><label for="appointmentDate">Appointment Date <span class="required">*</span></label><input id="appointmentDate" type="date" required onchange="loadAppointmentSlots()"></div>
    <div class="field"><label for="appointmentTime">Appointment Time <span class="required">*</span></label><select id="appointmentTime" required><option value="">-- Select Time --</option></select></div>
    <div class="field full"><label for="appointmentReason">Reason / Notes</label><textarea id="appointmentReason" maxlength="1000" placeholder="Optional reason for appointment"></textarea></div>
   </div>
@@ -225,6 +226,20 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
   </form>
  </div>
  <div class="panel" style="margin-top:18px"><div class="panel-head"><h2>Published Circulars</h2><button class="btn btn-outline btn-small" onclick="loadCirculars()">Refresh</button></div><div id="circularAdminList"><div class="empty">Loading circulars...</div></div></div>
+</section>
+<section id="doctorscheduleView" class="hidden">
+ <div class="page-head"><div><h1>Doctor Slot Configuration</h1><p class="subtitle">Configure date-wise availability and appointment slot timings for each doctor.</p></div><span class="tag">DOCTOR SCHEDULE</span></div>
+ <div class="form-card"><div class="panel-head"><h2>Configure Doctor Availability</h2></div><div id="doctorScheduleAlert" class="alert"></div>
+ <form id="doctorScheduleForm" novalidate><div class="grid">
+ <div class="field"><label for="scheduleDepartment">Department *</label><select id="scheduleDepartment" required></select></div>
+ <div class="field"><label for="scheduleDoctor">Doctor *</label><select id="scheduleDoctor" required></select></div>
+ <div class="field"><label for="scheduleDate">Available Date *</label><input id="scheduleDate" type="date" required></div>
+ <div class="field"><label for="scheduleStart">Start Time *</label><input id="scheduleStart" type="time" value="09:00" required></div>
+ <div class="field"><label for="scheduleEnd">End Time *</label><input id="scheduleEnd" type="time" value="17:00" required></div>
+ <div class="field"><label for="scheduleDuration">Slot Duration *</label><select id="scheduleDuration"><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></div>
+ </div><p class="notice">Configure each date separately. Existing booked appointments are protected when changing or removing availability.</p>
+ <div class="actions"><button type="reset" class="btn btn-light" onclick="resetDoctorScheduleForm()">Clear</button><button type="submit" class="btn btn-primary" id="saveDoctorScheduleButton">Save Availability</button></div></form></div>
+ <div class="panel" style="margin-top:18px"><div class="panel-head"><h2>Configured Schedules</h2><button class="btn btn-outline btn-small" onclick="loadDoctorSchedules()">Refresh</button></div><div class="toolbar"><input id="scheduleSearch" class="search" placeholder="Search doctor or department..." oninput="renderDoctorSchedules()"></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Department</th><th>Doctor</th><th>Hours</th><th>Slot</th><th>Action</th></tr></thead><tbody id="doctorScheduleRows"></tbody></table></div><div id="doctorScheduleEmpty" class="empty">No schedules configured.</div></div>
 </section>
 <section id="opregisterView" class="hidden">
 <div class="page-head"><div><h1>OP Registration</h1><p class="subtitle">Register an outpatient visit for an existing patient.</p></div><span class="tag">OUTPATIENT</span></div>
@@ -282,7 +297,7 @@ let editingMrn=null,selectedMrn=null;
 let patientCache=[];
 function getPatients(){return patientCache}
 function savePatients(rows){patientCache=rows}
-function showView(view){["home","dashboard","register","patients","details","opregister","opmanagement","appointments","audit","circulars"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
+function showView(view){["home","dashboard","register","patients","details","opregister","opmanagement","appointments","audit","circulars","doctorschedule"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 function mapPatientFromDb(row){
  return {id:row.id,mrn:row.mrn,firstName:row.first_name||"",middleName:row.middle_name||"",lastName:row.last_name||"",
@@ -525,24 +540,34 @@ function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;"
 
 const APPOINTMENT_STATUSES=["Booked","Confirmed","Checked-in","Completed","Cancelled"];
 let appointmentCache=[];
-function appointmentSlots(){
- const select=document.getElementById("appointmentTime"),current=select.value;
+async function loadAppointmentSlots(){
+ const select=document.getElementById("appointmentTime"),doctorId=document.getElementById("appointmentDoctor").value,date=document.getElementById("appointmentDate").value,current=select.value;
  select.innerHTML='<option value="">-- Select Time --</option>';
- for(let minutes=9*60;minutes<17*60;minutes+=30){
-  const h=String(Math.floor(minutes/60)).padStart(2,"0"),m=String(minutes%60).padStart(2,"0"),value=h+":"+m;
-  select.add(new Option(value,value));
+ if(!doctorId||!date)return;
+ const {data:schedule,error}=await window.medaxisSupabase.from("doctor_schedules").select("start_time,end_time,slot_duration_minutes").eq("doctor_id",doctorId).eq("schedule_date",date).eq("is_active",true).maybeSingle();
+ if(error){showAppointmentAlert("error","Unable to load availability: "+error.message);return;}
+ if(!schedule){select.innerHTML='<option value="">No availability configured for this doctor/date</option>';return;}
+ const {data:booked,error:bookedError}=await window.medaxisSupabase.from("appointments").select("appointment_time").eq("doctor_id",doctorId).eq("appointment_date",date).neq("status","Cancelled");
+ if(bookedError){showAppointmentAlert("error",bookedError.message);return;}
+ const occupied=new Set((booked||[]).map(x=>String(x.appointment_time).slice(0,5)));
+ const mins=v=>{const p=String(v).slice(0,5).split(":").map(Number);return p[0]*60+p[1];};
+ for(let m=mins(schedule.start_time);m+Number(schedule.slot_duration_minutes)<=mins(schedule.end_time);m+=Number(schedule.slot_duration_minutes)){
+  const value=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+  if(!occupied.has(value))select.add(new Option(value,value));
  }
  if([...select.options].some(o=>o.value===current))select.value=current;
+ if(select.options.length===1)select.innerHTML='<option value="">No slots available</option>';
 }
 function loadAppointmentDoctors(){
  const departmentId=document.getElementById("appointmentDepartment").value,select=document.getElementById("appointmentDoctor");
  select.innerHTML='<option value="">-- Select Doctor --</option>'+doctorCache.filter(d=>String(d.department_id)===String(departmentId)).map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
+ loadAppointmentSlots();
 }
 function loadAppointmentFormOptions(){
  const patient=document.getElementById("appointmentPatient"),dept=document.getElementById("appointmentDepartment");
  patient.innerHTML='<option value="">-- Select Patient --</option>'+patientCache.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.mrn+" - "+patientName(p))+'</option>').join("");
  dept.innerHTML='<option value="">-- Select Department --</option>'+departmentCache.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
- loadAppointmentDoctors();appointmentSlots();
+ loadAppointmentDoctors();
 }
 function resetAppointmentForm(){
  document.getElementById("appointmentForm").reset();
@@ -573,6 +598,11 @@ document.getElementById("appointmentForm").addEventListener("submit",async funct
  const patientId=document.getElementById("appointmentPatient").value,departmentId=document.getElementById("appointmentDepartment").value,doctorId=document.getElementById("appointmentDoctor").value,date=document.getElementById("appointmentDate").value,time=document.getElementById("appointmentTime").value;
  const patient=patientCache.find(p=>String(p.id)===String(patientId)),department=departmentCache.find(d=>String(d.id)===String(departmentId)),doctor=doctorCache.find(d=>String(d.id)===String(doctorId));
  if(!patient||!department||!doctor||!date||!time){showAppointmentAlert("error","Please complete all mandatory appointment details.");return;}
+  const {data:available,error:availabilityError}=await window.medaxisSupabase.from("doctor_schedules").select("start_time,end_time,slot_duration_minutes").eq("doctor_id",doctorId).eq("schedule_date",date).eq("is_active",true).maybeSingle();
+  if(availabilityError)throw availabilityError;
+  if(!available){showAppointmentAlert("error","No availability is configured for this doctor on the selected date.");return;}
+  const toMin=v=>Number(String(v).slice(0,2))*60+Number(String(v).slice(3,5)),slotMin=toMin(time),startMin=toMin(available.start_time),endMin=toMin(available.end_time),duration=Number(available.slot_duration_minutes);
+  if(slotMin<startMin||slotMin+duration>endMin||(slotMin-startMin)%duration!==0){showAppointmentAlert("error","Selected time is outside configured doctor slots.");return;}
  if(date<new Date().toISOString().slice(0,10)){showAppointmentAlert("error","Appointment date cannot be in the past.");return;}
  const button=document.getElementById("bookAppointmentButton");button.disabled=true;button.textContent="Booking...";
  try{
@@ -818,6 +848,34 @@ document.addEventListener("submit",function(event){
 
 
 let circularCache=[];
+
+let doctorScheduleCache=[];
+function scheduleAlert(type,msg){const el=document.getElementById("doctorScheduleAlert");el.className="alert "+type;el.textContent=msg;el.style.display="block";}
+function fillScheduleDoctors(){const dept=document.getElementById("scheduleDepartment").value,sel=document.getElementById("scheduleDoctor");sel.innerHTML='<option value="">-- Select Doctor --</option>'+doctorCache.filter(d=>String(d.department_id)===String(dept)).map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");}
+function resetDoctorScheduleForm(){document.getElementById("doctorScheduleForm").reset();document.getElementById("scheduleDate").min=new Date().toISOString().slice(0,10);document.getElementById("scheduleDate").value=new Date().toISOString().slice(0,10);}
+async function loadDoctorSchedules(){const {data,error}=await window.medaxisSupabase.from("doctor_schedules").select("*").order("schedule_date");if(error){document.getElementById("doctorScheduleRows").innerHTML='<tr><td colspan="6">'+esc(error.message)+'</td></tr>';return;}doctorScheduleCache=data||[];renderDoctorSchedules();}
+function renderDoctorSchedules(){const q=(document.getElementById("scheduleSearch").value||"").toLowerCase(),rows=doctorScheduleCache.filter(x=>[x.doctor_name,x.department_name,x.schedule_date].join(" ").toLowerCase().includes(q));document.getElementById("doctorScheduleRows").innerHTML=rows.map(x=>'<tr><td>'+formatDate(x.schedule_date)+'</td><td>'+esc(x.department_name)+'</td><td>'+esc(x.doctor_name)+'</td><td>'+String(x.start_time).slice(0,5)+' - '+String(x.end_time).slice(0,5)+'</td><td>'+esc(x.slot_duration_minutes)+' min</td><td><button class="btn btn-outline btn-small" onclick="deleteDoctorSchedule(\''+esc(x.id)+'\')">Remove</button></td></tr>').join("");document.getElementById("doctorScheduleEmpty").classList.toggle("hidden",rows.length>0);}
+document.getElementById("scheduleDepartment").addEventListener("change",fillScheduleDoctors);
+document.getElementById("doctorScheduleForm").addEventListener("submit",async function(e){
+ e.preventDefault();const deptId=document.getElementById("scheduleDepartment").value,docId=document.getElementById("scheduleDoctor").value,date=document.getElementById("scheduleDate").value,start=document.getElementById("scheduleStart").value,end=document.getElementById("scheduleEnd").value,duration=Number(document.getElementById("scheduleDuration").value),dept=departmentCache.find(x=>String(x.id)===deptId),doc=doctorCache.find(x=>String(x.id)===docId);
+ if(!dept||!doc||!date||!start||!end){scheduleAlert("error","Complete all required fields.");return;}
+ if(date<new Date().toISOString().slice(0,10)){scheduleAlert("error","Date cannot be in the past.");return;}
+ const m=v=>Number(v.slice(0,2))*60+Number(v.slice(3,5));
+ if(m(end)<=m(start)||(m(end)-m(start))%duration!==0){scheduleAlert("error","End time must be after start time and working hours must divide evenly into slots.");return;}
+ const button=document.getElementById("saveDoctorScheduleButton");button.disabled=true;button.textContent="Saving...";
+ try{
+  const {data:booked,error:bookErr}=await window.medaxisSupabase.from("appointments").select("appointment_time").eq("doctor_id",docId).eq("appointment_date",date).neq("status","Cancelled");if(bookErr)throw bookErr;
+  const slots=new Set();for(let n=m(start);n+duration<=m(end);n+=duration)slots.add(String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0"));
+  if((booked||[]).some(a=>!slots.has(String(a.appointment_time).slice(0,5))))throw new Error("Existing appointments fall outside the new schedule. Handle those appointments before changing availability.");
+  const payload={doctor_id:docId,department_id:deptId,doctor_name:doc.name,department_name:dept.name,schedule_date:date,start_time:start,end_time:end,slot_duration_minutes:duration,is_active:true,created_by:window.medaxisCurrentUser.id};
+  const {error}=await window.medaxisSupabase.from("doctor_schedules").upsert(payload,{onConflict:"doctor_id,schedule_date"});if(error)throw error;
+  scheduleAlert("success","Doctor availability saved.");await loadDoctorSchedules();if(window.medaxisAuditLog)window.medaxisAuditLog("ACTION","Doctor Schedule","Configured "+doc.name+" for "+date);
+ }catch(err){scheduleAlert("error",err.message||"Unable to save schedule.");}
+ finally{button.disabled=false;button.textContent="Save Availability";}
+});
+async function deleteDoctorSchedule(id){const row=doctorScheduleCache.find(x=>String(x.id)===String(id));if(!row||!confirm("Remove this doctor availability?"))return;const {error}=await window.medaxisSupabase.from("doctor_schedules").delete().eq("id",id);if(error){scheduleAlert("error",error.message);return;}await loadDoctorSchedules();loadAppointmentSlots();}
+function initializeDoctorScheduleForm(){const sel=document.getElementById("scheduleDepartment");sel.innerHTML='<option value="">-- Select Department --</option>'+departmentCache.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");resetDoctorScheduleForm();}
+
 function showCircularAlert(type,message){const el=document.getElementById("circularAlert");el.className="alert "+type;el.textContent=message;el.style.display="block";}
 document.getElementById("circularImage").addEventListener("change",function(){
  const file=this.files&&this.files[0],wrap=document.getElementById("circularImagePreviewWrap"),img=document.getElementById("circularImagePreview");
@@ -886,7 +944,7 @@ window.initializeMedAxisData=async function(){
   await loadOPReferenceData();
   loadAppointmentFormOptions();
   await loadAppointments();
-  renderDashboard();renderPatients();loadOPForm();renderOPManagement();showView("home");
+  renderDashboard();renderPatients();loadOPForm();renderOPManagement();initializeDoctorScheduleForm();showView("home");
   document.getElementById("opVisitDate").value=new Date().toISOString().slice(0,10);
  }catch(error){
   const msg=document.getElementById("authMessage");
