@@ -110,7 +110,20 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <section id="detailsView" class="hidden">
 <div class="page-head"><div><h1>Patient Details</h1><p class="subtitle">Patient demographic information and visit history.</p></div><div><button class="btn btn-light" onclick="showView('patients')">← Back to Search</button> <button class="btn btn-primary" id="editPatientBtn">Edit Patient</button></div></div>
 <div class="panel"><div class="panel-head"><h2 id="detailName">Patient</h2><span class="tag" id="detailMrn">MRN</span></div><div class="detail-grid" id="detailGrid"></div></div>
-<div class="panel"><div class="panel-head"><h2>Visit History</h2></div><div class="empty">No visit records available. Visit and encounter modules can be added in a later phase.</div></div>
+<div class="panel"><div class="panel-head"><h2>Patient Medical History</h2><span class="tag" id="medicalHistoryCount">0 RECORDS</span></div>
+<div id="medicalHistoryAlert" class="alert"></div>
+<form id="medicalHistoryForm" novalidate>
+ <div class="grid">
+  <div class="field"><label for="historyType">History Type <span class="required">*</span></label><select id="historyType" required><option value="">-- Select Type --</option><option value="Medical Condition">Medical Condition</option><option value="Surgery">Past Surgery</option><option value="Allergy">Allergy</option><option value="Medication">Current Medication</option><option value="Family History">Family History</option><option value="Other">Other</option></select></div>
+  <div class="field"><label for="historyDate">Date</label><input id="historyDate" type="date"></div>
+  <div class="field full"><label for="historyTitle">Condition / Item <span class="required">*</span></label><input id="historyTitle" maxlength="160" placeholder="e.g. Hypertension, Penicillin allergy"></div>
+  <div class="field full"><label for="historyDescription">Details / Notes</label><textarea id="historyDescription" maxlength="2000" placeholder="Add relevant details, treatment, dosage or other notes"></textarea></div>
+ </div>
+ <div class="actions"><button class="btn btn-primary" id="saveHistoryButton" type="submit">Add Medical History</button></div>
+</form>
+<div class="table-wrap" style="margin-top:18px"><table><thead><tr><th>Type</th><th>Condition / Item</th><th>Date</th><th>Details</th><th>Recorded On</th></tr></thead><tbody id="medicalHistoryRows"></tbody></table></div>
+<div id="medicalHistoryEmpty" class="empty">No medical history recorded for this patient.</div>
+</div>
 </section>
 
 <section id="opregisterView" class="hidden">
@@ -374,8 +387,38 @@ document.getElementById("patientForm").addEventListener("submit",async function(
 });
 function renderDashboard(){let rows=getPatients();document.getElementById("totalPatients").textContent=rows.length;document.getElementById("malePatients").textContent=rows.filter(p=>p.gender==="Male").length;document.getElementById("femalePatients").textContent=rows.filter(p=>p.gender==="Female").length;let body=document.getElementById("recentPatients");body.innerHTML=rows.slice(0,5).map(p=>'<tr><td><strong>'+esc(p.mrn)+'</strong></td><td>'+esc(patientName(p))+'</td><td>'+esc(p.gender)+'</td><td>'+esc(p.mobile)+'</td><td>'+formatDate(p.registeredAt)+'</td><td><button class="link-btn" onclick="openDetails(\''+p.mrn+'\')">View</button></td></tr>').join("");document.getElementById("recentEmpty").classList.toggle("hidden",rows.length>0)}
 function renderPatients(){let q=(document.getElementById("patientSearch").value||"").toLowerCase(),rows=getPatients().filter(p=>[p.mrn,patientName(p),p.mobile].join(" ").toLowerCase().includes(q));document.getElementById("patientCount").textContent=rows.length+" PATIENTS";document.getElementById("patientRows").innerHTML=rows.map(p=>'<tr><td><strong>'+esc(p.mrn)+'</strong></td><td>'+esc(patientName(p))+'</td><td>'+esc(p.gender)+'</td><td>'+formatDate(p.dob)+'</td><td>'+esc(p.mobile)+'</td><td><button class="link-btn" onclick="openDetails(\''+p.mrn+'\')">View</button> <button class="link-btn" onclick="editPatient(\''+p.mrn+'\')">Edit</button></td></tr>').join("");document.getElementById("patientEmpty").classList.toggle("hidden",rows.length>0)}
-function openDetails(mrn){let p=getPatients().find(x=>x.mrn===mrn);if(!p)return;selectedMrn=mrn;document.getElementById("detailName").textContent=patientName(p);document.getElementById("detailMrn").textContent=p.mrn;let items=[["Date of Birth",formatDate(p.dob)],["Gender",p.gender],["Blood Group",p.bloodGroup],["Marital Status",p.maritalStatus],["Mobile Number",p.mobile],["Email",p.email],["Address",p.address],["Country",p.country],["State",p.state],["City",p.city],["PIN Code",p.pinCode],["Post Office / Area",p.postOffice],["Emergency Contact",p.emergencyName],["Emergency Mobile",p.emergencyMobile],["Relationship",p.relationship],["Registered On",formatDate(p.registeredAt)]];document.getElementById("detailGrid").innerHTML=items.map(([k,v])=>'<div class="detail-item"><div class="detail-label">'+esc(k)+'</div><div class="detail-value">'+esc(v||"—")+'</div></div>').join("");document.getElementById("editPatientBtn").onclick=()=>editPatient(mrn);showView("details")}
+function openDetails(mrn){let p=getPatients().find(x=>x.mrn===mrn);if(!p)return;selectedMrn=mrn;document.getElementById("detailName").textContent=patientName(p);document.getElementById("detailMrn").textContent=p.mrn;let items=[["Date of Birth",formatDate(p.dob)],["Gender",p.gender],["Blood Group",p.bloodGroup],["Marital Status",p.maritalStatus],["Mobile Number",p.mobile],["Email",p.email],["Address",p.address],["Country",p.country],["State",p.state],["City",p.city],["PIN Code",p.pinCode],["Post Office / Area",p.postOffice],["Emergency Contact",p.emergencyName],["Emergency Mobile",p.emergencyMobile],["Relationship",p.relationship],["Registered On",formatDate(p.registeredAt)]];document.getElementById("detailGrid").innerHTML=items.map(([k,v])=>'<div class="detail-item"><div class="detail-label">'+esc(k)+'</div><div class="detail-value">'+esc(v||"—")+'</div></div>').join("");document.getElementById("editPatientBtn").onclick=()=>editPatient(mrn);showView("details");document.getElementById("medicalHistoryForm").reset();document.getElementById("historyDate").value=new Date().toISOString().slice(0,10);loadPatientMedicalHistory(p.id)}
 function editPatient(mrn){let p=getPatients().find(x=>x.mrn===mrn);if(!p)return;editingMrn=mrn;setForm(p);setLocationFields(p);document.getElementById("formHeading").textContent="Edit Patient";document.getElementById("formTag").textContent="UPDATE RECORD";document.getElementById("saveButton").textContent="Update Patient";document.getElementById("cancelEdit").classList.remove("hidden");document.getElementById("formAlert").style.display="none";showView("register")}
+
+let currentMedicalHistoryPatientId=null;
+async function loadPatientMedicalHistory(patientId){
+ currentMedicalHistoryPatientId=patientId;
+ const rows=document.getElementById("medicalHistoryRows"),empty=document.getElementById("medicalHistoryEmpty");
+ rows.innerHTML='<tr><td colspan="5">Loading medical history...</td></tr>';empty.classList.add("hidden");
+ const {data,error}=await window.medaxisSupabase.from("patient_medical_history").select("id,patient_id,history_type,title,description,recorded_date,created_at").eq("patient_id",patientId).order("recorded_date",{ascending:false}).order("created_at",{ascending:false});
+ if(error){rows.innerHTML="";document.getElementById("medicalHistoryAlert").className="alert error";document.getElementById("medicalHistoryAlert").textContent="Unable to load medical history: "+error.message;document.getElementById("medicalHistoryAlert").style.display="block";return;}
+ document.getElementById("medicalHistoryAlert").style.display="none";
+ document.getElementById("medicalHistoryCount").textContent=(data||[]).length+" RECORDS";
+ rows.innerHTML=(data||[]).map(x=>'<tr><td>'+esc(x.history_type)+'</td><td><strong>'+esc(x.title)+'</strong></td><td>'+formatDate(x.recorded_date)+'</td><td>'+esc(x.description||"—")+'</td><td>'+formatDate(x.created_at)+'</td></tr>').join("");
+ empty.classList.toggle("hidden",(data||[]).length>0);
+}
+document.getElementById("medicalHistoryForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ const historyType=document.getElementById("historyType").value,title=document.getElementById("historyTitle").value.trim();
+ if(!currentMedicalHistoryPatientId){showMedicalHistoryAlert("error","Select a patient before adding medical history.");return;}
+ if(!historyType||!title){showMedicalHistoryAlert("error","Please select a history type and enter a condition or item.");return;}
+ const button=document.getElementById("saveHistoryButton");button.disabled=true;button.textContent="Saving...";
+ try{
+  const {error}=await window.medaxisSupabase.from("patient_medical_history").insert({patient_id:currentMedicalHistoryPatientId,history_type:historyType,title,description:document.getElementById("historyDescription").value.trim()||null,recorded_date:document.getElementById("historyDate").value||null});
+  if(error)throw error;
+  this.reset();document.getElementById("historyDate").value=new Date().toISOString().slice(0,10);
+  showMedicalHistoryAlert("success","Medical history saved successfully.");
+  await loadPatientMedicalHistory(currentMedicalHistoryPatientId);
+ }catch(error){showMedicalHistoryAlert("error","Unable to save medical history: "+error.message);}
+ finally{button.disabled=false;button.textContent="Add Medical History";}
+});
+function showMedicalHistoryAlert(type,message){const el=document.getElementById("medicalHistoryAlert");el.className="alert "+type;el.textContent=message;el.style.display="block";}
+
 function formatDate(value){if(!value)return "—";let d=new Date(value.length===10?value+"T00:00:00":value);return isNaN(d)?"—":d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
