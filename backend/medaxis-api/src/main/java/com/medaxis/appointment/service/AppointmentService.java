@@ -27,13 +27,13 @@ public class AppointmentService {
     @Transactional(readOnly = true)
     public List<Map<String,Object>> list() {
         return jdbc.queryForList("""
-            SELECT a.id, a.appointment_number AS appointmentNumber,
-                   a.patient_id AS patientId, p.mrn,
-                   concat_ws(' ', p.first_name, p.middle_name, p.last_name) AS patientName,
-                   a.department_id AS departmentId, d.name AS department,
-                   a.doctor_id AS doctorId, doc.name AS doctor,
-                   a.appointment_date AS appointmentDate, a.appointment_time AS appointmentTime,
-                   a.reason, a.status, a.created_at AS createdAt,
+            SELECT a.id, a.appointment_number AS "appointmentNumber",
+                   a.patient_id AS "patientId", p.mrn,
+                   concat_ws(' ', p.first_name, p.middle_name, p.last_name) AS "patientName",
+                   a.department_id AS "departmentId", d.name AS department,
+                   a.doctor_id AS "doctorId", doc.name AS doctor,
+                   a.appointment_date AS "appointmentDate", a.appointment_time AS "appointmentTime",
+                   a.reason, a.status, a.created_at AS "createdAt",
                    a.linked_op_number AS linkedOpNumber
             FROM appointments a
             JOIN patients p ON p.id=a.patient_id
