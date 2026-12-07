@@ -72,8 +72,11 @@ public class PatientService {
 
     @Transactional(readOnly = true)
     public List<Patient> search(String term) {
-        String normalized = term == null || term.isBlank() ? null : term.trim();
-        return patientRepository.search(normalized).stream().limit(100).toList();
+        if (term == null || term.isBlank()) {
+            return patientRepository.findAllByOrderByCreatedAtDesc()
+                    .stream().limit(100).toList();
+        }
+        return patientRepository.search(term.trim()).stream().limit(100).toList();
     }
 
     @Transactional(readOnly = true)
