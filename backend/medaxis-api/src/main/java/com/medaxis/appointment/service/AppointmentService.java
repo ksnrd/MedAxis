@@ -157,7 +157,7 @@ public class AppointmentService {
             SELECT count(*) FROM doctor_schedules s
             WHERE s.doctor_id=? AND s.department_id=? AND s.schedule_date=? AND s.is_active=true
               AND ? >= s.start_time AND ? < s.end_time
-              AND mod(extract(epoch FROM (? - s.start_time))/60, s.slot_duration_minutes)=0
+              AND mod(extract(epoch FROM (? - s.start_time))/60, s.slot_duration_minutes::numeric)=0
             """, Integer.class, doctorId, departmentId, date, time, time, time);
         if(valid==null || valid==0) throw new IllegalArgumentException("The selected time is not in the doctor's active schedule.");
         try {
