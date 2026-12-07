@@ -784,8 +784,8 @@ window.initializeMedAxisData=async function(){
         if(window.initializeMedAxisData)window.initializeMedAxisData();
       }
     }else{
-      window.medaxisCurrentUser=null;
       if(eventName==="SIGNED_OUT"&&window.medaxisAuditLog)window.medaxisAuditLog("LOGOUT","Authentication","User signed out");
+      window.medaxisCurrentUser=null;
       initializedUser=null;
       if(window.savePatients)window.savePatients([]);
     }
