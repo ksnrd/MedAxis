@@ -9,6 +9,17 @@
 .topbar{height:70px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 4%;position:sticky;top:0;z-index:5}
 .brand{display:flex;align-items:center;gap:11px}.logo{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:#fff;background:var(--primary);font-size:21px;font-weight:800}.brand-title{font-weight:750;font-size:18px}.brand-subtitle{color:var(--muted);font-size:11px;margin-top:3px}.user-chip{background:#eaf2f6;color:var(--primary-dark);border-radius:20px;padding:8px 12px;font-size:12px;font-weight:700}
 .layout{display:flex;min-height:calc(100vh - 70px)}.sidebar{width:230px;background:#fff;border-right:1px solid var(--border);padding:22px 14px;flex-shrink:0}.nav-label{font-size:10px;letter-spacing:1px;color:#91a0ad;font-weight:800;padding:0 12px;margin:7px 0 10px}.nav-btn{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:11px 12px;border:0;border-radius:8px;background:transparent;color:#526271;font-size:13px;font-weight:650;margin:3px 0}.nav-btn:hover,.nav-btn.active{background:#eaf4f7;color:var(--primary-dark)}.nav-icon{width:20px;text-align:center;font-size:16px}
+.sidebar-toggle{width:100%;display:flex;align-items:center;justify-content:flex-end;gap:9px;padding:8px 11px;margin-bottom:14px;border:1px solid var(--border);border-radius:8px;background:#f8fafb;color:#526271;font-size:12px;font-weight:700}
+.sidebar-toggle:hover{background:#eaf4f7;color:var(--primary-dark)}
+.sidebar-toggle>span:first-child{font-size:19px;line-height:14px}
+.layout.sidebar-collapsed .sidebar{width:68px;padding:22px 9px}
+.layout.sidebar-collapsed .nav-label,.layout.sidebar-collapsed .nav-btn{font-size:0}
+.layout.sidebar-collapsed .nav-btn{justify-content:center;padding:12px 8px;gap:0}
+.layout.sidebar-collapsed .nav-icon{font-size:18px;width:auto}
+.layout.sidebar-collapsed .sidebar-toggle{justify-content:center;padding:8px 4px}
+.layout.sidebar-collapsed .sidebar-toggle-label{display:none}
+@media(max-width:700px){.sidebar{transition:width .2s ease}.layout.sidebar-collapsed .sidebar{width:58px}.sidebar-toggle-label{display:none}}
+
 main{width:100%;max-width:1250px;margin:0 auto;padding:30px 34px 45px}.page-head{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:22px}h1{font-size:25px;margin:0}h2{font-size:16px;margin:0 0 16px}.subtitle{font-size:13px;color:var(--muted);margin:6px 0 0}.tag{background:#e4f3f7;color:var(--primary-dark);padding:7px 11px;border-radius:20px;font-size:11px;font-weight:800}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:22px}.stat,.panel,.form-card{background:#fff;border:1px solid var(--border);border-radius:13px;box-shadow:0 4px 18px rgba(20,55,75,.035)}.stat{padding:18px}.stat-label{font-size:12px;color:var(--muted)}.stat-value{font-size:27px;font-weight:800;margin-top:8px}.stat-icon{float:right;background:#eaf4f7;color:var(--primary);padding:9px;border-radius:9px}
 .panel{padding:20px;margin-bottom:18px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.panel-head h2{margin:0}
@@ -69,7 +80,8 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 </div>
 <header class="topbar"><div class="brand"><div class="logo">M</div><div><div class="brand-title">MedAxis</div><div class="brand-subtitle">Hospital Information Management System</div></div></div><div style="display:flex;align-items:center;gap:10px"><div class="user-chip" id="signedInUser">PATIENT MANAGEMENT</div><button class="logout-btn" id="logoutButton" type="button">Sign out</button></div></header>
 <div class="layout">
-<aside class="sidebar">
+<aside class="sidebar" id="mainSidebar">
+<button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Collapse navigation" title="Collapse navigation" aria-expanded="true"><span id="sidebarToggleIcon">‹</span><span class="sidebar-toggle-label">Collapse menu</span></button>
 <div class="nav-label">WORKSPACE</div>
 <button class="nav-btn active" data-view="home"><span class="nav-icon">⌂</span>Home</button>
 <button class="nav-btn" data-view="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
@@ -299,6 +311,17 @@ function getPatients(){return patientCache}
 function savePatients(rows){patientCache=rows}
 function showView(view){["home","dashboard","register","patients","details","opregister","opmanagement","appointments","audit","circulars","doctorschedule"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+const sidebarToggle=document.getElementById("sidebarToggle"),mainLayout=document.querySelector(".layout");
+function setSidebarCollapsed(collapsed){
+ mainLayout.classList.toggle("sidebar-collapsed",collapsed);
+ sidebarToggle.setAttribute("aria-expanded",String(!collapsed));
+ sidebarToggle.setAttribute("aria-label",collapsed?"Expand navigation":"Collapse navigation");
+ sidebarToggle.title=collapsed?"Expand navigation":"Collapse navigation";
+ document.getElementById("sidebarToggleIcon").textContent=collapsed?"›":"‹";
+ document.querySelector(".sidebar-toggle-label").textContent=collapsed?"Expand menu":"Collapse menu";
+}
+sidebarToggle.addEventListener("click",()=>setSidebarCollapsed(!mainLayout.classList.contains("sidebar-collapsed")));
+
 function mapPatientFromDb(row){
  return {id:row.id,mrn:row.mrn,firstName:row.first_name||"",middleName:row.middle_name||"",lastName:row.last_name||"",
  dob:row.date_of_birth||"",gender:row.gender||"",bloodGroup:row.blood_group||"",maritalStatus:row.marital_status||"",
