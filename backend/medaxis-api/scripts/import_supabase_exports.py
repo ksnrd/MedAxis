@@ -16,6 +16,7 @@ import csv
 import os
 from datetime import date, datetime, time
 from pathlib import Path
+from uuid import UUID
 import psycopg
 
 
@@ -30,6 +31,10 @@ def value(row, key):
         return None
     raw = raw.strip()
     return raw or None
+
+
+def parse_uuid(raw):
+    return UUID(raw) if raw else None
 
 
 def parse_date(raw):
@@ -68,7 +73,7 @@ def import_patients(cur, data):
                 COALESCE(%s,CURRENT_TIMESTAMP),COALESCE(%s,CURRENT_TIMESTAMP)
             ) ON CONFLICT (id) DO NOTHING
         """, (
-            value(r,"id"), value(r,"mrn"), value(r,"first_name"), value(r,"middle_name"),
+            parse_uuid(value(r,"id")), value(r,"mrn"), value(r,"first_name"), value(r,"middle_name"),
             value(r,"last_name"), parse_date(value(r,"date_of_birth")), value(r,"gender"),
             value(r,"blood_group"), value(r,"marital_status"), value(r,"phone"),
             value(r,"email"), value(r,"address"), value(r,"country"), value(r,"state"),
@@ -76,7 +81,7 @@ def import_patients(cur, data):
             value(r,"emergency_contact_name"), value(r,"emergency_contact_phone"),
             value(r,"emergency_contact_relationship"), created, created
         ))
-        cur.execute("SELECT mrn FROM patients WHERE id=%s", (value(r,"id"),))
+        cur.execute("SELECT mrn FROM patients WHERE id=%s", (parse_uuid(value(r,"id")),))
         existing = cur.fetchone()
         if not existing or existing[0] != value(r,"mrn"):
             raise ValueError(f"Patient ID/MRN conflict for source patient {value(r,'id')}")
@@ -96,7 +101,7 @@ def import_schedules(cur, data):
             value(r,"id"), value(r,"doctor_id"), dept, parse_date(value(r,"schedule_date")),
             parse_time(value(r,"start_time")), parse_time(value(r,"end_time")),
             int(value(r,"slot_duration_minutes")), value(r,"is_active").lower() == "true",
-            value(r,"created_by"), parse_timestamp(value(r,"created_at")),
+            parse_uuid(value(r,"created_by")), parse_timestamp(value(r,"created_at")),
             parse_timestamp(value(r,"updated_at"))
         ))
         cur.execute("SELECT doctor_id, department_id FROM doctor_schedules WHERE id=%s",
@@ -123,7 +128,7 @@ def import_appointments(cur, data):
             value(r,"id"), value(r,"appointment_number"), value(r,"patient_id"), dept,
             value(r,"doctor_id"), parse_date(value(r,"appointment_date")),
             parse_time(value(r,"appointment_time")), value(r,"reason"),
-            value(r,"status"), value(r,"created_by"), value(r,"linked_op_number"),
+            value(r,"status"), parse_uuid(value(r,"created_by")), value(r,"linked_op_number"),
             created, updated
         ))
         cur.execute("SELECT appointment_number, patient_id FROM appointments WHERE id=%s",
@@ -138,7 +143,7 @@ def import_appointments(cur, data):
                 SELECT 1 FROM appointment_status_history
                 WHERE appointment_id=%s AND old_status IS NULL AND new_status=%s
             )
-        """, (value(r,"id"), value(r,"status"), value(r,"id"), value(r,"status")))
+        """, (parse_uuid(value(r,"id")), value(r,"status"), parse_uuid(value(r,"id")), value(r,"status")))
 
 
 def main():
