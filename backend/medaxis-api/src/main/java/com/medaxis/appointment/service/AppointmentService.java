@@ -62,7 +62,7 @@ public class AppointmentService {
                    EXISTS (
                      SELECT 1 FROM appointments a
                      WHERE a.doctor_id=? AND a.appointment_date=?
-                       AND a.appointment_time=slot_time AND a.status <> 'Cancelled'
+                       AND a.appointment_time=slot_time::time AND a.status <> 'Cancelled'
                    ) AS booked
             FROM doctor_schedules s
             CROSS JOIN LATERAL generate_series(
@@ -98,7 +98,7 @@ public class AppointmentService {
             throw new IllegalArgumentException("The selected time is not available in the doctor's schedule.");
         long seq = jdbc.queryForObject("SELECT nextval('appointment_number_seq')", Long.class);
         String number = "APT" + request.appointmentDate().toString().replace("-", "")
-            + String.format("%04d", seq % 10000);
+            + String.format("%06d", seq);
         UUID id = UUID.randomUUID();
         try {
             jdbc.update("""
