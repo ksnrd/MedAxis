@@ -83,7 +83,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <div class="field"><label for="mobile">Mobile Number <span class="required">*</span></label><input id="mobile" type="tel" maxlength="10" inputmode="numeric" required></div>
 <div class="field"><label for="email">Email Address</label><input id="email" type="email"></div>
 <div class="field full"><label for="address">Address <span class="required">*</span></label><textarea id="address" required></textarea></div>
-<div class="field"><label for="country">Country</label><select id="country" onchange="loadLocationStates()"><option value="">-- Select Country --</option></select></div><div class="field"><label for="state">State / Province</label><select id="state" onchange="loadLocationCities()" disabled><option value="">-- Select State --</option></select></div><div class="field"><label for="city">City</label><select id="city" disabled><option value="">-- Select City --</option></select></div>
+<div class="field"><label for="country">Country</label><select id="country" onchange="loadLocationStates()"><option value="">-- Select Country --</option><option value="India">India</option></select></div><div class="field"><label for="state">State / Province</label><select id="state" onchange="loadLocationCities()" disabled><option value="">-- Select State --</option></select></div><div class="field"><label for="city">City</label><select id="city" disabled><option value="">-- Select City --</option></select></div>
 <div class="field"><label for="pinCode">PIN Code</label><input id="pinCode" maxlength="6" inputmode="numeric"></div>
 </div></section>
 <section class="section"><h2><span class="section-num">3</span> Emergency Contact</h2><div class="grid">
@@ -180,13 +180,24 @@ async function locationPost(path,body){
  const json=await response.json();if(json.error)throw new Error(json.msg||"Location data unavailable");return json.data;
 }
 async function loadCountries(selected=""){
- const el=document.getElementById("country");el.innerHTML='<option value="">-- Select Country --</option>';
+ const el=document.getElementById("country");
+ el.innerHTML='<option value="">-- Select Country --</option><option value="India">India</option>';
  try{
-  const response=await fetch(LOCATION_API+"/countries/iso");if(!response.ok)throw new Error("Unable to load countries");
-  const json=await response.json();if(json.error)throw new Error(json.msg||"Unable to load countries");
-  (json.data||[]).sort((a,b)=>a.name.localeCompare(b.name)).forEach(x=>el.add(new Option(x.name,x.name)));
-  if(selected){if(![...el.options].some(o=>o.value===selected))el.add(new Option(selected,selected));el.value=selected;}
- }catch(e){console.error("Country list:",e);el.add(new Option("India","India"));el.value=selected||"India";}
+  const response=await fetch(LOCATION_API+"/countries/iso",{headers:{Accept:"application/json"}});
+  if(!response.ok)throw new Error("Unable to load countries (HTTP "+response.status+")");
+  const json=await response.json();
+  if(json.error||!Array.isArray(json.data)||!json.data.length)throw new Error(json.msg||"Country list is empty");
+  el.innerHTML='<option value="">-- Select Country --</option>';
+  json.data.sort((a,b)=>a.name.localeCompare(b.name)).forEach(x=>el.add(new Option(x.name,x.name)));
+ }catch(e){
+  console.warn("Country API unavailable; using India fallback:",e);
+  if(![...el.options].some(o=>o.value==="India"))el.add(new Option("India","India"));
+ }
+ if(selected){
+  if(![...el.options].some(o=>o.value===selected))el.add(new Option(selected,selected));
+  el.value=selected;
+ }else{el.value="";}
+ el.disabled=false;
 }
 async function loadLocationStates(selected=""){
  const country=document.getElementById("country").value,state=document.getElementById("state"),city=document.getElementById("city");
