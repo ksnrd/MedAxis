@@ -84,7 +84,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <div class="field"><label for="email">Email Address</label><input id="email" type="email"></div>
 <div class="field full"><label for="address">Address <span class="required">*</span></label><textarea id="address" required></textarea></div>
 <div class="field"><label for="country">Country</label><select id="country" onchange="loadLocationStates()"><option value="">-- Select Country --</option><option value="India">India</option></select></div><div class="field"><label for="state">State / Province</label><select id="state" onchange="loadLocationCities()" disabled><option value="">-- Select State --</option></select></div><div class="field"><label for="city">City</label><select id="city" disabled><option value="">-- Select City --</option></select></div>
-<div class="field"><label for="pinCode">PIN Code</label><input id="pinCode" maxlength="6" inputmode="numeric"></div>
+<div class="field"><label for="pinCode">PIN Code</label><input id="pinCode" maxlength="6" inputmode="numeric" onblur="lookupIndianPincode()"><small id="pincodeMessage" class="subtitle">Enter a 6-digit Indian PIN code to find the post office and location.</small></div><div class="field"><label for="postOffice">Post Office / Area</label><select id="postOffice"><option value="">-- Select Post Office --</option></select></div>
 </div></section>
 <section class="section"><h2><span class="section-num">3</span> Emergency Contact</h2><div class="grid">
 <div class="field"><label for="emergencyName">Contact Person</label><input id="emergencyName"></div>
@@ -163,7 +163,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <script src="./supabase-config.js"></script>
 <script>
 const STORAGE_KEY="medaxis_patients_v1";
-const fieldIds=["firstName","middleName","lastName","dob","gender","bloodGroup","maritalStatus","mobile","email","address","country","state","city","pinCode","emergencyName","emergencyMobile","relationship"];
+const fieldIds=["firstName","middleName","lastName","dob","gender","bloodGroup","maritalStatus","mobile","email","address","country","state","city","pinCode","postOffice","emergencyName","emergencyMobile","relationship"];
 let editingMrn=null,selectedMrn=null;
 let patientCache=[];
 function getPatients(){return patientCache}
@@ -173,7 +173,7 @@ document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>
 function mapPatientFromDb(row){
  return {id:row.id,mrn:row.mrn,firstName:row.first_name||"",middleName:row.middle_name||"",lastName:row.last_name||"",
  dob:row.date_of_birth||"",gender:row.gender||"",bloodGroup:row.blood_group||"",maritalStatus:row.marital_status||"",
- mobile:row.phone||"",email:row.email||"",address:row.address||"",city:row.city||"",state:row.state||"",country:row.country||"",pinCode:row.pin_code||"",
+ mobile:row.phone||"",email:row.email||"",address:row.address||"",city:row.city||"",state:row.state||"",country:row.country||"",pinCode:row.pin_code||"",postOffice:row.post_office||"",
  emergencyName:row.emergency_contact_name||"",emergencyMobile:row.emergency_contact_phone||"",
  relationship:row.emergency_contact_relationship||"",registeredAt:row.created_at||""};
 }
@@ -261,10 +261,32 @@ function setLocationFields(p){
  window._medaxisEditCity=p.city||"";
  loadCountries(p.country||"").then(()=>p.country?loadLocationStates(p.state||""):null).then(()=>{window._medaxisEditCity="";});
 }
+async function lookupIndianPincode(){
+ const pin=document.getElementById("pinCode").value.trim(),message=document.getElementById("pincodeMessage"),officeSelect=document.getElementById("postOffice");
+ if(!pin){officeSelect.innerHTML='<option value="">-- Select Post Office --</option>';message.textContent="Enter a 6-digit Indian PIN code to find the post office and location.";return;}
+ if(!/^[1-9][0-9]{5}$/.test(pin)){message.textContent="Please enter a valid 6-digit Indian PIN code.";officeSelect.innerHTML='<option value="">-- Select Post Office --</option>';return;}
+ if(document.getElementById("country").value&&document.getElementById("country").value!=="India"){message.textContent="PIN lookup is available for India only.";return;}
+ message.textContent="Looking up PIN code...";
+ try{
+  const response=await fetch("https://api.postalpincode.in/pincode/"+encodeURIComponent(pin),{headers:{Accept:"application/json"}});
+  if(!response.ok)throw new Error("PIN lookup service returned HTTP "+response.status);
+  const result=await response.json(),record=Array.isArray(result)?result[0]:null;
+  if(!record||record.Status!=="Success"||!Array.isArray(record.PostOffice)||!record.PostOffice.length){
+   officeSelect.innerHTML='<option value="">-- No post offices found --</option>';message.textContent="No post office details found for this PIN code. Please verify the PIN.";return;
+  }
+  const offices=record.PostOffice;
+  officeSelect.innerHTML='<option value="">-- Select Post Office / Area --</option>'+offices.map(o=>'<option value="'+esc(o.Name)+'">'+esc(o.Name+(o.BranchType?" ("+o.BranchType+")":""))+'</option>').join("");
+  const first=offices[0],country=document.getElementById("country"),state=document.getElementById("state"),city=document.getElementById("city");
+  country.value="India";
+  if(first.State){if(![...state.options].some(o=>o.value===first.State))state.add(new Option(first.State,first.State));state.value=first.State;state.disabled=false;}
+  if(first.District){if(![...city.options].some(o=>o.value===first.District))city.add(new Option(first.District,first.District));city.value=first.District;city.disabled=false;}
+  message.textContent=offices.length+" post office(s) found. Select the correct area.";
+ }catch(error){console.error("PIN code lookup failed:",error);officeSelect.innerHTML='<option value="">-- Select Post Office --</option>';message.textContent="Unable to fetch post office details. You can continue entering the address manually.";}
+}
 function patientName(p){return [p.firstName,p.middleName,p.lastName].filter(Boolean).join(" ")}
 function generateMrn(){let rows=getPatients(),n;do{n="MAX"+Math.floor(100000+Math.random()*900000)}while(rows.some(p=>p.mrn===n));return n}
 function readForm(){let p={};fieldIds.forEach(id=>p[id]=document.getElementById(id).value.trim());return p}
-function setForm(p){fieldIds.forEach(id=>document.getElementById(id).value=p[id]||"")}
+function setForm(p){fieldIds.forEach(id=>{const el=document.getElementById(id);if(id==="postOffice"&&p[id]&&!Array.from(el.options).some(o=>o.value===p[id]))el.add(new Option(p[id],p[id]));el.value=p[id]||"";});if(p.pinCode)lookupIndianPincode().then(()=>{if(p.postOffice)document.getElementById("postOffice").value=p.postOffice;});}
 function alertForm(type,msg){let el=document.getElementById("formAlert");el.className="alert "+type;el.textContent=msg;el.style.display="block"}
 function toggleRegistrationEncounter(){
  const enabled=document.getElementById("encounterRequired").checked;
@@ -305,7 +327,7 @@ document.getElementById("patientForm").addEventListener("submit",async function(
   first_name:p.firstName,middle_name:p.middleName||null,last_name:p.lastName,
   date_of_birth:p.dob,gender:p.gender,blood_group:p.bloodGroup||null,
   marital_status:p.maritalStatus||null,phone:p.mobile,email:p.email||null,
-  address:p.address,country:p.country||null,city:p.city||null,state:p.state||null,pin_code:p.pinCode||null,
+  address:p.address,country:p.country||null,city:p.city||null,state:p.state||null,pin_code:p.pinCode||null,post_office:p.postOffice||null,
   emergency_contact_name:p.emergencyName||null,
   emergency_contact_phone:p.emergencyMobile||null,
   emergency_contact_relationship:p.relationship||null
@@ -352,7 +374,7 @@ document.getElementById("patientForm").addEventListener("submit",async function(
 });
 function renderDashboard(){let rows=getPatients();document.getElementById("totalPatients").textContent=rows.length;document.getElementById("malePatients").textContent=rows.filter(p=>p.gender==="Male").length;document.getElementById("femalePatients").textContent=rows.filter(p=>p.gender==="Female").length;let body=document.getElementById("recentPatients");body.innerHTML=rows.slice(0,5).map(p=>'<tr><td><strong>'+esc(p.mrn)+'</strong></td><td>'+esc(patientName(p))+'</td><td>'+esc(p.gender)+'</td><td>'+esc(p.mobile)+'</td><td>'+formatDate(p.registeredAt)+'</td><td><button class="link-btn" onclick="openDetails(\''+p.mrn+'\')">View</button></td></tr>').join("");document.getElementById("recentEmpty").classList.toggle("hidden",rows.length>0)}
 function renderPatients(){let q=(document.getElementById("patientSearch").value||"").toLowerCase(),rows=getPatients().filter(p=>[p.mrn,patientName(p),p.mobile].join(" ").toLowerCase().includes(q));document.getElementById("patientCount").textContent=rows.length+" PATIENTS";document.getElementById("patientRows").innerHTML=rows.map(p=>'<tr><td><strong>'+esc(p.mrn)+'</strong></td><td>'+esc(patientName(p))+'</td><td>'+esc(p.gender)+'</td><td>'+formatDate(p.dob)+'</td><td>'+esc(p.mobile)+'</td><td><button class="link-btn" onclick="openDetails(\''+p.mrn+'\')">View</button> <button class="link-btn" onclick="editPatient(\''+p.mrn+'\')">Edit</button></td></tr>').join("");document.getElementById("patientEmpty").classList.toggle("hidden",rows.length>0)}
-function openDetails(mrn){let p=getPatients().find(x=>x.mrn===mrn);if(!p)return;selectedMrn=mrn;document.getElementById("detailName").textContent=patientName(p);document.getElementById("detailMrn").textContent=p.mrn;let items=[["Date of Birth",formatDate(p.dob)],["Gender",p.gender],["Blood Group",p.bloodGroup],["Marital Status",p.maritalStatus],["Mobile Number",p.mobile],["Email",p.email],["Address",p.address],["Country",p.country],["State",p.state],["City",p.city],["PIN Code",p.pinCode],["Emergency Contact",p.emergencyName],["Emergency Mobile",p.emergencyMobile],["Relationship",p.relationship],["Registered On",formatDate(p.registeredAt)]];document.getElementById("detailGrid").innerHTML=items.map(([k,v])=>'<div class="detail-item"><div class="detail-label">'+esc(k)+'</div><div class="detail-value">'+esc(v||"—")+'</div></div>').join("");document.getElementById("editPatientBtn").onclick=()=>editPatient(mrn);showView("details")}
+function openDetails(mrn){let p=getPatients().find(x=>x.mrn===mrn);if(!p)return;selectedMrn=mrn;document.getElementById("detailName").textContent=patientName(p);document.getElementById("detailMrn").textContent=p.mrn;let items=[["Date of Birth",formatDate(p.dob)],["Gender",p.gender],["Blood Group",p.bloodGroup],["Marital Status",p.maritalStatus],["Mobile Number",p.mobile],["Email",p.email],["Address",p.address],["Country",p.country],["State",p.state],["City",p.city],["PIN Code",p.pinCode],["Post Office / Area",p.postOffice],["Emergency Contact",p.emergencyName],["Emergency Mobile",p.emergencyMobile],["Relationship",p.relationship],["Registered On",formatDate(p.registeredAt)]];document.getElementById("detailGrid").innerHTML=items.map(([k,v])=>'<div class="detail-item"><div class="detail-label">'+esc(k)+'</div><div class="detail-value">'+esc(v||"—")+'</div></div>').join("");document.getElementById("editPatientBtn").onclick=()=>editPatient(mrn);showView("details")}
 function editPatient(mrn){let p=getPatients().find(x=>x.mrn===mrn);if(!p)return;editingMrn=mrn;setForm(p);setLocationFields(p);document.getElementById("formHeading").textContent="Edit Patient";document.getElementById("formTag").textContent="UPDATE RECORD";document.getElementById("saveButton").textContent="Update Patient";document.getElementById("cancelEdit").classList.remove("hidden");document.getElementById("formAlert").style.display="none";showView("register")}
 function formatDate(value){if(!value)return "—";let d=new Date(value.length===10?value+"T00:00:00":value);return isNaN(d)?"—":d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
