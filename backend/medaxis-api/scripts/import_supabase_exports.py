@@ -132,7 +132,7 @@ def import_appointments(cur, data):
             created, updated
         ))
         cur.execute("SELECT appointment_number, patient_id FROM appointments WHERE id=%s",
-                    (value(r,"id"),))
+                    (parse_uuid(value(r,"id")),))
         saved = cur.fetchone()
         if not saved or saved[0] != value(r,"appointment_number") or str(saved[1]) != value(r,"patient_id"):
             raise ValueError(f"Appointment ID conflict for source appointment {value(r,'id')}")
