@@ -7,7 +7,7 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/medaxis}
     username: ${DB_USERNAME:medaxis}
-    password: ${DB_PASSWORD:}
+    password: ${DB_PASSWORD:medaxis_local_only}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 10
