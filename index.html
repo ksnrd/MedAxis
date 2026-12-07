@@ -343,9 +343,9 @@ let patientCache=[];
 function getPatients(){return patientCache}
 function savePatients(rows){patientCache=rows}
 const MEDAXIS_ROLE_VIEWS={
- Administrator:["home","dashboard","register","patients","details","opmanagement","appointments","audit","circulars","doctorschedule","users"],
+ Administrator:["home","dashboard","register","patients","details","opregister","opmanagement","appointments","audit","circulars","doctorschedule","users"],
  Doctor:["home","dashboard","patients","opmanagement","appointments"],
- Receptionist:["home","dashboard","register","patients","opmanagement","appointments"],
+ Receptionist:["home","dashboard","register","patients","opregister","opmanagement","appointments"],
  Nurse:["home","dashboard","patients","opmanagement"]
 };
 let medaxisCurrentRole=null,medaxisStaffCache=[];
