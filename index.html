@@ -669,7 +669,7 @@ function mapAppointment(row){
  return {...row,
   appointment_number:row.appointmentNumber,patient_id:row.patientId,patient_name:row.patientName,
   department_id:row.departmentId,department_name:row.department,doctor_id:row.doctorId,
-  doctor_name:row.doctor,appointment_date:String(row.appointmentDate),
+  doctor_name:row.doctor,linked_op_number:row.linkedOpNumber||null,appointment_date:String(row.appointmentDate),
   appointment_time:String(row.appointmentTime).slice(0,5)
  };
 }
