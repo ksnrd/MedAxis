@@ -162,6 +162,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <div id="opAlert" class="alert"></div>
 <form id="opForm" novalidate>
 <section class="section"><h2><span class="section-num">1</span> Patient Selection</h2><div class="grid">
+<div class="field full"><label for="opAppointment">Convert Booked Appointment (optional)</label><select id="opAppointment" onchange="prefillOPFromAppointment()"><option value="">-- Select a booked appointment --</option></select><small class="subtitle">Select an appointment to automatically fill patient, department, doctor and visit date.</small></div>
 <div class="field full"><label for="opPatient">Search / Select Patient <span class="required">*</span></label><select id="opPatient" required onchange="showSelectedOPPatient()"><option value="">-- Search by MRN or patient name --</option></select></div>
 <div class="field full"><div id="opPatientSummary" class="detail-grid"><div class="detail-item"><div class="detail-label">Patient Details</div><div class="detail-value">Select a registered patient to view details.</div></div></div></div>
 </div></section>
@@ -570,6 +571,27 @@ async function loadOPReferenceData(){
   visitDate:r.visit_date,remarks:r.remarks,status:r.status||"Registered",registeredAt:r.created_at
  }));
 }
+function loadOPAppointmentOptions(){
+ const select=document.getElementById("opAppointment");if(!select)return;
+ const current=select.value;
+ const rows=appointmentCache.filter(a=>["Booked","Confirmed","Checked-in"].includes(a.status)&&!a.linked_op_number);
+ select.innerHTML='<option value="">-- Select a booked appointment --</option>'+rows.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.appointment_number+" - "+(a.mrn||"")+" - "+(a.patientName||a.patient_name||"")+" - "+formatDate(a.appointment_date)+" "+String(a.appointment_time).slice(0,5))+'</option>').join("");
+ if(rows.some(a=>String(a.id)===String(current)))select.value=current;
+}
+function prefillOPFromAppointment(){
+ const id=document.getElementById("opAppointment").value,a=appointmentCache.find(x=>String(x.id)===String(id));
+ if(!a)return;
+ const patient=patientCache.find(p=>String(p.id)===String(a.patient_id));
+ if(patient)document.getElementById("opPatient").value=patient.mrn;
+ showSelectedOPPatient();
+ document.getElementById("opDepartment").value=String(a.department_id);
+ loadConsultants();
+ document.getElementById("opConsultant").value=String(a.doctor_id);
+ document.getElementById("opVisitType").value="New";
+ document.getElementById("opVisitDate").value=a.appointment_date;
+ document.getElementById("opRemarks").value="Created from appointment "+a.appointment_number+(a.reason?" - "+a.reason:"");
+ showOPAlert("success","Appointment details loaded. Complete and register the OP encounter.");
+}
 function loadOPForm(){
  const patientSelect=document.getElementById("opPatient"),current=patientSelect.value,patients=getPatients();
  patientSelect.innerHTML='<option value="">-- Search by MRN or patient name --option>'.replace("--option>","-->");
@@ -578,7 +600,7 @@ function loadOPForm(){
  const dept=document.getElementById("opDepartment"),selected=dept.value;
  dept.innerHTML='<option value="">-- Select Department --</option>'+departmentCache.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
  if(departmentCache.some(d=>d.id===selected))dept.value=selected;
- loadConsultants();showSelectedOPPatient();renderOPVisits();
+ loadConsultants();showSelectedOPPatient();loadOPAppointmentOptions();renderOPVisits();
 }
 function loadConsultants(){
  const departmentId=document.getElementById("opDepartment").value,select=document.getElementById("opConsultant"),selected=select.value;
@@ -600,6 +622,7 @@ function generateOPNumber(){
 }
 document.getElementById("opForm").addEventListener("submit",async function(e){
  e.preventDefault();
+ const selectedAppointmentId=document.getElementById("opAppointment").value;
  const mrn=document.getElementById("opPatient").value,departmentId=document.getElementById("opDepartment").value,doctorId=document.getElementById("opConsultant").value,visitType=document.getElementById("opVisitType").value,visitDate=document.getElementById("opVisitDate").value;
  const patient=getPatients().find(p=>p.mrn===mrn);
  if(!patient){showOPAlert("error","Please select a registered patient.");return}
@@ -612,8 +635,13 @@ document.getElementById("opForm").addEventListener("submit",async function(e){
   const dept=departmentCache.find(x=>x.id===departmentId),doc=doctorCache.find(x=>x.id===doctorId);
   opVisitCache.unshift({id:data.id,opNumber:data.op_number,mrn:patient.mrn,patientName:patientName(patient),patientId:data.patient_id,departmentId,doctorId,department:dept?.name||"",consultant:doc?.name||"",visitType:data.consultation_type,visitDate:data.visit_date,remarks:data.remarks,status:data.status,registeredAt:data.created_at});
   await window.medaxisSupabase.from("visit_status_history").insert({op_visit_id:data.id,old_status:null,new_status:"Registered"});
+  if(selectedAppointmentId){
+   const {error:linkError}=await window.medaxisSupabase.from("appointments").update({status:"Completed",linked_op_number:opNumber}).eq("id",selectedAppointmentId);
+   if(linkError)console.error("OP created but appointment link update failed:",linkError);
+   else await loadAppointments();
+  }
   document.getElementById("opForm").reset();document.getElementById("opVisitDate").value=new Date().toISOString().slice(0,10);
-  loadOPForm();showOPAlert("success","OP visit successfully registered. OP Number: "+opNumber);
+  loadOPForm();showOPAlert("success","OP visit successfully registered. OP Number: "+opNumber+(selectedAppointmentId?" (Appointment converted)":""));
  }catch(error){showOPAlert("error",error.message||"Unable to register OP visit.")}
  finally{button.disabled=false}
 });
