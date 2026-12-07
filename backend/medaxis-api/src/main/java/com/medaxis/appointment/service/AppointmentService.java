@@ -90,7 +90,7 @@ public class AppointmentService {
             WHERE s.doctor_id=? AND s.department_id=? AND s.schedule_date=?
               AND s.is_active=true
               AND ? >= s.start_time AND ? < s.end_time
-              AND mod(extract(epoch FROM (? - s.start_time))/60, s.slot_duration_minutes)=0
+              AND mod(extract(epoch FROM (? - s.start_time))/60, s.slot_duration_minutes::numeric)=0
             """, Integer.class, request.doctorId(), request.departmentId(),
             request.appointmentDate(), request.appointmentTime(), request.appointmentTime(),
             request.appointmentTime());
