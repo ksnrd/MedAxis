@@ -707,8 +707,7 @@ async function getAuditIp(){
 }
 window.medaxisAuditLog=async function(eventType,moduleName,action,details){
  try{
-  const user=window.medaxisSupabase?.auth?.getUser?await window.medaxisSupabase.auth.getUser():null;
-  const current=user?.data?.user;if(!current)return;
+  const current=window.medaxisCurrentUser;if(!current)return;
   const ip=await getAuditIp();
   const {error}=await window.medaxisSupabase.from("audit_logs").insert({
    user_id:current.id,user_email:current.email||null,session_id:getAuditSessionId(),
@@ -778,12 +777,14 @@ window.initializeMedAxisData=async function(){
     logoutButton.classList.toggle("hidden",!session);
     document.getElementById("signedInUser").textContent=session&&session.user?session.user.email:"PATIENT MANAGEMENT";
     if(session&&session.user){
+      window.medaxisCurrentUser=session.user;
       if(eventName==="SIGNED_IN"&&window.medaxisAuditLog)window.medaxisAuditLog("LOGIN","Authentication","User signed in");
       if(initializedUser!==session.user.id){
         initializedUser=session.user.id;
         if(window.initializeMedAxisData)window.initializeMedAxisData();
       }
     }else{
+      window.medaxisCurrentUser=null;
       if(eventName==="SIGNED_OUT"&&window.medaxisAuditLog)window.medaxisAuditLog("LOGOUT","Authentication","User signed out");
       initializedUser=null;
       if(window.savePatients)window.savePatients([]);
@@ -802,7 +803,6 @@ window.initializeMedAxisData=async function(){
     loginButton.textContent="Sign in";
   });
   logoutButton.addEventListener("click",async function(){
-    if(window.medaxisAuditLog)await window.medaxisAuditLog("LOGOUT","Authentication","User clicked Sign out");
     const result=await client.auth.signOut();
     if(result.error)message.textContent=result.error.message;
   });
