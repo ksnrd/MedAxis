@@ -28,6 +28,22 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 .auth-card .field{margin-bottom:15px}.auth-message{font-size:12px;line-height:1.5;margin-top:12px;color:var(--danger);min-height:18px}
 .auth-actions{display:flex;gap:10px;align-items:center}.auth-actions .btn{width:100%}
 .logout-btn{border:1px solid var(--border);background:#fff;color:var(--muted);border-radius:8px;padding:8px 11px;font-size:12px;font-weight:700}
+.home-welcome{background:linear-gradient(120deg,#10536b,#176b87);color:#fff;border-radius:16px;padding:26px 28px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;gap:18px}
+.home-welcome h1{font-size:26px;margin:0 0 7px}.home-welcome p{margin:0;color:#d8edf3;font-size:13px}
+.home-date{font-size:12px;color:#e1f2f6;text-align:right}
+.announcement{background:#fff;border:1px solid #e8d9a8;border-left:5px solid #d39a24;border-radius:12px;padding:17px 19px;margin-bottom:24px}
+.announcement-head{display:flex;align-items:center;gap:9px;margin-bottom:9px;font-size:14px;font-weight:800;color:#76530d}
+.announcement-item{padding:9px 0;border-top:1px solid #f1ead8;font-size:13px;line-height:1.5}.announcement-item:first-of-type{border-top:0}
+.announcement-meta{font-size:10px;color:#8a7954;margin-top:3px}
+.home-section-title{display:flex;justify-content:space-between;align-items:center;margin:0 0 13px}.home-section-title h2{margin:0}
+.module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.module-card{background:#fff;border:1px solid var(--border);border-radius:13px;padding:19px;text-align:left;min-height:142px;transition:transform .15s,box-shadow .15s,border-color .15s}
+.module-card:hover{transform:translateY(-2px);border-color:#a9cbd6;box-shadow:0 8px 22px rgba(20,55,75,.08)}
+.module-icon{width:39px;height:39px;border-radius:10px;background:#eaf4f7;color:var(--primary);display:grid;place-items:center;font-size:20px;margin-bottom:13px}
+.module-card strong{display:block;font-size:14px;color:var(--text);margin-bottom:5px}.module-card span:last-child{font-size:11px;color:var(--muted);line-height:1.4}
+@media(max-width:800px){.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.module-grid{grid-template-columns:1fr 1fr}.home-welcome{padding:20px;align-items:flex-start;flex-direction:column}.home-date{text-align:left}}
+
 
 </style>
 </head>
@@ -49,7 +65,8 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <div class="layout">
 <aside class="sidebar">
 <div class="nav-label">WORKSPACE</div>
-<button class="nav-btn active" data-view="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
+<button class="nav-btn active" data-view="home"><span class="nav-icon">⌂</span>Home</button>
+<button class="nav-btn" data-view="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
 <button class="nav-btn" data-view="register"><span class="nav-icon">＋</span>Patient Registration</button>
 <button class="nav-btn" data-view="patients"><span class="nav-icon">♙</span>Patient Search</button>
 <button class="nav-btn" data-view="opregister"><span class="nav-icon">＋</span>OP Registration</button>
@@ -58,6 +75,24 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <button class="nav-btn" data-view="audit"><span class="nav-icon">◷</span>Audit Log</button>
 </aside>
 <main>
+<section id="homeView" class="hidden">
+<div class="home-welcome"><div><h1>Welcome to MedAxis</h1><p>Your hospital workspace — access your modules and stay informed.</p></div><div class="home-date" id="homeDate"></div></div>
+<div class="announcement">
+ <div class="announcement-head"><span>📢</span> Circulars & Notices</div>
+ <div class="announcement-item"><strong>Welcome to MedAxis</strong><div>Use the module shortcuts below to access patient registration, OP services, appointments and audit information.</div><div class="announcement-meta">System notice · Current</div></div>
+ <div class="announcement-item"><strong>Important</strong><div>This prototype uses demonstration data. Do not enter real patient information.</div><div class="announcement-meta">System notice · Current</div></div>
+</div>
+<div class="home-section-title"><h2>Modules</h2><span class="tag">WORKSPACE</span></div>
+<div class="module-grid">
+ <button class="module-card" onclick="showView('register')"><span class="module-icon">＋</span><strong>Patient Registration</strong><span>Register a new patient and capture demographic details</span></button>
+ <button class="module-card" onclick="showView('patients')"><span class="module-icon">♙</span><strong>Patient Search</strong><span>Search patients and view their details and medical history</span></button>
+ <button class="module-card" onclick="showView('opregister')"><span class="module-icon">✚</span><strong>OP Registration</strong><span>Create an outpatient visit for a registered patient</span></button>
+ <button class="module-card" onclick="showView('opmanagement')"><span class="module-icon">☷</span><strong>OP Visit Management</strong><span>Track and update outpatient visit status</span></button>
+ <button class="module-card" onclick="showView('appointments')"><span class="module-icon">▦</span><strong>Appointment Management</strong><span>Book, confirm and manage appointments</span></button>
+ <button class="module-card" onclick="showView('audit')"><span class="module-icon">◷</span><strong>Audit Log</strong><span>Review sign-ins, module access and recorded activity</span></button>
+ <button class="module-card" onclick="showView('dashboard')"><span class="module-icon">▤</span><strong>Dashboard</strong><span>View patient statistics and recent registrations</span></button>
+</div>
+</section>
 <section id="dashboardView">
 <div class="page-head"><div><h1>Dashboard</h1><p class="subtitle">Patient management overview</p></div><button class="btn btn-primary" onclick="showView('register')">＋ Register Patient</button></div>
 <div class="cards">
@@ -222,7 +257,7 @@ let editingMrn=null,selectedMrn=null;
 let patientCache=[];
 function getPatients(){return patientCache}
 function savePatients(rows){patientCache=rows}
-function showView(view){["dashboard","register","patients","details","opregister","opmanagement","appointments","audit"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="audit")loadAuditLogs();if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
+function showView(view){["home","dashboard","register","patients","details","opregister","opmanagement","appointments","audit"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="audit")loadAuditLogs();if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 function mapPatientFromDb(row){
  return {id:row.id,mrn:row.mrn,firstName:row.first_name||"",middleName:row.middle_name||"",lastName:row.last_name||"",
@@ -762,7 +797,7 @@ window.initializeMedAxisData=async function(){
   await loadOPReferenceData();
   loadAppointmentFormOptions();
   await loadAppointments();
-  renderDashboard();renderPatients();loadOPForm();renderOPManagement();
+  renderDashboard();renderPatients();loadOPForm();renderOPManagement();showView("home");
   document.getElementById("opVisitDate").value=new Date().toISOString().slice(0,10);
  }catch(error){
   const msg=document.getElementById("authMessage");
