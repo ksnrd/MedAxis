@@ -77,6 +77,9 @@ public class AppointmentService {
 
     @Transactional
     public Map<String,Object> create(AppointmentCreateRequest request) {
+        if (request.appointmentDate().isBefore(LocalDate.now()) ||
+            (request.appointmentDate().equals(LocalDate.now()) && request.appointmentTime().isBefore(LocalTime.now())))
+            throw new IllegalArgumentException("Appointment date and time cannot be in the past.");
         if (patients.findById(request.patientId()).isEmpty())
             throw new IllegalArgumentException("Patient not found.");
         Integer validDoctor = jdbc.queryForObject("""
@@ -158,8 +161,15 @@ public class AppointmentService {
             """, Integer.class, doctorId, departmentId, date, time, time, time);
         if(valid==null || valid==0) throw new IllegalArgumentException("The selected time is not in the doctor's active schedule.");
         try {
-            jdbc.update("UPDATE appointments SET appointment_date=?, appointment_time=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+            String oldStatus = (String) current.get("status");
+            jdbc.update("UPDATE appointments SET appointment_date=?, appointment_time=?, status='Booked', updated_at=CURRENT_TIMESTAMP WHERE id=?",
                 date,time,id);
+            if (!"Booked".equals(oldStatus)) {
+                jdbc.update("""
+                    INSERT INTO appointment_status_history(appointment_id,old_status,new_status)
+                    VALUES (?,?, 'Booked')
+                    """, id, oldStatus);
+            }
         } catch(DuplicateKeyException ex) {
             throw new IllegalArgumentException("This doctor slot has already been booked.");
         }
