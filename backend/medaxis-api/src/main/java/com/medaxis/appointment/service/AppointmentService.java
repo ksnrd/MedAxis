@@ -34,7 +34,7 @@ public class AppointmentService {
                    a.doctor_id AS "doctorId", doc.name AS doctor,
                    a.appointment_date AS "appointmentDate", a.appointment_time AS "appointmentTime",
                    a.reason, a.status, a.created_at AS "createdAt",
-                   a.linked_op_number AS linkedOpNumber
+                   a.linked_op_number AS "linkedOpNumber"
             FROM appointments a
             JOIN patients p ON p.id=a.patient_id
             JOIN departments d ON d.id=a.department_id
