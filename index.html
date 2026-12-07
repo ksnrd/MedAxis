@@ -707,15 +707,29 @@ async function getAuditIp(){
 }
 window.medaxisAuditLog=async function(eventType,moduleName,action,details){
  try{
-  const current=window.medaxisCurrentUser;if(!current)return;
-  const ip=await getAuditIp();
-  const {error}=await window.medaxisSupabase.from("audit_logs").insert({
+  const current=window.medaxisCurrentUser;
+  if(!current||!window.medaxisSupabase){
+   console.error("Audit event skipped: no authenticated user or Supabase client.",eventType);
+   return false;
+  }
+  // Do not block audit persistence on the external IP lookup.
+  // The event is saved immediately; IP is included if already available.
+  if(!auditIpPromise&&!auditIpAddress)getAuditIp().catch(()=>null);
+  const {data,error}=await window.medaxisSupabase.from("audit_logs").insert({
    user_id:current.id,user_email:current.email||null,session_id:getAuditSessionId(),
    event_type:eventType,module:moduleName||null,action:action||null,
-   details:details||null,ip_address:ip,user_agent:navigator.userAgent
-  });
-  if(error)console.warn("Audit event could not be saved:",error.message);
- }catch(error){console.warn("Audit logging failed:",error);}
+   details:details||null,ip_address:auditIpAddress||null,user_agent:navigator.userAgent
+  }).select("id").single();
+  if(error){
+   console.error("Audit event could not be saved:",eventType,error.message,error);
+   return false;
+  }
+  console.info("Audit event saved:",eventType,data&&data.id);
+  return true;
+ }catch(error){
+  console.error("Audit logging failed:",eventType,error);
+  return false;
+ }
 };
 async function loadAuditLogs(){
  const rows=document.getElementById("auditRows");if(!rows)return;
