@@ -1081,6 +1081,8 @@ window.initializeMedAxisData=async function(){
   function showSession(session,eventName){
     screen.classList.toggle("hidden",!!session);
     logoutButton.classList.toggle("hidden",!session);
+    logoutButton.disabled=false;
+    logoutButton.textContent="Sign out";
     document.getElementById("signedInUser").textContent=session&&session.user?session.user.email:"PATIENT MANAGEMENT";
     if(session&&session.user){
       window.medaxisCurrentUser=session.user;
@@ -1119,6 +1121,10 @@ window.initializeMedAxisData=async function(){
       console.warn("Unable to save logout audit event:",error);
     }
     const result=await client.auth.signOut();
+    if(!result.error){
+      logoutButton.disabled=false;
+      logoutButton.textContent="Sign out";
+    }
     if(result.error){
       message.textContent=result.error.message;
       logoutButton.disabled=false;
