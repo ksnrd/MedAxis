@@ -46,6 +46,30 @@ public class PatientService {
         return patientRepository.save(patient);
     }
 
+    @Transactional
+    public Patient update(UUID id, PatientCreateRequest request) {
+        Patient patient = get(id);
+        patient.setFirstName(request.firstName().trim());
+        patient.setMiddleName(clean(request.middleName()));
+        patient.setLastName(request.lastName().trim());
+        patient.setDateOfBirth(request.dateOfBirth());
+        patient.setGender(request.gender());
+        patient.setBloodGroup(clean(request.bloodGroup()));
+        patient.setMaritalStatus(clean(request.maritalStatus()));
+        patient.setMobile(request.mobile().trim());
+        patient.setEmail(clean(request.email()));
+        patient.setAddress(request.address().trim());
+        patient.setCountry(clean(request.country()));
+        patient.setState(clean(request.state()));
+        patient.setCity(clean(request.city()));
+        patient.setPinCode(clean(request.pinCode()));
+        patient.setPostOffice(clean(request.postOffice()));
+        patient.setEmergencyContactName(clean(request.emergencyContactName()));
+        patient.setEmergencyContactMobile(clean(request.emergencyContactMobile()));
+        patient.setEmergencyContactRelationship(clean(request.emergencyContactRelationship()));
+        return patientRepository.save(patient);
+    }
+
     @Transactional(readOnly = true)
     public List<Patient> search(String term) {
         String normalized = term == null || term.isBlank() ? null : term.trim();
