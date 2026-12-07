@@ -91,6 +91,15 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <div class="field"><label for="emergencyMobile">Mobile Number</label><input id="emergencyMobile" maxlength="10" inputmode="numeric"></div>
 <div class="field"><label for="relationship">Relationship</label><select id="relationship"><option value="">-- Select --</option><option>Father</option><option>Mother</option><option>Spouse</option><option>Son</option><option>Daughter</option><option>Brother</option><option>Sister</option><option>Other</option></select></div>
 </div></section>
+<section class="section"><h2><span class="section-num">4</span> OP Encounter</h2>
+<div class="field full"><label><input type="checkbox" id="encounterRequired" onchange="toggleRegistrationEncounter()"> Create OP Encounter</label><p class="subtitle">Select this option if the patient needs an outpatient visit during registration.</p></div>
+<div id="registrationEncounterFields" class="grid hidden">
+<div class="field"><label for="regDepartment">Department <span class="required">*</span></label><select id="regDepartment" onchange="loadRegistrationDoctors()"><option value="">-- Select Department --</option></select></div>
+<div class="field"><label for="regDoctor">Consultant / Doctor <span class="required">*</span></label><select id="regDoctor"><option value="">-- Select Doctor --</option></select></div>
+<div class="field"><label for="regVisitType">Consultation Type <span class="required">*</span></label><select id="regVisitType"><option value="">-- Select Type --</option><option value="New">New Consultation</option><option value="Follow-up">Follow-up</option></select></div>
+<div class="field"><label for="regVisitDate">Visit Date <span class="required">*</span></label><input id="regVisitDate" type="date"></div>
+<div class="field full"><label for="regRemarks">Remarks</label><textarea id="regRemarks" placeholder="Optional visit notes"></textarea></div>
+</div></section>
 <div class="actions"><button type="button" class="btn btn-light" onclick="resetForm()">Clear</button><button type="button" class="btn btn-light hidden" id="cancelEdit" onclick="resetForm();showView('patients')">Cancel</button><button type="submit" class="btn btn-primary" id="saveButton">Register Patient</button></div>
 </form></div>
 </section>
@@ -257,7 +266,24 @@ function generateMrn(){let rows=getPatients(),n;do{n="MAX"+Math.floor(100000+Mat
 function readForm(){let p={};fieldIds.forEach(id=>p[id]=document.getElementById(id).value.trim());return p}
 function setForm(p){fieldIds.forEach(id=>document.getElementById(id).value=p[id]||"")}
 function alertForm(type,msg){let el=document.getElementById("formAlert");el.className="alert "+type;el.textContent=msg;el.style.display="block"}
-function resetForm(){document.getElementById("patientForm").reset();document.getElementById("country").value="";document.getElementById("state").innerHTML='<option value="">-- Select State --</option>';document.getElementById("state").disabled=true;document.getElementById("city").innerHTML='<option value="">-- Select City --</option>';document.getElementById("city").disabled=true;document.getElementById("formAlert").style.display="none";editingMrn=null;document.getElementById("formHeading").textContent="Patient Registration";document.getElementById("formTag").textContent="NEW REGISTRATION";document.getElementById("saveButton").textContent="Register Patient";document.getElementById("cancelEdit").classList.add("hidden")}
+function toggleRegistrationEncounter(){
+ const enabled=document.getElementById("encounterRequired").checked;
+ document.getElementById("registrationEncounterFields").classList.toggle("hidden",!enabled);
+ if(enabled){
+  const dept=document.getElementById("regDepartment"),selected=dept.value;
+  dept.innerHTML='<option value="">-- Select Department --</option>'+departmentCache.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
+  if(departmentCache.some(d=>d.id===selected))dept.value=selected;
+  loadRegistrationDoctors();
+  if(!document.getElementById("regVisitDate").value)document.getElementById("regVisitDate").value=new Date().toISOString().slice(0,10);
+ }
+}
+function loadRegistrationDoctors(){
+ const departmentId=document.getElementById("regDepartment").value,select=document.getElementById("regDoctor"),selected=select.value;
+ const doctors=doctorCache.filter(d=>d.department_id===departmentId);
+ select.innerHTML='<option value="">-- Select Doctor --</option>'+doctors.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
+ if(doctors.some(d=>d.id===selected))select.value=selected;
+}
+function resetForm(){document.getElementById("patientForm").reset();document.getElementById("registrationEncounterFields").classList.add("hidden");document.getElementById("country").value="";document.getElementById("state").innerHTML='<option value="">-- Select State --</option>';document.getElementById("state").disabled=true;document.getElementById("city").innerHTML='<option value="">-- Select City --</option>';document.getElementById("city").disabled=true;document.getElementById("formAlert").style.display="none";editingMrn=null;document.getElementById("formHeading").textContent="Patient Registration";document.getElementById("formTag").textContent="NEW REGISTRATION";document.getElementById("saveButton").textContent="Register Patient";document.getElementById("cancelEdit").classList.add("hidden")}
 document.getElementById("patientForm").addEventListener("submit",async function(e){
  e.preventDefault();
  let p=readForm();
