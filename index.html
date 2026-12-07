@@ -46,6 +46,18 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 .announcement-head{display:flex;align-items:center;gap:9px;margin-bottom:9px;font-size:14px;font-weight:800;color:#76530d}
 .announcement-item{padding:9px 0;border-top:1px solid #f1ead8;font-size:13px;line-height:1.5}.announcement-item:first-of-type{border-top:0}
 .announcement-meta{font-size:10px;color:#8a7954;margin-top:3px}
+.ticker-announcement{display:flex;align-items:center;gap:0;padding:0;margin:0 0 18px;min-height:48px;overflow:hidden;background:#fffaf0;border:1px solid #ead9ad;border-left:5px solid #d39a24;border-radius:10px}
+.ticker-label{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:0 15px;font-size:12px;font-weight:800;color:#76530d;white-space:nowrap;border-right:1px solid #ead9ad;min-height:46px}
+.ticker-window{min-width:0;flex:1;overflow:hidden;white-space:nowrap}
+.ticker-track{display:inline-flex;align-items:center;width:max-content;min-width:100%;animation:medaxisTicker 32s linear infinite}
+.ticker-track:hover{animation-play-state:paused}
+.ticker-item{display:inline-flex;align-items:center;gap:8px;padding:0 34px;font-size:12px;color:#594b2d}
+.ticker-item strong{color:#76530d}
+.ticker-separator{color:#d39a24;font-size:16px}
+@keyframes medaxisTicker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.ticker-track{animation:none;white-space:normal;flex-wrap:wrap;width:auto}.ticker-item{white-space:normal;padding:8px 12px}}
+@media(max-width:600px){.ticker-label{padding:0 9px;font-size:11px}.ticker-item{padding:0 18px;font-size:11px}}
+
 .home-section-title{display:flex;justify-content:space-between;align-items:center;margin:0 0 13px}.home-section-title h2{margin:0}
 .module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
 .module-card{background:#fff;border:1px solid var(--border);border-radius:13px;padding:19px;text-align:left;min-height:142px;transition:transform .15s,box-shadow .15s,border-color .15s}
@@ -96,11 +108,11 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 </aside>
 <main>
 <section id="homeView" class="hidden">
-<div class="home-welcome"><div><h1>Welcome to MedAxis</h1><p>Your hospital workspace — access your modules and stay informed.</p></div><div class="home-date" id="homeDate"></div></div>
-<div class="announcement" id="homeCirculars">
- <div class="announcement-head"><span>📢</span> Circulars & Notices</div>
- <div id="homeCircularList"><div class="announcement-item">Loading notices...</div></div>
+<div class="announcement ticker-announcement" id="homeCirculars" aria-label="Scrolling circulars and notices">
+ <div class="ticker-label"><span>📢</span> Circulars & Notices</div>
+ <div class="ticker-window"><div id="homeCircularList" class="ticker-track"><span class="ticker-item">Loading notices...</span></div></div>
 </div>
+<div class="home-welcome"><div><h1>Welcome to MedAxis</h1><p>Your hospital workspace — access your modules and stay informed.</p></div><div class="home-date" id="homeDate"></div></div>
 <div class="home-section-title"><h2>Modules</h2><span class="tag">WORKSPACE</span></div>
 <div class="module-grid">
  <button class="module-card" onclick="showView('register')"><span class="module-icon">＋</span><strong>Patient Registration</strong><span>Register a new patient and capture demographic details</span></button>
@@ -927,7 +939,15 @@ function renderCirculars(){
  const today=new Date().toISOString().slice(0,10);
  const active=circularCache.filter(c=>c.is_active!==false&&(!c.expiry_date||c.expiry_date>=today));
  const home=document.getElementById("homeCircularList"),admin=document.getElementById("circularAdminList");
- if(home)home.innerHTML=active.length?active.map(c=>'<div class="announcement-item"><strong>'+esc(c.title)+'</strong><div>'+esc(c.message).replace(/\n/g,"<br>")+'</div>'+(c.image_url?'<img class="circular-image" src="'+esc(c.image_url)+'" alt="'+esc(c.title)+'">':'')+'<div class="announcement-meta">Published '+formatDate(c.created_at)+'</div></div>').join(""):'<div class="announcement-item">There are no current circulars.</div>';
+ if(home){
+  if(active.length){
+   const tickerItems=active.map(c=>'<span class="ticker-item"><strong>'+esc(c.title)+'</strong><span> — '+esc(c.message).replace(/\n/g," ")+'</span><span class="ticker-separator">•</span></span>').join("");
+   home.innerHTML=tickerItems+tickerItems;
+  }else{
+   home.innerHTML='<span class="ticker-item">There are no current circulars.</span>';
+   home.style.animation="none";
+  }
+ }
  if(admin)admin.innerHTML=circularCache.length?circularCache.map(c=>'<div class="circular-row"><div><strong>'+esc(c.title)+'</strong><div class="subtitle" style="white-space:pre-wrap">'+esc(c.message)+'</div>'+(c.image_url?'<img class="circular-admin-image" src="'+esc(c.image_url)+'" alt="'+esc(c.title)+'">':'')+'<div class="announcement-meta">Published '+formatDate(c.created_at)+(c.expiry_date?' · Expires '+formatDate(c.expiry_date):'')+'</div></div><button class="btn btn-outline btn-small" onclick="deleteCircular(\''+esc(c.id)+'\')">Delete</button></div>').join(""):'<div class="empty">No circulars published yet.</div>';
 }
 document.getElementById("circularForm").addEventListener("submit",async function(e){
