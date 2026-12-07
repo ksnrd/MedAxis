@@ -628,6 +628,11 @@ async function rescheduleAppointment(id){
  if(!date||!time){alert("Select a new date and time.");return;}
  if(date<new Date().toISOString().slice(0,10)){alert("Appointment date cannot be in the past.");return;}
  const appointment=appointmentCache.find(a=>String(a.id)===String(id));if(!appointment)return;
+ const {data:schedule,error:scheduleError}=await window.medaxisSupabase.from("doctor_schedules").select("start_time,end_time,slot_duration_minutes").eq("doctor_id",appointment.doctor_id).eq("schedule_date",date).eq("is_active",true).maybeSingle();
+ if(scheduleError){alert(scheduleError.message);return;}
+ if(!schedule){alert("No availability is configured for this doctor on the selected date.");return;}
+ const toMinutes=v=>Number(String(v).slice(0,2))*60+Number(String(v).slice(3,5)),chosen=toMinutes(time),start=toMinutes(schedule.start_time),end=toMinutes(schedule.end_time),duration=Number(schedule.slot_duration_minutes);
+ if(chosen<start||chosen+duration>end||(chosen-start)%duration!==0){alert("Selected time is outside the configured doctor slots.");return;}
  const {data:existing,error:checkError}=await window.medaxisSupabase.from("appointments").select("id").eq("doctor_id",appointment.doctor_id).eq("appointment_date",date).eq("appointment_time",time).neq("status","Cancelled").neq("id",id).limit(1);
  if(checkError){alert(checkError.message);return;}
  if(existing&&existing.length){alert("This doctor already has an appointment at that time.");return;}
@@ -643,9 +648,9 @@ function renderAppointments(){
  document.getElementById("appointmentCount").textContent=rows.length+" APPOINTMENTS";
  document.getElementById("appointmentRows").innerHTML=rows.map(a=>{
   const options=APPOINTMENT_STATUSES.map(x=>'<option '+(x===a.status?'selected':'')+'>'+x+'</option>').join("");
-  const timeOptions=Array.from({length:16},(_,i)=>{const n=540+i*30,h=String(Math.floor(n/60)).padStart(2,"0"),m=String(n%60).padStart(2,"0");return '<option value="'+h+':'+m+'" '+(a.appointment_time===h+':'+m?'selected':'')+'>'+h+':'+m+'</option>';}).join("");
+  const rescheduleTime=String(a.appointment_time||"09:00").slice(0,5);
   const disabled=a.status==="Cancelled"||a.status==="Completed"?'disabled':'';
-  return '<tr><td><strong>'+esc(a.appointment_number)+'</strong></td><td>'+esc(a.mrn||"")+'<br>'+esc(a.patientName||a.patient_name||"")+'</td><td>'+esc(a.department||a.department_name||"")+'<br><span style="color:#647484">'+esc(a.doctor||a.doctor_name||"")+'</span></td><td>'+formatDate(a.appointment_date)+'<br>'+esc(String(a.appointment_time).slice(0,5))+'</td><td><select aria-label="Appointment status" onchange="changeAppointmentStatus(\''+esc(a.id)+'\',this.value)">'+options+'</select></td><td><input type="date" id="rescheduleDate_'+esc(a.id)+'" value="'+esc(a.appointment_date)+'" '+disabled+' style="margin-bottom:5px"><select id="rescheduleTime_'+esc(a.id)+'" '+disabled+'>'+timeOptions+'</select><button class="btn btn-outline btn-small" '+disabled+' onclick="rescheduleAppointment(\''+esc(a.id)+'\')">Save</button></td></tr>';
+  return '<tr><td><strong>'+esc(a.appointment_number)+'</strong></td><td>'+esc(a.mrn||"")+'<br>'+esc(a.patientName||a.patient_name||"")+'</td><td>'+esc(a.department||a.department_name||"")+'<br><span style="color:#647484">'+esc(a.doctor||a.doctor_name||"")+'</span></td><td>'+formatDate(a.appointment_date)+'<br>'+esc(String(a.appointment_time).slice(0,5))+'</td><td><select aria-label="Appointment status" onchange="changeAppointmentStatus(\''+esc(a.id)+'\',this.value)">'+options+'</select></td><td><input type="date" id="rescheduleDate_'+esc(a.id)+'" value="'+esc(a.appointment_date)+'" '+disabled+' style="margin-bottom:5px"><input type="time" id="rescheduleTime_'+esc(a.id)+'" value="'+esc(rescheduleTime)+'" '+disabled+' style="margin-bottom:5px"><button class="btn btn-outline btn-small" '+disabled+' onclick="rescheduleAppointment(\''+esc(a.id)+'\')">Save</button></td></tr>';
  }).join("");
  document.getElementById("appointmentEmpty").classList.toggle("hidden",rows.length>0);
 }
