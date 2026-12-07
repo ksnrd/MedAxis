@@ -1025,7 +1025,7 @@ window.initializeMedAxisData=async function(){
   await loadAppointmentReferenceData();
   loadAppointmentFormOptions();
   await loadAppointments();
-  renderDashboard();renderPatients();loadOPForm();renderOPManagement();initializeDoctorScheduleForm();showView("home");
+  renderDashboard();renderPatients();loadOPForm();renderOPManagement();initializeDoctorScheduleForm();await loadDoctorSchedules();showView("home");
   document.getElementById("opVisitDate").value=new Date().toISOString().slice(0,10);
  }catch(error){
   const msg=document.getElementById("authMessage");
