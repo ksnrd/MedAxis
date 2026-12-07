@@ -83,7 +83,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <div class="field"><label for="mobile">Mobile Number <span class="required">*</span></label><input id="mobile" type="tel" maxlength="10" inputmode="numeric" required></div>
 <div class="field"><label for="email">Email Address</label><input id="email" type="email"></div>
 <div class="field full"><label for="address">Address <span class="required">*</span></label><textarea id="address" required></textarea></div>
-<div class="field"><label for="city">City</label><input id="city"></div><div class="field"><label for="state">State</label><input id="state"></div>
+<div class="field"><label for="country">Country</label><select id="country" onchange="loadLocationStates()"><option value="">-- Select Country --</option></select></div><div class="field"><label for="state">State / Province</label><select id="state" onchange="loadLocationCities()" disabled><option value="">-- Select State --</option></select></div><div class="field"><label for="city">City</label><select id="city" disabled><option value="">-- Select City --</option></select></div>
 <div class="field"><label for="pinCode">PIN Code</label><input id="pinCode" maxlength="6" inputmode="numeric"></div>
 </div></section>
 <section class="section"><h2><span class="section-num">3</span> Emergency Contact</h2><div class="grid">
@@ -154,7 +154,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <script src="./supabase-config.js"></script>
 <script>
 const STORAGE_KEY="medaxis_patients_v1";
-const fieldIds=["firstName","middleName","lastName","dob","gender","bloodGroup","maritalStatus","mobile","email","address","city","state","pinCode","emergencyName","emergencyMobile","relationship"];
+const fieldIds=["firstName","middleName","lastName","dob","gender","bloodGroup","maritalStatus","mobile","email","address","country","state","city","pinCode","emergencyName","emergencyMobile","relationship"];
 let editingMrn=null,selectedMrn=null;
 let patientCache=[];
 function getPatients(){return patientCache}
@@ -164,7 +164,7 @@ document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>
 function mapPatientFromDb(row){
  return {id:row.id,mrn:row.mrn,firstName:row.first_name||"",middleName:row.middle_name||"",lastName:row.last_name||"",
  dob:row.date_of_birth||"",gender:row.gender||"",bloodGroup:row.blood_group||"",maritalStatus:row.marital_status||"",
- mobile:row.phone||"",email:row.email||"",address:row.address||"",city:row.city||"",state:row.state||"",pinCode:row.pin_code||"",
+ mobile:row.phone||"",email:row.email||"",address:row.address||"",city:row.city||"",state:row.state||"",country:row.country||"",pinCode:row.pin_code||"",
  emergencyName:row.emergency_contact_name||"",emergencyMobile:row.emergency_contact_phone||"",
  relationship:row.emergency_contact_relationship||"",registeredAt:row.created_at||""};
 }
@@ -173,12 +173,57 @@ async function loadPatientsFromDatabase(){
  if(error)throw error;
  patientCache=(data||[]).map(mapPatientFromDb);
 }
+const LOCATION_API="https://countriesnow.space/api/v0.1";
+async function locationPost(path,body){
+ const response=await fetch(LOCATION_API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ if(!response.ok)throw new Error("Location service request failed ("+response.status+")");
+ const json=await response.json();if(json.error)throw new Error(json.msg||"Location data unavailable");return json.data;
+}
+async function loadCountries(selected=""){
+ const el=document.getElementById("country");el.innerHTML='<option value="">-- Select Country --</option>';
+ try{
+  const response=await fetch(LOCATION_API+"/countries/iso");if(!response.ok)throw new Error("Unable to load countries");
+  const json=await response.json();if(json.error)throw new Error(json.msg||"Unable to load countries");
+  (json.data||[]).sort((a,b)=>a.name.localeCompare(b.name)).forEach(x=>el.add(new Option(x.name,x.name)));
+  if(selected){if(![...el.options].some(o=>o.value===selected))el.add(new Option(selected,selected));el.value=selected;}
+ }catch(e){console.error("Country list:",e);el.add(new Option("India","India"));el.value=selected||"India";}
+}
+async function loadLocationStates(selected=""){
+ const country=document.getElementById("country").value,state=document.getElementById("state"),city=document.getElementById("city");
+ state.innerHTML='<option value="">-- Select State --</option>';city.innerHTML='<option value="">-- Select City --</option>';state.disabled=true;city.disabled=true;
+ if(!country)return;
+ state.innerHTML='<option value="">Loading states...</option>';
+ try{
+  const data=await locationPost("/countries/states",{country});
+  state.innerHTML='<option value="">-- Select State --</option>';
+  (data.states||[]).map(x=>typeof x==="string"?x:x.name).filter(Boolean).sort((a,b)=>a.localeCompare(b)).forEach(x=>state.add(new Option(x,x)));
+  if(selected){if(![...state.options].some(o=>o.value===selected))state.add(new Option(selected,selected));state.value=selected;}
+  state.disabled=false;
+  if(selected)await loadLocationCities(window._medaxisEditCity||"");
+ }catch(e){state.innerHTML='<option value="">State list unavailable</option>';console.error("State list:",e);}
+}
+async function loadLocationCities(selected=""){
+ const country=document.getElementById("country").value,state=document.getElementById("state").value,city=document.getElementById("city");
+ city.innerHTML='<option value="">-- Select City --</option>';city.disabled=true;if(!country||!state)return;
+ city.innerHTML='<option value="">Loading cities...</option>';
+ try{
+  const data=await locationPost("/countries/state/cities",{country,state});
+  city.innerHTML='<option value="">-- Select City --</option>';
+  (Array.isArray(data)?data:[]).map(x=>typeof x==="string"?x:x.name).filter(Boolean).sort((a,b)=>a.localeCompare(b)).forEach(x=>city.add(new Option(x,x)));
+  if(selected){if(![...city.options].some(o=>o.value===selected))city.add(new Option(selected,selected));city.value=selected;}
+  city.disabled=false;
+ }catch(e){city.innerHTML='<option value="">City list unavailable</option>';console.error("City list:",e);}
+}
+function setLocationFields(p){
+ window._medaxisEditCity=p.city||"";
+ loadCountries(p.country||"").then(()=>p.country?loadLocationStates(p.state||""):null).then(()=>{window._medaxisEditCity="";});
+}
 function patientName(p){return [p.firstName,p.middleName,p.lastName].filter(Boolean).join(" ")}
 function generateMrn(){let rows=getPatients(),n;do{n="MAX"+Math.floor(100000+Math.random()*900000)}while(rows.some(p=>p.mrn===n));return n}
 function readForm(){let p={};fieldIds.forEach(id=>p[id]=document.getElementById(id).value.trim());return p}
 function setForm(p){fieldIds.forEach(id=>document.getElementById(id).value=p[id]||"")}
 function alertForm(type,msg){let el=document.getElementById("formAlert");el.className="alert "+type;el.textContent=msg;el.style.display="block"}
-function resetForm(){document.getElementById("patientForm").reset();document.getElementById("state").value="";document.getElementById("formAlert").style.display="none";editingMrn=null;document.getElementById("formHeading").textContent="Patient Registration";document.getElementById("formTag").textContent="NEW REGISTRATION";document.getElementById("saveButton").textContent="Register Patient";document.getElementById("cancelEdit").classList.add("hidden")}
+function resetForm(){document.getElementById("patientForm").reset();document.getElementById("country").value="";document.getElementById("state").innerHTML='<option value="">-- Select State --</option>';document.getElementById("state").disabled=true;document.getElementById("city").innerHTML='<option value="">-- Select City --</option>';document.getElementById("city").disabled=true;document.getElementById("formAlert").style.display="none";editingMrn=null;document.getElementById("formHeading").textContent="Patient Registration";document.getElementById("formTag").textContent="NEW REGISTRATION";document.getElementById("saveButton").textContent="Register Patient";document.getElementById("cancelEdit").classList.add("hidden")}
 document.getElementById("patientForm").addEventListener("submit",async function(e){
  e.preventDefault();
  let p=readForm();
@@ -192,7 +237,7 @@ document.getElementById("patientForm").addEventListener("submit",async function(
   first_name:p.firstName,middle_name:p.middleName||null,last_name:p.lastName,
   date_of_birth:p.dob,gender:p.gender,blood_group:p.bloodGroup||null,
   marital_status:p.maritalStatus||null,phone:p.mobile,email:p.email||null,
-  address:p.address,city:p.city||null,state:p.state||null,pin_code:p.pinCode||null,
+  address:p.address,country:p.country||null,city:p.city||null,state:p.state||null,pin_code:p.pinCode||null,
   emergency_contact_name:p.emergencyName||null,
   emergency_contact_phone:p.emergencyMobile||null,
   emergency_contact_relationship:p.relationship||null
@@ -224,8 +269,8 @@ document.getElementById("patientForm").addEventListener("submit",async function(
 });
 function renderDashboard(){let rows=getPatients();document.getElementById("totalPatients").textContent=rows.length;document.getElementById("malePatients").textContent=rows.filter(p=>p.gender==="Male").length;document.getElementById("femalePatients").textContent=rows.filter(p=>p.gender==="Female").length;let body=document.getElementById("recentPatients");body.innerHTML=rows.slice(0,5).map(p=>'<tr><td><strong>'+esc(p.mrn)+'</strong></td><td>'+esc(patientName(p))+'</td><td>'+esc(p.gender)+'</td><td>'+esc(p.mobile)+'</td><td>'+formatDate(p.registeredAt)+'</td><td><button class="link-btn" onclick="openDetails(\''+p.mrn+'\')">View</button></td></tr>').join("");document.getElementById("recentEmpty").classList.toggle("hidden",rows.length>0)}
 function renderPatients(){let q=(document.getElementById("patientSearch").value||"").toLowerCase(),rows=getPatients().filter(p=>[p.mrn,patientName(p),p.mobile].join(" ").toLowerCase().includes(q));document.getElementById("patientCount").textContent=rows.length+" PATIENTS";document.getElementById("patientRows").innerHTML=rows.map(p=>'<tr><td><strong>'+esc(p.mrn)+'</strong></td><td>'+esc(patientName(p))+'</td><td>'+esc(p.gender)+'</td><td>'+formatDate(p.dob)+'</td><td>'+esc(p.mobile)+'</td><td><button class="link-btn" onclick="openDetails(\''+p.mrn+'\')">View</button> <button class="link-btn" onclick="editPatient(\''+p.mrn+'\')">Edit</button></td></tr>').join("");document.getElementById("patientEmpty").classList.toggle("hidden",rows.length>0)}
-function openDetails(mrn){let p=getPatients().find(x=>x.mrn===mrn);if(!p)return;selectedMrn=mrn;document.getElementById("detailName").textContent=patientName(p);document.getElementById("detailMrn").textContent=p.mrn;let items=[["Date of Birth",formatDate(p.dob)],["Gender",p.gender],["Blood Group",p.bloodGroup],["Marital Status",p.maritalStatus],["Mobile Number",p.mobile],["Email",p.email],["Address",p.address],["City",p.city],["State",p.state],["PIN Code",p.pinCode],["Emergency Contact",p.emergencyName],["Emergency Mobile",p.emergencyMobile],["Relationship",p.relationship],["Registered On",formatDate(p.registeredAt)]];document.getElementById("detailGrid").innerHTML=items.map(([k,v])=>'<div class="detail-item"><div class="detail-label">'+esc(k)+'</div><div class="detail-value">'+esc(v||"—")+'</div></div>').join("");document.getElementById("editPatientBtn").onclick=()=>editPatient(mrn);showView("details")}
-function editPatient(mrn){let p=getPatients().find(x=>x.mrn===mrn);if(!p)return;editingMrn=mrn;setForm(p);document.getElementById("formHeading").textContent="Edit Patient";document.getElementById("formTag").textContent="UPDATE RECORD";document.getElementById("saveButton").textContent="Update Patient";document.getElementById("cancelEdit").classList.remove("hidden");document.getElementById("formAlert").style.display="none";showView("register")}
+function openDetails(mrn){let p=getPatients().find(x=>x.mrn===mrn);if(!p)return;selectedMrn=mrn;document.getElementById("detailName").textContent=patientName(p);document.getElementById("detailMrn").textContent=p.mrn;let items=[["Date of Birth",formatDate(p.dob)],["Gender",p.gender],["Blood Group",p.bloodGroup],["Marital Status",p.maritalStatus],["Mobile Number",p.mobile],["Email",p.email],["Address",p.address],["Country",p.country],["State",p.state],["City",p.city],["PIN Code",p.pinCode],["Emergency Contact",p.emergencyName],["Emergency Mobile",p.emergencyMobile],["Relationship",p.relationship],["Registered On",formatDate(p.registeredAt)]];document.getElementById("detailGrid").innerHTML=items.map(([k,v])=>'<div class="detail-item"><div class="detail-label">'+esc(k)+'</div><div class="detail-value">'+esc(v||"—")+'</div></div>').join("");document.getElementById("editPatientBtn").onclick=()=>editPatient(mrn);showView("details")}
+function editPatient(mrn){let p=getPatients().find(x=>x.mrn===mrn);if(!p)return;editingMrn=mrn;setForm(p);setLocationFields(p);document.getElementById("formHeading").textContent="Edit Patient";document.getElementById("formTag").textContent="UPDATE RECORD";document.getElementById("saveButton").textContent="Update Patient";document.getElementById("cancelEdit").classList.remove("hidden");document.getElementById("formAlert").style.display="none";showView("register")}
 function formatDate(value){if(!value)return "—";let d=new Date(value.length===10?value+"T00:00:00":value);return isNaN(d)?"—":d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
