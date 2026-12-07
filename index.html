@@ -83,7 +83,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <div class="field"><label for="mobile">Mobile Number <span class="required">*</span></label><input id="mobile" type="tel" maxlength="10" inputmode="numeric" required></div>
 <div class="field"><label for="email">Email Address</label><input id="email" type="email"></div>
 <div class="field full"><label for="address">Address <span class="required">*</span></label><textarea id="address" required></textarea></div>
-<div class="field"><label for="city">City</label><input id="city"></div><div class="field"><label for="state">State</label><input id="state" value="Telangana"></div>
+<div class="field"><label for="city">City</label><input id="city"></div><div class="field"><label for="state">State</label><input id="state"></div>
 <div class="field"><label for="pinCode">PIN Code</label><input id="pinCode" maxlength="6" inputmode="numeric"></div>
 </div></section>
 <section class="section"><h2><span class="section-num">3</span> Emergency Contact</h2><div class="grid">
@@ -178,7 +178,7 @@ function generateMrn(){let rows=getPatients(),n;do{n="MAX"+Math.floor(100000+Mat
 function readForm(){let p={};fieldIds.forEach(id=>p[id]=document.getElementById(id).value.trim());return p}
 function setForm(p){fieldIds.forEach(id=>document.getElementById(id).value=p[id]||"")}
 function alertForm(type,msg){let el=document.getElementById("formAlert");el.className="alert "+type;el.textContent=msg;el.style.display="block"}
-function resetForm(){document.getElementById("patientForm").reset();document.getElementById("state").value="Telangana";document.getElementById("formAlert").style.display="none";editingMrn=null;document.getElementById("formHeading").textContent="Patient Registration";document.getElementById("formTag").textContent="NEW REGISTRATION";document.getElementById("saveButton").textContent="Register Patient";document.getElementById("cancelEdit").classList.add("hidden")}
+function resetForm(){document.getElementById("patientForm").reset();document.getElementById("state").value="";document.getElementById("formAlert").style.display="none";editingMrn=null;document.getElementById("formHeading").textContent="Patient Registration";document.getElementById("formTag").textContent="NEW REGISTRATION";document.getElementById("saveButton").textContent="Register Patient";document.getElementById("cancelEdit").classList.add("hidden")}
 document.getElementById("patientForm").addEventListener("submit",async function(e){
  e.preventDefault();
  let p=readForm();
