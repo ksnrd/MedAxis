@@ -1051,55 +1051,56 @@ document.getElementById("circularImage").addEventListener("change",function(){
  if(!file.type.startsWith("image/")||file.size>5*1024*1024){this.value="";wrap.classList.add("hidden");showCircularAlert("error","Please select a supported image smaller than 5 MB.");return;}
  img.src=URL.createObjectURL(file);wrap.classList.remove("hidden");
 });
+function circularImageSource(imageUrl){
+ if(!imageUrl)return "";
+ if(/^https?:\\/\\//i.test(imageUrl))return imageUrl;
+ return MEDAXIS_API_BASE_URL.replace(/\\/api$/,"")+imageUrl;
+}
 async function loadCirculars(){
  const admin=document.getElementById("circularAdminList"),home=document.getElementById("homeCircularList");
  if(admin)admin.innerHTML='<div class="empty">Loading circulars...</div>';
- const {data,error}=await window.medaxisSupabase.from("circulars").select("*").order("created_at",{ascending:false});
- if(error){
+ try{
+  circularCache=await apiRequest("/circulars")||[];
+  renderCirculars();
+ }catch(error){
   if(admin)admin.innerHTML='<div class="empty">Unable to load circulars: '+esc(error.message)+'</div>';
   if(home)home.innerHTML='<div class="announcement-item">Notices are temporarily unavailable.</div>';
-  return;
  }
- circularCache=data||[];
- renderCirculars();
 }
 function renderCirculars(){
  const today=new Date().toISOString().slice(0,10);
- const active=circularCache.filter(c=>c.is_active!==false&&(!c.expiry_date||c.expiry_date>=today));
+ const active=circularCache.filter(c=>c.is_active!==false&&(!c.expiry_date||String(c.expiry_date).slice(0,10)>=today));
  const home=document.getElementById("homeCircularList"),admin=document.getElementById("circularAdminList");
  if(home){
   if(active.length){
-   const tickerItems=active.map(c=>'<span class="ticker-item"><strong>'+esc(c.title)+'</strong><span> — '+esc(c.message).replace(/\n/g," ")+'</span><span class="ticker-separator">•</span></span>').join("");
+   const tickerItems=active.map(c=>'<span class="ticker-item"><strong>'+esc(c.title)+'</strong><span> — '+esc(c.message).replace(/\\n/g," ")+'</span><span class="ticker-separator">•</span></span>').join("");
    home.innerHTML=tickerItems+tickerItems;
+   home.style.animation="";
   }else{
    home.innerHTML='<span class="ticker-item">There are no current circulars.</span>';
    home.style.animation="none";
   }
  }
- if(admin)admin.innerHTML=circularCache.length?circularCache.map(c=>'<div class="circular-row"><div><strong>'+esc(c.title)+'</strong><div class="subtitle" style="white-space:pre-wrap">'+esc(c.message)+'</div>'+(c.image_url?'<img class="circular-admin-image" src="'+esc(c.image_url)+'" alt="'+esc(c.title)+'">':'')+'<div class="announcement-meta">Published '+formatDate(c.created_at)+(c.expiry_date?' · Expires '+formatDate(c.expiry_date):'')+'</div></div><button class="btn btn-outline btn-small" onclick="deleteCircular(\''+esc(c.id)+'\')">Delete</button></div>').join(""):'<div class="empty">No circulars published yet.</div>';
+ if(admin)admin.innerHTML=circularCache.length?circularCache.map(c=>'<div class="circular-row"><div><strong>'+esc(c.title)+'</strong><div class="subtitle" style="white-space:pre-wrap">'+esc(c.message)+'</div>'+(c.image_url?'<img class="circular-admin-image" src="'+esc(circularImageSource(c.image_url))+'" alt="'+esc(c.title)+'">':'')+'<div class="announcement-meta">Published '+formatDate(c.created_at)+(c.expiry_date?' · Expires '+formatDate(c.expiry_date):'')+'</div></div><button class="btn btn-outline btn-small" onclick="deleteCircular(\\''+esc(c.id)+'\\')">Delete</button></div>').join(""):'<div class="empty">No circulars published yet.</div>';
 }
 document.getElementById("circularForm").addEventListener("submit",async function(e){
  e.preventDefault();
  const title=document.getElementById("circularTitle").value.trim(),message=document.getElementById("circularMessage").value.trim(),expiry=document.getElementById("circularExpiry").value,file=document.getElementById("circularImage").files[0],button=document.getElementById("saveCircularButton");
  if(!title||!message){showCircularAlert("error","Please enter both a title and notice details.");return;}
- if(file&&(!file.type.startsWith("image/")||file.size>5*1024*1024)){showCircularAlert("error","Image must be a supported format and no larger than 5 MB.");return;}
+ if(file&&(!["image/png","image/jpeg","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024)){showCircularAlert("error","Image must be PNG, JPG, WEBP or GIF and no larger than 5 MB.");return;}
  button.disabled=true;button.textContent="Publishing...";
  try{
-  let imageUrl=null,imagePath=null;
-  if(file){
-   const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
-   imagePath=window.medaxisCurrentUser.id+"/"+Date.now()+"-"+(window.crypto&&crypto.randomUUID?crypto.randomUUID():"upload")+"."+ext;
-   const upload=await window.medaxisSupabase.storage.from("circular-images").upload(imagePath,file,{contentType:file.type,upsert:false});
-   if(upload.error)throw upload.error;
-   imageUrl=window.medaxisSupabase.storage.from("circular-images").getPublicUrl(imagePath).data.publicUrl;
-  }
-  const {error}=await window.medaxisSupabase.from("circulars").insert({title,message,expiry_date:expiry||null,image_url:imageUrl,image_path:imagePath,created_by:window.medaxisCurrentUser.id,is_active:true});
-  if(error){
-   if(imagePath)await window.medaxisSupabase.storage.from("circular-images").remove([imagePath]);
-   throw error;
-  }
+  const formData=new FormData();
+  formData.append("title",title);
+  formData.append("message",message);
+  if(expiry)formData.append("expiryDate",expiry);
+  if(window.medaxisCurrentUser?.id)formData.append("createdBy",window.medaxisCurrentUser.id);
+  if(file)formData.append("image",file);
+  const response=await fetch(MEDAXIS_API_BASE_URL+"/circulars",{method:"POST",body:formData});
+  const result=await response.json().catch(()=>null);
+  if(!response.ok)throw new Error(result?.message||result?.detail||result?.error||("HTTP "+response.status));
   this.reset();document.getElementById("circularImagePreviewWrap").classList.add("hidden");
-  showCircularAlert("success","Circular published successfully.");
+  showCircularAlert("success","Circular published successfully to PostgreSQL.");
   await loadCirculars();
   if(window.medaxisAuditLog)window.medaxisAuditLog("ACTION","Circulars","Published circular: "+title);
  }catch(error){showCircularAlert("error",error.message||"Unable to publish circular.");}
@@ -1107,11 +1108,12 @@ document.getElementById("circularForm").addEventListener("submit",async function
 });
 async function deleteCircular(id){
  const item=circularCache.find(c=>String(c.id)===String(id));if(!item||!confirm("Delete this circular?"))return;
- const {error}=await window.medaxisSupabase.from("circulars").delete().eq("id",id);
- if(error){showCircularAlert("error","Unable to delete circular: "+error.message);return;}
- if(item.image_path)await window.medaxisSupabase.storage.from("circular-images").remove([item.image_path]);
- await loadCirculars();
- if(window.medaxisAuditLog)window.medaxisAuditLog("ACTION","Circulars","Deleted circular: "+item.title);
+ try{
+  const response=await fetch(MEDAXIS_API_BASE_URL+"/circulars/"+encodeURIComponent(id),{method:"DELETE"});
+  if(!response.ok){const result=await response.json().catch(()=>null);throw new Error(result?.message||result?.detail||result?.error||("HTTP "+response.status));}
+  await loadCirculars();
+  if(window.medaxisAuditLog)window.medaxisAuditLog("ACTION","Circulars","Deleted circular: "+item.title);
+ }catch(error){showCircularAlert("error","Unable to delete circular: "+error.message);}
 }
 
 window.initializeMedAxisData=async function(){
