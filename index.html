@@ -588,15 +588,78 @@ async function openDoctorConsultation(appointmentId){
  }catch(error){alert("Unable to open consultation: "+error.message);}
 }
 function closeDoctorConsultation(){document.getElementById("dwConsultationPanel").classList.add("hidden");document.getElementById("dwQueuePanel").classList.remove("hidden");doctorWorkbenchSelected=null;loadDoctorWorkbench();}
+function resetDoctorConsultationForm(){
+ document.getElementById("dwConsultationForm").reset();
+ Object.values(dwFields).forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+}
+function downloadDoctorConsultationPdf(patient,history,consultation,appointment){
+ if(!window.jspdf||!window.jspdf.jsPDF)throw new Error("PDF generator could not be loaded. Check your internet connection and try again.");
+ const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4"});
+ const pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight(),left=16,right=16;
+ let y=18;
+ const fullName=[patient.firstName,patient.middleName,patient.lastName].filter(Boolean).join(" ")||appointment.patientName||"Patient";
+ const safe=(value)=>String(value??"").trim()||"—";
+ const addSection=(title,items)=>{
+  if(y+14>pageHeight-18){doc.addPage();y=20;}
+  doc.setFillColor(234,244,247);doc.roundedRect(left,y,pageWidth-left-right,8,1.5,1.5,"F");
+  doc.setTextColor(16,83,107);doc.setFont("helvetica","bold");doc.setFontSize(10);doc.text(title,left+3,y+5.5);y+=13;
+  doc.setTextColor(29,41,53);doc.setFont("helvetica","normal");doc.setFontSize(9);
+  items.forEach(([label,value])=>{
+   const lines=doc.splitTextToSize(label+": "+safe(value),pageWidth-left-right-4);
+   const height=lines.length*4.5+2;
+   if(y+height>pageHeight-17){doc.addPage();y=20;}
+   doc.text(lines,left+2,y);y+=height;
+  });
+  y+=3;
+ };
+ doc.setFillColor(23,107,135);doc.rect(0,0,pageWidth,31,"F");
+ doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(19);doc.text("MedAxis",left,13);
+ doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text("Hospital Information Management System",left,20);
+ doc.setFont("helvetica","bold");doc.setFontSize(12);doc.text("CONSULTATION SUMMARY",pageWidth-right,17,{align:"right"});
+ doc.setTextColor(29,41,53);y=41;
+ doc.setFont("helvetica","bold");doc.setFontSize(13);doc.text(fullName,left,y);
+ doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text("MRN: "+safe(patient.mrn||appointment.mrn),pageWidth-right,y,{align:"right"});
+ y+=7;doc.setDrawColor(220,229,235);doc.line(left,y,pageWidth-right,y);y+=7;
+ addSection("Visit Details",[["Appointment Number",appointment.appointmentNumber],["Consultation Date",new Date().toLocaleDateString("en-IN")],["Doctor",appointment.doctorName||window.medaxisCurrentUser?.fullName]]);
+ addSection("Patient Details",[["Date of Birth",patient.dateOfBirth],["Gender",patient.gender],["Mobile",patient.mobile],["Blood Group",patient.bloodGroup],["Address",[patient.address,patient.city,patient.state,patient.pinCode].filter(Boolean).join(", ")]]);
+ addSection("Clinical Notes",[["Chief Complaints",consultation.chiefComplaints],["History of Present Illness",consultation.historyPresentIllness]]);
+ addSection("Vitals",[["Blood Pressure",consultation.bloodPressure],["Pulse",consultation.pulse],["Temperature",consultation.temperature],["Respiratory Rate",consultation.respiratoryRate],["SpO₂",consultation.spo2],["Height",consultation.height],["Weight",consultation.weight]]);
+ addSection("Assessment & Plan",[["Clinical Examination",consultation.clinicalExamination],["Diagnosis",consultation.diagnosis],["Treatment Plan",consultation.treatmentPlan],["Medication Advice",consultation.medications],["Investigations Advised",consultation.investigations],["Follow-up Date",consultation.followUpDate],["Follow-up Instructions",consultation.followUpInstructions],["Doctor Remarks",consultation.doctorRemarks]]);
+ if((history||[]).length){
+  addSection("Recorded Medical History",history.map(x=>[safe(x.historyType)+" - "+safe(x.title),[formatDate(x.recordedDate),x.description].filter(Boolean).join(" | ")]));
+ }
+ if(y+16>pageHeight-17){doc.addPage();y=20;}
+ y+=4;doc.setDrawColor(180,195,205);doc.line(left,y,pageWidth-right,y);y+=7;
+ doc.setFont("helvetica","italic");doc.setFontSize(8);doc.setTextColor(100,116,132);
+ doc.text("This document is a summary of the consultation recorded in MedAxis.",left,y);
+ const filePatient=String(patient.mrn||appointment.mrn||"patient").replace(/[^a-z0-9_-]/gi,"_");
+ const fileDate=new Date().toISOString().slice(0,10);
+ doc.save("MedAxis_Consultation_"+filePatient+"_"+fileDate+".pdf");
+}
 async function saveDoctorConsultation(status){
  if(!doctorWorkbenchSelected)return;
+ const appointmentId=doctorWorkbenchSelected,appointment=doctorWorkbenchAppointment||{};
  const payload={status};Object.entries(dwFields).forEach(([key,id])=>payload[key]=document.getElementById(id).value.trim()||null);
  const button=document.activeElement;if(button)button.disabled=true;
  try{
-  await apiRequest("/doctor-workbench/appointments/"+encodeURIComponent(doctorWorkbenchSelected)+"/consultation",{method:"PUT",body:JSON.stringify(payload)});
-  const alertEl=document.getElementById("dwAlert");alertEl.className="alert success";alertEl.textContent=status==="Completed"?"Consultation completed and saved.":"Consultation draft saved.";alertEl.style.display="block";
-  await loadDoctorWorkbench();
- }catch(error){const alertEl=document.getElementById("dwAlert");alertEl.className="alert error";alertEl.textContent="Unable to save consultation: "+error.message;alertEl.style.display="block";}
+  await apiRequest("/doctor-workbench/appointments/"+encodeURIComponent(appointmentId)+"/consultation",{method:"PUT",body:JSON.stringify(payload)});
+  if(status==="Completed"){
+   const [patient,history]=await Promise.all([
+    apiRequest("/patients/"+encodeURIComponent(appointment.patientId)),
+    apiRequest("/patients/"+encodeURIComponent(appointment.patientId)+"/medical-history")
+   ]);
+   downloadDoctorConsultationPdf(patient,history,payload,appointment);
+   document.getElementById("dwConsultationPanel").classList.add("hidden");
+   document.getElementById("dwQueuePanel").classList.remove("hidden");
+   resetDoctorConsultationForm();
+   doctorWorkbenchSelected=null;doctorWorkbenchAppointment=null;
+   await loadDoctorWorkbench();
+   alert("Consultation completed. The patient consultation PDF has been downloaded.");
+  }else{
+   const alertEl=document.getElementById("dwAlert");alertEl.className="alert success";alertEl.textContent="Consultation draft saved.";alertEl.style.display="block";
+   await loadDoctorWorkbench();
+  }
+ }catch(error){const alertEl=document.getElementById("dwAlert");alertEl.className="alert error";alertEl.textContent="Unable to "+(status==="Completed"?"complete consultation: ":"save consultation: ")+error.message;alertEl.style.display="block";}
  finally{if(button)button.disabled=false;}
 }
 function printDoctorConsultation(){window.print();}
