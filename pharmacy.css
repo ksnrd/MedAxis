@@ -1,0 +1,12 @@
+.pharmacy-demo-note{background:#fff8e8;border:1px solid #f0d89b;color:#785b18;border-radius:9px;padding:11px 14px;font-size:12px;margin-bottom:16px}
+.pharmacy-patient-results{display:grid;gap:6px;max-height:190px;overflow:auto}
+.pharmacy-patient-option{width:100%;text-align:left;background:#f8fbfc;border:1px solid var(--border);border-radius:8px;padding:9px 11px;color:var(--text);font-size:12px}
+.pharmacy-patient-option:hover{border-color:var(--primary);background:#eef7fa}
+.pharmacy-selected{border:1px dashed #9bbdca;background:#f5fafc;border-radius:8px;padding:12px;font-size:13px;min-height:42px}
+.pharmacy-total{margin:14px 0 0 auto;max-width:300px;border-top:1px solid var(--border);padding-top:12px}
+.pharmacy-total>div{display:flex;justify-content:space-between;padding:5px 0;font-size:13px}
+.pharmacy-grand{font-size:16px!important;color:var(--primary-dark);border-top:1px solid var(--border);margin-top:6px;padding-top:10px!important}
+.pharmacy-bill{border:1px solid var(--border);padding:22px;border-radius:10px;background:#fff}
+.pharmacy-bill-head{display:flex;justify-content:space-between;gap:15px;border-bottom:2px solid var(--primary);padding-bottom:12px;margin-bottom:14px}
+.pharmacy-bill table{min-width:0}
+@media(max-width:650px){.pharmacy-bill{padding:12px}.pharmacy-bill-head{flex-direction:column}}
