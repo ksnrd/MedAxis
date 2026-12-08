@@ -254,14 +254,39 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
  <div class="panel" style="margin-top:18px"><div class="panel-head"><h2>Published Circulars</h2><button class="btn btn-outline btn-small" onclick="loadCirculars()">Refresh</button></div><div id="circularAdminList"><div class="empty">Loading circulars...</div></div></div>
 </section>
 <section id="usersView" class="hidden" data-admin-only="true">
- <div class="page-head"><div><h1>User & Role Management</h1><p class="subtitle">Assign application roles to existing MedAxis staff login accounts.</p></div><span class="tag">ADMINISTRATION</span></div>
- <div class="panel">
-  <div class="panel-head"><h2>Staff Accounts</h2><button class="btn btn-outline btn-small" type="button" onclick="loadMedAxisStaff()">Refresh</button></div>
+ <div class="page-head"><div><h1>User & Role Management</h1><p class="subtitle">Create and manage staff accounts in the MedAxis Java backend.</p></div><span class="tag">ADMINISTRATION</span></div>
+ <div id="javaAdminLoginPanel" class="form-card">
+  <h2>Administrator verification</h2>
+  <p class="subtitle">Sign in with your Java MedAxis administrator account to manage PostgreSQL staff accounts. This verification is separate from the current Supabase application sign-in.</p>
   <div id="userRoleAlert" class="alert"></div>
-  <div class="notice" style="margin:0 0 14px">Only accounts already created in Supabase Authentication appear here. This screen assigns roles; it does not create login accounts.</div>
-  <div class="toolbar"><input class="search" id="staffSearch" placeholder="Search by email..." oninput="renderMedAxisStaff()"></div>
-  <div class="table-wrap"><table><thead><tr><th>Staff Email</th><th>Assigned Role</th><th>Account Access</th><th>Action</th></tr></thead><tbody id="staffRows"><tr><td colspan="4">Loading staff accounts...</td></tr></tbody></table></div>
-  <div id="staffEmpty" class="empty hidden">No staff accounts found.</div>
+  <form id="javaAdminLoginForm">
+   <div class="grid">
+    <div class="field"><label for="javaAdminEmail">Administrator email</label><input id="javaAdminEmail" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="javaAdminPassword">Java administrator password</label><input id="javaAdminPassword" type="password" autocomplete="current-password" required></div>
+   </div>
+   <div class="actions"><button class="btn btn-primary" id="javaAdminLoginButton" type="submit">Verify Administrator</button></div>
+  </form>
+ </div>
+ <div id="javaStaffManagement" class="hidden">
+  <div class="panel">
+   <div class="panel-head"><div><h2>Staff Accounts</h2><p class="subtitle" id="javaAdminIdentity"></p></div><div style="display:flex;gap:8px"><button class="btn btn-outline btn-small" type="button" onclick="loadMedAxisStaff()">Refresh</button><button class="btn btn-light btn-small" type="button" onclick="lockJavaStaffManagement()">Lock</button></div></div>
+   <div id="staffSearchAlert" class="alert"></div>
+   <div class="toolbar"><input class="search" id="staffSearch" placeholder="Search by name or email..." oninput="renderMedAxisStaff()"></div>
+   <div class="table-wrap"><table><thead><tr><th>Full Name</th><th>Email</th><th>Assigned Role</th><th>Account Access</th><th>Actions</th></tr></thead><tbody id="staffRows"><tr><td colspan="5">Loading staff accounts...</td></tr></tbody></table></div>
+   <div id="staffEmpty" class="empty hidden">No staff accounts found.</div>
+  </div>
+  <div class="form-card">
+   <div class="panel-head"><h2>Create Staff Account</h2></div>
+   <form id="createStaffForm">
+    <div class="grid">
+     <div class="field"><label for="newStaffName">Full name *</label><input id="newStaffName" maxlength="160" required></div>
+     <div class="field"><label for="newStaffEmail">Email *</label><input id="newStaffEmail" type="email" required></div>
+     <div class="field"><label for="newStaffPassword">Temporary password *</label><input id="newStaffPassword" type="password" minlength="12" maxlength="72" autocomplete="new-password" required><small class="subtitle">At least 12 characters. Share securely with the staff member.</small></div>
+     <div class="field"><label for="newStaffRole">Role *</label><select id="newStaffRole" required><option value="Doctor">Doctor</option><option value="Receptionist">Receptionist</option><option value="Nurse">Nurse</option><option value="Administrator">Administrator</option></select></div>
+    </div>
+    <div class="actions"><button class="btn btn-primary" id="createStaffButton" type="submit">Create Staff Account</button></div>
+   </form>
+  </div>
  </div>
  <div class="panel"><h2>Role Access Overview</h2><div class="table-wrap"><table><thead><tr><th>Role</th><th>Module Access</th></tr></thead><tbody>
  <tr><td><strong>Administrator</strong></td><td>All modules, including User & Role Management</td></tr>
@@ -355,32 +380,104 @@ function applyMedAxisRole(role){
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("hidden",!allowed.includes(b.dataset.view)));
  document.querySelectorAll("[data-admin-only]").forEach(el=>el.classList.toggle("hidden",medaxisCurrentRole!=="Administrator"));
 }
-function userRoleAlert(type,msg){const el=document.getElementById("userRoleAlert");if(!el)return;el.className="alert "+type;el.textContent=msg;el.style.display="block";}
+let medaxisAdminToken=null,medaxisAdminUser=null;
+const MEDAXIS_STAFF_ROLES=["Administrator","Doctor","Receptionist","Nurse"];
+function userRoleAlert(type,msg){
+ const el=document.getElementById("userRoleAlert");if(!el)return;
+ el.className="alert "+type;el.textContent=msg;el.style.display="block";
+}
+function staffAlert(type,msg){
+ const el=document.getElementById("staffSearchAlert");if(!el)return;
+ el.className="alert "+type;el.textContent=msg;el.style.display="block";
+}
+async function staffApiRequest(path,options={}){
+ if(!medaxisAdminToken)throw new Error("Administrator verification is required. Please sign in again.");
+ const response=await fetch(MEDAXIS_API_BASE_URL+"/users"+path,{
+  ...options,
+  headers:{"Content-Type":"application/json","Authorization":"Bearer "+medaxisAdminToken,...(options.headers||{})}
+ });
+ const body=await response.json().catch(()=>null);
+ if(!response.ok)throw new Error(body?.message||body?.error||("HTTP "+response.status));
+ return body;
+}
+document.getElementById("javaAdminLoginForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ const button=document.getElementById("javaAdminLoginButton");
+ button.disabled=true;button.textContent="Verifying...";
+ userRoleAlert("",""); 
+ try{
+  const response=await fetch(MEDAXIS_API_BASE_URL+"/auth/login",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({email:document.getElementById("javaAdminEmail").value.trim(),password:document.getElementById("javaAdminPassword").value})
+  });
+  const result=await response.json().catch(()=>null);
+  if(!response.ok)throw new Error(result?.message||result?.error||"Invalid administrator credentials.");
+  if(!result?.accessToken||!result?.user?.roles?.includes("ADMINISTRATOR"))throw new Error("This Java account does not have the Administrator role.");
+  medaxisAdminToken=result.accessToken;medaxisAdminUser=result.user;
+  document.getElementById("javaAdminPassword").value="";
+  document.getElementById("javaAdminLoginPanel").classList.add("hidden");
+  document.getElementById("javaStaffManagement").classList.remove("hidden");
+  document.getElementById("javaAdminIdentity").textContent="Verified as "+(result.user.fullName||result.user.email)+" · Java API";
+  await loadMedAxisStaff();
+ }catch(error){
+  medaxisAdminToken=null;medaxisAdminUser=null;
+  userRoleAlert("error",error.message||"Administrator verification failed.");
+ }finally{button.disabled=false;button.textContent="Verify Administrator";}
+});
+function lockJavaStaffManagement(){
+ medaxisAdminToken=null;medaxisAdminUser=null;medaxisStaffCache=[];
+ document.getElementById("javaStaffManagement").classList.add("hidden");
+ document.getElementById("javaAdminLoginPanel").classList.remove("hidden");
+ document.getElementById("javaAdminPassword").value="";
+ document.getElementById("staffRows").innerHTML='<tr><td colspan="5">Administrator verification required.</td></tr>';
+}
 async function loadMedAxisStaff(){
  const body=document.getElementById("staffRows");if(!body)return;
- body.innerHTML='<tr><td colspan="4">Loading staff accounts...</td></tr>';
- const {data,error}=await window.medaxisSupabase.rpc("get_medaxis_staff");
- if(error){body.innerHTML='<tr><td colspan="4">Unable to load staff: '+esc(error.message)+'</td></tr>';return;}
- medaxisStaffCache=data||[];renderMedAxisStaff();
+ body.innerHTML='<tr><td colspan="5">Loading staff accounts...</td></tr>';
+ try{medaxisStaffCache=await staffApiRequest("")||[];renderMedAxisStaff();}
+ catch(error){body.innerHTML='<tr><td colspan="5">Unable to load staff: '+esc(error.message)+'</td></tr>';staffAlert("error",error.message);}
 }
 function renderMedAxisStaff(){
  const q=(document.getElementById("staffSearch")?.value||"").toLowerCase();
- const rows=medaxisStaffCache.filter(x=>(x.email||"").toLowerCase().includes(q));
+ const rows=medaxisStaffCache.filter(x=>[x.fullName,x.email].join(" ").toLowerCase().includes(q));
  document.getElementById("staffRows").innerHTML=rows.map(x=>{
-  const role=x.role||"Receptionist",active=!!x.is_active;
-  return '<tr><td>'+esc(x.email||x.user_id)+'</td><td><select id="role_'+x.user_id+'"><option value="Administrator" '+(role==="Administrator"?"selected":"")+'>Administrator</option><option value="Doctor" '+(role==="Doctor"?"selected":"")+'>Doctor</option><option value="Receptionist" '+(role==="Receptionist"?"selected":"")+'>Receptionist</option><option value="Nurse" '+(role==="Nurse"?"selected":"")+'>Nurse</option></select></td><td><select id="active_'+x.user_id+'"><option value="true" '+(active?"selected":"")+'>Active</option><option value="false" '+(!active?"selected":"")+'>Inactive</option></select></td><td><button class="btn btn-primary btn-small" onclick="saveMedAxisRole(\''+x.user_id+'\')">Save</button></td></tr>';
+  const role=(x.roles||[])[0]||"Receptionist",active=!!x.active,id=esc(x.id);
+  const roleOptions=MEDAXIS_STAFF_ROLES.map(r=>'<option value="'+r+'" '+(role===r?"selected":"")+'>'+r+'</option>').join("");
+  return '<tr><td>'+esc(x.fullName)+'</td><td>'+esc(x.email)+'</td><td><select id="role_'+id+'">'+roleOptions+'</select></td><td><select id="active_'+id+'"><option value="true" '+(active?"selected":"")+'>Active</option><option value="false" '+(!active?"selected":"")+'>Inactive</option></select></td><td><button class="btn btn-primary btn-small" onclick="saveMedAxisRole(\''+id+'\')">Save</button> <button class="btn btn-outline btn-small" onclick="resetMedAxisStaffPassword(\''+id+'\')">Reset password</button></td></tr>';
  }).join("");
  document.getElementById("staffEmpty").classList.toggle("hidden",rows.length>0);
 }
 async function saveMedAxisRole(userId){
+ const user=medaxisStaffCache.find(x=>x.id===userId);if(!user)return;
  const role=document.getElementById("role_"+userId).value,active=document.getElementById("active_"+userId).value==="true";
- const {error}=await window.medaxisSupabase.rpc("set_medaxis_user_role",{target_user_id:userId,target_role:role,target_active:active});
- if(error){userRoleAlert("error",error.message);return;}
- userRoleAlert("success","Staff role updated successfully.");await loadMedAxisStaff();
- if(userId===window.medaxisCurrentUser?.id){applyMedAxisRole(role);if(!active){alert("Your account has been deactivated. You will be signed out.");await window.medaxisSupabase.auth.signOut();}}
- if(window.medaxisAuditLog)window.medaxisAuditLog("ACTION","User Management","Updated staff role to "+role);
+ try{
+  await staffApiRequest("/"+encodeURIComponent(userId),{method:"PUT",body:JSON.stringify({email:user.email,fullName:user.fullName,roles:[role],active})});
+  staffAlert("success","Staff account updated successfully.");
+  await loadMedAxisStaff();
+ }catch(error){staffAlert("error",error.message);}
 }
-function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","appointments","audit","circulars","doctorschedule","users"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="users")loadMedAxisStaff();if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
+async function resetMedAxisStaffPassword(userId){
+ const password=prompt("Enter a new password (minimum 12 characters). Share it securely with the staff member.");
+ if(password===null)return;
+ if(password.length<12||password.length>72){staffAlert("error","Password must contain between 12 and 72 characters.");return;}
+ try{
+  await staffApiRequest("/"+encodeURIComponent(userId)+"/password",{method:"PUT",body:JSON.stringify({password})});
+  staffAlert("success","Staff password reset successfully.");
+ }catch(error){staffAlert("error",error.message);}
+}
+document.getElementById("createStaffForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ const button=document.getElementById("createStaffButton");
+ const payload={fullName:document.getElementById("newStaffName").value.trim(),email:document.getElementById("newStaffEmail").value.trim(),password:document.getElementById("newStaffPassword").value,roles:[document.getElementById("newStaffRole").value]};
+ button.disabled=true;button.textContent="Creating...";
+ try{
+  await staffApiRequest("",{method:"POST",body:JSON.stringify(payload)});
+  this.reset();staffAlert("success","Staff account created successfully in PostgreSQL.");
+  await loadMedAxisStaff();
+ }catch(error){staffAlert("error",error.message);}
+ finally{button.disabled=false;button.textContent="Create Staff Account";}
+}
+function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","appointments","audit","circulars","doctorschedule","users"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken)loadMedAxisStaff();}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const sidebarToggle=document.getElementById("sidebarToggle"),mainLayout=document.querySelector(".layout");
 function setSidebarCollapsed(collapsed){
@@ -1100,6 +1197,7 @@ window.initializeMedAxisData=async function(){
     }catch(error){
       console.warn("Unable to save logout audit event:",error);
     }
+    if(window.lockJavaStaffManagement)window.lockJavaStaffManagement();
     const result=await client.auth.signOut();
     if(!result.error){
       logoutButton.disabled=false;
