@@ -712,7 +712,7 @@ function downloadPatientRegistrationPdf(mrn){
  doc.setFontSize(10);doc.setTextColor(23,107,135);doc.text("MRN: "+(patient.mrn||"—"),pageWidth-right,y,{align:"right"});
  y+=8;doc.setDrawColor(220,229,235);doc.line(left,y,pageWidth-right,y);y+=8;
  const sections=[
-  {title:"Personal Information",items:[["First Name",patient.firstName],["Middle Name",patient.middleName],["Last Name",patient.lastName],["Date of Birth",patient.dob],["Gender",patient.gender],["Blood Group",patient.bloodGroup],["Marital Status",patient.maritalStatus]]},
+  {title:"Personal Information",items:[["Patient Name",fullName],["Date of Birth",patient.dob],["Gender",patient.gender],["Blood Group",patient.bloodGroup],["Marital Status",patient.maritalStatus]]},
   {title:"Contact Information",items:[["Mobile Number",patient.mobile],["Email Address",patient.email],["Address",patient.address],["Post Office / Area",patient.postOffice],["City",patient.city],["State",patient.state],["PIN Code",patient.pinCode],["Country",patient.country]]},
   {title:"Emergency Contact",items:[["Contact Name",patient.emergencyName],["Mobile Number",patient.emergencyMobile],["Relationship",patient.relationship]]},
   {title:"Registration Details",items:[["MRN",patient.mrn],["Registered On",patient.registeredAt?new Date(patient.registeredAt).toLocaleString():""]]}
