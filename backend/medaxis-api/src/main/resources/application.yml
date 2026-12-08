@@ -26,3 +26,8 @@ logging:
   level:
     com.medaxis: INFO
     org.hibernate.SQL: WARN
+
+medaxis:
+  security:
+    jwt-secret: ${MEDAXIS_JWT_SECRET:MedAxis-local-development-secret-change-before-deployment-2026}
+    jwt-expiration-minutes: ${MEDAXIS_JWT_EXPIRATION_MINUTES:60}
