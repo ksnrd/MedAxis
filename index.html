@@ -382,6 +382,43 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
  </div><div class="actions"><button class="btn btn-light" type="reset" onclick="resetPharmacyMedicineForm()">Clear</button><button class="btn btn-primary" id="savePharmacyMedicineButton">Save Medicine</button></div></form>
  <div class="toolbar"><input id="pharmacyMedicineSearch" class="search" placeholder="Search medicine, generic name, code or barcode..." oninput="renderPharmacyMedicines()"></div>
  <div class="table-wrap"><table><thead><tr><th>Code</th><th>Medicine</th><th>Strength / Form</th><th>Category</th><th>Unit</th><th>GST</th><th>Status</th><th>Actions</th></tr></thead><tbody id="pharmacyMedicineRows"></tbody></table></div><div id="pharmacyMedicineEmpty" class="empty hidden">No medicines found.</div></div>
+ <div class="panel">
+  <div class="panel-head"><h2>Manufacturer Master</h2></div>
+  <div id="pharmacyManufacturerAlert" class="alert"></div>
+  <form id="pharmacyManufacturerForm"><input type="hidden" id="pharmacyManufacturerId"><div class="grid">
+   <div class="field"><label for="pharmacyManufacturerName">Manufacturer Name *</label><input id="pharmacyManufacturerName" maxlength="160" required></div>
+   <div class="field"><label for="pharmacyManufacturerContact">Contact Person</label><input id="pharmacyManufacturerContact" maxlength="120"></div>
+   <div class="field"><label for="pharmacyManufacturerPhone">Phone</label><input id="pharmacyManufacturerPhone" maxlength="30"></div>
+   <div class="field"><label for="pharmacyManufacturerEmail">Email</label><input id="pharmacyManufacturerEmail" type="email" maxlength="160"></div>
+  </div><div class="actions"><button type="reset" class="btn btn-light" onclick="resetPharmacyManufacturerForm()">Clear</button><button class="btn btn-primary" id="savePharmacyManufacturerButton">Save Manufacturer</button></div></form>
+  <div class="table-wrap"><table><thead><tr><th>Manufacturer</th><th>Contact</th><th>Phone</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead><tbody id="pharmacyManufacturerRows"></tbody></table></div>
+  <div id="pharmacyManufacturerEmpty" class="empty hidden">No manufacturers found.</div>
+ </div>
+ <div class="panel">
+  <div class="panel-head"><h2>Supplier Master</h2></div>
+  <div id="pharmacySupplierAlert" class="alert"></div>
+  <form id="pharmacySupplierForm"><input type="hidden" id="pharmacySupplierId"><div class="grid">
+   <div class="field"><label for="pharmacySupplierCode">Supplier Code *</label><input id="pharmacySupplierCode" maxlength="40" required></div>
+   <div class="field"><label for="pharmacySupplierName">Supplier Name *</label><input id="pharmacySupplierName" maxlength="180" required></div>
+   <div class="field"><label for="pharmacySupplierContact">Contact Person</label><input id="pharmacySupplierContact" maxlength="120"></div>
+   <div class="field"><label for="pharmacySupplierPhone">Phone</label><input id="pharmacySupplierPhone" maxlength="30"></div>
+   <div class="field"><label for="pharmacySupplierAltPhone">Alternate Phone</label><input id="pharmacySupplierAltPhone" maxlength="30"></div>
+   <div class="field"><label for="pharmacySupplierEmail">Email</label><input id="pharmacySupplierEmail" type="email" maxlength="160"></div>
+   <div class="field"><label for="pharmacySupplierGstin">GSTIN</label><input id="pharmacySupplierGstin" maxlength="15" pattern="[0-9]{2}[A-Za-z]{5}[0-9]{4}[A-Za-z][A-Za-z0-9]Z[A-Za-z0-9]" title="Enter a valid 15-character GSTIN"></div>
+   <div class="field"><label for="pharmacySupplierPan">PAN</label><input id="pharmacySupplierPan" maxlength="10" pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" title="Enter a valid PAN"></div>
+   <div class="field"><label for="pharmacySupplierAddress1">Address Line 1</label><input id="pharmacySupplierAddress1" maxlength="200"></div>
+   <div class="field"><label for="pharmacySupplierAddress2">Address Line 2</label><input id="pharmacySupplierAddress2" maxlength="200"></div>
+   <div class="field"><label for="pharmacySupplierCity">City</label><input id="pharmacySupplierCity" maxlength="100"></div>
+   <div class="field"><label for="pharmacySupplierState">State</label><input id="pharmacySupplierState" maxlength="100"></div>
+   <div class="field"><label for="pharmacySupplierPostal">PIN Code</label><input id="pharmacySupplierPostal" maxlength="12"></div>
+   <div class="field"><label for="pharmacySupplierCountry">Country</label><input id="pharmacySupplierCountry" maxlength="80" value="India"></div>
+   <div class="field"><label for="pharmacySupplierCreditDays">Credit Days</label><input id="pharmacySupplierCreditDays" type="number" min="0" step="1" value="0"></div>
+   <div class="field"><label for="pharmacySupplierNotes">Notes</label><input id="pharmacySupplierNotes" maxlength="1000"></div>
+  </div><div class="actions"><button type="reset" class="btn btn-light" onclick="resetPharmacySupplierForm()">Clear</button><button class="btn btn-primary" id="savePharmacySupplierButton">Save Supplier</button></div></form>
+  <div class="toolbar"><input id="pharmacySupplierSearch" class="search" placeholder="Search supplier, code, phone or GSTIN..." oninput="renderPharmacySuppliers()"></div>
+  <div class="table-wrap"><table><thead><tr><th>Code</th><th>Supplier</th><th>Contact</th><th>GSTIN</th><th>Location</th><th>Status</th><th>Actions</th></tr></thead><tbody id="pharmacySupplierRows"></tbody></table></div>
+  <div id="pharmacySupplierEmpty" class="empty hidden">No suppliers found.</div>
+ </div>
  <p class="notice">This release covers master data. Purchases, batch inventory and dispensing will follow.</p>
 </section>
 <section id="doctorscheduleView" class="hidden">
