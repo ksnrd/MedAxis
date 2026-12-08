@@ -1,0 +1,94 @@
+(function(){
+const seed=[
+{id:"MED001",name:"Paracetamol",strength:"500 mg · Tablet",category:"Analgesic",batch:"PCM24081",expiry:"2027-08-31",stock:240,price:2.5},
+{id:"MED002",name:"Amoxicillin",strength:"500 mg · Capsule",category:"Antibiotic",batch:"AMX24032",expiry:"2027-05-31",stock:96,price:8},
+{id:"MED003",name:"Cetirizine",strength:"10 mg · Tablet",category:"Antihistamine",batch:"CTZ24116",expiry:"2027-11-30",stock:180,price:3},
+{id:"MED004",name:"Omeprazole",strength:"20 mg · Capsule",category:"Antacid",batch:"OMP24019",expiry:"2027-06-30",stock:125,price:5.5},
+{id:"MED005",name:"Metformin",strength:"500 mg · Tablet",category:"Antidiabetic",batch:"MET24077",expiry:"2027-09-30",stock:210,price:4},
+{id:"MED006",name:"ORS",strength:"21 g · Sachet",category:"Electrolyte",batch:"ORS24045",expiry:"2027-04-30",stock:75,price:18},
+{id:"MED007",name:"Azithromycin",strength:"500 mg · Tablet",category:"Antibiotic",batch:"AZI24066",expiry:"2027-03-31",stock:64,price:14},
+{id:"MED008",name:"Vitamin D3",strength:"60,000 IU · Capsule",category:"Supplement",batch:"VTD24091",expiry:"2027-12-31",stock:110,price:12}
+];
+let inventory=JSON.parse(localStorage.getItem("medaxis_demo_pharmacy_inventory")||"null")||seed.map(x=>({...x}));
+let cart=[],selectedPatient=null,lastBill=null;
+let history=JSON.parse(localStorage.getItem("medaxis_demo_pharmacy_bills")||"[]");
+const money=n=>"₹"+Number(n||0).toFixed(2);
+const byId=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const patientName=p=>[p.firstName,p.middleName,p.lastName].filter(Boolean).join(" ");
+function alertBox(type,msg){const el=byId("pharmacyAlert");el.className="alert "+type;el.textContent=msg;el.style.display="block";}
+function renderMedicines(){
+ const q=(byId("pharmacyMedicineSearch").value||"").toLowerCase();
+ const rows=inventory.filter(m=>[m.name,m.strength,m.category,m.batch].join(" ").toLowerCase().includes(q));
+ byId("pharmacyMedicineCount").textContent=rows.length+" medicines";
+ byId("pharmacyMedicineRows").innerHTML=rows.map(m=>'<tr><td><strong>'+esc(m.name)+'</strong><br><span class="subtitle">'+esc(m.category)+'</span></td><td>'+esc(m.strength)+'</td><td>'+esc(m.batch)+'</td><td>'+new Date(m.expiry+"T00:00:00").toLocaleDateString()+'</td><td><span class="badge">'+m.stock+' units</span></td><td>'+money(m.price)+'</td><td><input id="pharmQty_'+m.id+'" type="number" min="1" max="'+m.stock+'" value="1" style="width:76px;padding:7px"></td><td><button class="btn btn-outline btn-small" onclick="addPharmacyMedicine(\''+m.id+'\')">Add</button></td></tr>').join("");
+}
+function addMedicine(id){
+ const m=inventory.find(x=>x.id===id),qty=Number(byId("pharmQty_"+id)?.value||0),existing=cart.find(x=>x.id===id),next=(existing?.qty||0)+qty;
+ if(!m||!Number.isInteger(qty)||qty<1){alertBox("error","Enter a valid quantity.");return;}
+ if(next>m.stock){alertBox("error","Requested quantity exceeds available demo stock.");return;}
+ if(existing)existing.qty=next;else cart.push({...m,qty});
+ alertBox("success",m.name+" added to cart.");renderCart();
+}
+function renderCart(){
+ byId("pharmacyCartRows").innerHTML=cart.map(m=>'<tr><td><strong>'+esc(m.name)+'</strong><br><span class="subtitle">'+esc(m.strength)+'</span></td><td>'+money(m.price)+'</td><td><input type="number" min="1" max="'+m.stock+'" value="'+m.qty+'" style="width:76px;padding:7px" onchange="updatePharmacyQuantity(\''+m.id+'\',this.value)"></td><td>'+money(m.price*m.qty)+'</td><td><button class="link-btn" onclick="removePharmacyMedicine(\''+m.id+'\')">Remove</button></td></tr>').join("");
+ byId("pharmacyCartEmpty").classList.toggle("hidden",cart.length>0);
+ const total=cart.reduce((a,m)=>a+m.price*m.qty,0);
+ byId("pharmacySubtotal").textContent=money(total);byId("pharmacyGrandTotal").textContent=money(total);
+ byId("pharmacyDispenseButton").disabled=!cart.length||!selectedPatient;
+}
+function searchPatients(){
+ const q=(byId("pharmacyPatientSearch").value||"").trim().toLowerCase(),box=byId("pharmacyPatientResults");
+ if(!q){box.innerHTML="";return;}
+ const matches=(window.apiPatientCache||[]).filter(p=>[patientName(p),p.mrn,p.mobile].join(" ").toLowerCase().includes(q)).slice(0,8);
+ box.innerHTML=matches.map(p=>'<button type="button" class="pharmacy-patient-option" onclick="selectPharmacyPatient(\''+String(p.id).replace(/'/g,"\\'")+'\')"><strong>'+esc(patientName(p))+'</strong><br><span class="subtitle">MRN: '+esc(p.mrn)+' · '+esc(p.mobile||"No mobile")+'</span></button>').join("")||'<div class="notice">No matching patients in the loaded patient list. Open Patient Search to refresh the list.</div>';
+}
+function selectPatient(id){
+ selectedPatient=(window.apiPatientCache||[]).find(p=>String(p.id)===String(id))||null;
+ if(selectedPatient){byId("pharmacySelectedPatient").innerHTML="<strong>"+esc(patientName(selectedPatient))+"</strong><br>MRN: "+esc(selectedPatient.mrn)+" · "+esc(selectedPatient.mobile||"No mobile");byId("pharmacyPatientResults").innerHTML="";byId("pharmacyPatientSearch").value=patientName(selectedPatient);}
+ else byId("pharmacySelectedPatient").textContent="No patient selected";
+ renderCart();
+}
+function updateQty(id,value){
+ const item=cart.find(x=>x.id===id),qty=Number(value),stock=inventory.find(x=>x.id===id)?.stock||0;
+ if(!item)return;if(!Number.isInteger(qty)||qty<1||qty>stock){alertBox("error","Quantity must be between 1 and "+stock+".");renderCart();return;}item.qty=qty;renderCart();
+}
+function removeMedicine(id){cart=cart.filter(x=>x.id!==id);renderCart();}
+function clearCart(){cart=[];renderCart();}
+function showBill(b){
+ byId("pharmacyBillPanel").classList.remove("hidden");byId("pharmacyBillMeta").textContent=b.id+" · "+new Date(b.date).toLocaleString();
+ byId("pharmacyBill").innerHTML='<div class="pharmacy-bill-head"><div><h2 style="margin:0;color:#176b87">MedAxis</h2><div class="subtitle">Hospital Information Management System</div><strong>PHARMACY BILL</strong></div><div style="text-align:right;font-size:12px"><strong>'+esc(b.id)+'</strong><br>'+new Date(b.date).toLocaleString()+'</div></div><p><strong>Patient:</strong> '+esc(b.patient.name)+'<br><strong>MRN:</strong> '+esc(b.patient.mrn)+'<br><strong>Mobile:</strong> '+esc(b.patient.mobile||"—")+'</p><div class="table-wrap"><table><thead><tr><th>Medicine</th><th>Batch</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+b.items.map(m=>'<tr><td>'+esc(m.name)+'<br><span class="subtitle">'+esc(m.strength)+'</span></td><td>'+esc(m.batch)+'</td><td>'+m.qty+'</td><td>'+money(m.price)+'</td><td>'+money(m.amount)+'</td></tr>').join("")+'</tbody></table></div><div style="text-align:right;margin-top:16px;font-size:18px"><strong>Total: '+money(b.total)+'</strong></div><p class="notice">Demo bill only · Not a tax invoice or proof of payment.</p>';
+}
+function dispense(){
+ if(!selectedPatient){alertBox("error","Select a patient before dispensing.");return;}
+ if(!cart.length){alertBox("error","Add at least one medicine.");return;}
+ for(const item of cart){const m=inventory.find(x=>x.id===item.id);if(!m||item.qty>m.stock){alertBox("error","Insufficient demo stock for "+item.name+".");return;}}
+ cart.forEach(item=>{inventory.find(x=>x.id===item.id).stock-=item.qty;});
+ const total=cart.reduce((sum,m)=>sum+m.price*m.qty,0);
+ const bill={id:"MED-BILL-"+Date.now(),date:new Date().toISOString(),patient:{name:patientName(selectedPatient),mrn:selectedPatient.mrn,mobile:selectedPatient.mobile||""},items:cart.map(m=>({name:m.name,strength:m.strength,batch:m.batch,price:m.price,qty:m.qty,amount:m.price*m.qty})),total};
+ history.unshift(bill);localStorage.setItem("medaxis_demo_pharmacy_inventory",JSON.stringify(inventory));localStorage.setItem("medaxis_demo_pharmacy_bills",JSON.stringify(history));
+ lastBill=bill;cart=[];renderMedicines();renderCart();renderHistory();showBill(bill);alertBox("success","Demo dispensing completed and bill generated. No real stock or payment was changed.");
+ if(window.medaxisAuditLog)window.medaxisAuditLog("ACTION","Pharmacy","Generated demo dispensing bill "+bill.id);
+}
+function renderHistory(){
+ const rows=byId("pharmacyHistoryRows");if(!rows)return;
+ rows.innerHTML=history.slice(0,20).map(b=>'<tr><td><strong>'+esc(b.id)+'</strong></td><td>'+new Date(b.date).toLocaleString()+'</td><td>'+esc(b.patient.name)+'</td><td>'+esc(b.patient.mrn)+'</td><td>'+b.items.length+'</td><td>'+money(b.total)+'</td></tr>').join("");
+ byId("pharmacyHistoryEmpty").classList.toggle("hidden",history.length>0);
+}
+function downloadBill(){
+ if(!lastBill)return;
+ if(!window.jspdf?.jsPDF){printBill();return;}
+ const {jsPDF}=window.jspdf,doc=new jsPDF(),b=lastBill;
+ doc.setFontSize(20);doc.setTextColor(23,107,135);doc.text("MedAxis",14,18);doc.setTextColor(29,41,53);doc.setFontSize(13);doc.text("PHARMACY BILL",14,28);
+ doc.setFontSize(10);doc.text("Bill No: "+b.id,14,38);doc.text("Date: "+new Date(b.date).toLocaleString(),14,44);doc.text("Patient: "+b.patient.name,14,52);doc.text("MRN: "+b.patient.mrn,14,58);
+ let y=72;doc.setFont("helvetica","bold");doc.text("Medicine",14,y);doc.text("Batch",85,y);doc.text("Qty",125,y);doc.text("Rate",145,y);doc.text("Amount",175,y,{align:"right"});y+=7;doc.setFont("helvetica","normal");
+ b.items.forEach(m=>{if(y>270){doc.addPage();y=20;}doc.text(m.name.slice(0,32),14,y);doc.text(m.batch,85,y);doc.text(String(m.qty),125,y);doc.text(money(m.price),145,y);doc.text(money(m.amount),175,y,{align:"right"});y+=8;});
+ y+=8;doc.setFont("helvetica","bold");doc.text("Total: "+money(b.total),175,y,{align:"right"});doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("Demo bill only - Not a tax invoice or proof of payment.",14,285);doc.save(b.id+".pdf");
+}
+function printBill(){
+ if(!lastBill)return;const w=window.open("","_blank","width=850,height=700");if(!w){alertBox("error","Please allow pop-ups to print the bill.");return;}
+ w.document.write('<html><head><title>MedAxis Pharmacy Bill</title><style>body{font-family:Arial;padding:24px;color:#1d2935}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd;font-size:12px}.pharmacy-bill-head{display:flex;justify-content:space-between;border-bottom:2px solid #176b87;padding-bottom:12px}.subtitle,.notice{color:#647484;font-size:11px}</style></head><body>'+byId("pharmacyBill").innerHTML+'</body></html>');w.document.close();w.focus();w.print();
+}
+window.renderPharmacyMedicines=renderMedicines;window.addPharmacyMedicine=addMedicine;window.renderPharmacyCart=renderCart;window.updatePharmacyQuantity=updateQty;window.removePharmacyMedicine=removeMedicine;window.clearPharmacyCart=clearCart;window.selectPharmacyPatient=selectPatient;window.dispensePharmacyCart=dispense;window.renderPharmacyHistory=renderHistory;window.downloadPharmacyBill=downloadBill;window.printPharmacyBill=printBill;
+document.addEventListener("DOMContentLoaded",()=>byId("pharmacyPatientSearch").addEventListener("input",searchPatients));
+})();
