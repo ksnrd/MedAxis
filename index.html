@@ -1556,6 +1556,7 @@ window.initializeMedAxisData=async function(){
   medaxisCurrentUser=normalizeUser(user);window.medaxisCurrentUser=medaxisCurrentUser;
   medaxisAdminToken=medaxisCurrentUser.roles.includes("Administrator")?token:null;
   medaxisAdminUser=medaxisCurrentUser.roles.includes("Administrator")?medaxisCurrentUser:null;
+  applyMedAxisRole(medaxisCurrentUser.roles[0]);
   document.getElementById("signedInUser").textContent=medaxisCurrentUser.fullName||medaxisCurrentUser.email;
   document.body.classList.add("medaxis-authenticated");screen.classList.add("hidden");logoutButton.classList.remove("hidden");
   await window.initializeMedAxisData();
