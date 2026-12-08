@@ -116,7 +116,6 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <button class="nav-btn" data-view="circulars"><span class="nav-icon">📢</span>Manage Circulars</button>
 <button class="nav-btn" data-view="doctorschedule"><span class="nav-icon">◷</span>Doctor Slot Configuration</button>
 <button class="nav-btn" data-view="users"><span class="nav-icon">♙</span>User & Role Management</button>
-<button class="nav-btn" data-view="pharmacy"><span class="nav-icon">💊</span>Pharmacy</button>
 </aside>
 <main>
 <section id="homeView" class="hidden">
@@ -136,7 +135,6 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
  <button class="module-card" onclick="showView('circulars')"><span class="module-icon">📢</span><strong>Manage Circulars</strong><span>Publish notices and optionally attach an image</span></button>
  <button class="module-card" onclick="showView('dashboard')"><span class="module-icon">▤</span><strong>Dashboard</strong><span>View patient statistics and recent registrations</span></button>
  <button class="module-card" data-admin-only="true" onclick="showView('users')"><span class="module-icon">♙</span><strong>User & Role Management</strong><span>Manage staff roles and module access</span></button>
- <button class="module-card" data-admin-only="true" onclick="showView('pharmacy')"><span class="module-icon">💊</span><strong>Pharmacy</strong><span>Manage medicine categories and medicine master</span></button>
 </div>
 </section>
 <section id="dashboardView">
@@ -355,90 +353,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
  <tr><td><strong>Nurse</strong></td><td>Dashboard, Patient Search, OP Visit Management</td></tr>
  </tbody></table></div></div>
 </section>
-<section id="pharmacyView" class="hidden" data-admin-only="true">
- <div class="page-head"><div><h1>Pharmacy Management</h1><p class="subtitle">Independent pharmacy master data and medicine catalogue.</p></div><span class="tag">PHARMACY</span></div>
- <div class="panel">
-  <div class="panel-head"><div><h2>Patient Medicine Dispensing</h2><p class="subtitle">Select a registered patient, add available medicines and dispense.</p></div><span class="tag">POS</span></div>
-  <div id="pharmacyDispenseAlert" class="alert"></div>
-  <div class="field"><label for="pharmacyPatientSearch">Find Patient (MRN, name or mobile)</label><input id="pharmacyPatientSearch" placeholder="Type at least 2 characters..." autocomplete="off"></div>
-  <div id="pharmacyPatientResults" class="table-wrap hidden"><table><thead><tr><th>MRN</th><th>Patient</th><th>Mobile</th><th>Action</th></tr></thead><tbody id="pharmacyPatientRows"></tbody></table></div>
-  <div id="pharmacySelectedPatient" class="notice hidden"></div>
-  <div class="grid" style="margin-top:16px">
-   <div class="field"><label for="pharmacyStockSearch">Search Available Medicines</label><input id="pharmacyStockSearch" placeholder="Medicine name or code..."></div>
-   <div class="field"><label for="pharmacyStockMedicine">Medicine</label><select id="pharmacyStockMedicine"><option value="">-- Select available medicine --</option></select></div>
-   <div class="field"><label for="pharmacyStockQuantity">Quantity</label><input id="pharmacyStockQuantity" type="number" min="0.001" step="0.001" value="1"></div>
-   <div class="field" style="align-self:end"><button class="btn btn-primary" type="button" id="pharmacyAddToCart">Add to Bill</button></div>
-  </div>
-  <div class="table-wrap"><table><thead><tr><th>Medicine</th><th>Available</th><th>Rate</th><th>GST</th><th>Quantity</th><th>Amount</th><th></th></tr></thead><tbody id="pharmacyCartRows"><tr><td colspan="7">No medicines added.</td></tr></tbody></table></div>
-  <div id="pharmacyBillTotal" class="actions"><strong>Total: ₹0.00</strong></div>
-  <div class="actions"><button class="btn btn-light" type="button" id="pharmacyClearCart">Clear Bill</button><button class="btn btn-primary" type="button" id="pharmacyDispenseButton" disabled>Dispense & Generate Invoice</button></div>
-  <div id="pharmacyDispenseResult" class="notice hidden"></div>
- </div>
 
- <div class="panel"><div class="panel-head"><h2>Medicine Categories</h2><button class="btn btn-outline btn-small" type="button" onclick="loadPharmacyMasters()">Refresh</button></div>
- <div id="pharmacyCategoryAlert" class="alert"></div>
- <form id="pharmacyCategoryForm"><input type="hidden" id="pharmacyCategoryId"><div class="grid">
- <div class="field"><label for="pharmacyCategoryName">Category Name *</label><input id="pharmacyCategoryName" maxlength="100" required></div>
- <div class="field"><label for="pharmacyCategoryDescription">Description</label><input id="pharmacyCategoryDescription" maxlength="500"></div>
- </div><div class="actions"><button class="btn btn-light" type="reset" onclick="resetPharmacyCategoryForm()">Clear</button><button class="btn btn-primary" id="savePharmacyCategoryButton">Save Category</button></div></form>
- <div class="table-wrap"><table><thead><tr><th>Category</th><th>Description</th><th>Status</th><th>Actions</th></tr></thead><tbody id="pharmacyCategoryRows"></tbody></table></div><div id="pharmacyCategoryEmpty" class="empty hidden">No categories created yet.</div></div>
- <div class="panel"><div class="panel-head"><h2>Medicine Master</h2><button class="btn btn-outline btn-small" type="button" onclick="resetPharmacyMedicineForm()">＋ New Medicine</button></div>
- <div id="pharmacyMedicineAlert" class="alert"></div><form id="pharmacyMedicineForm"><input type="hidden" id="pharmacyMedicineId"><div class="grid">
- <div class="field"><label for="pharmacyMedicineCode">Medicine Code *</label><input id="pharmacyMedicineCode" maxlength="40" required></div>
- <div class="field"><label for="pharmacyMedicineName">Medicine Name *</label><input id="pharmacyMedicineName" maxlength="180" required></div>
- <div class="field"><label for="pharmacyGenericName">Generic Name</label><input id="pharmacyGenericName" maxlength="180"></div>
- <div class="field"><label for="pharmacyBrandName">Brand Name</label><input id="pharmacyBrandName" maxlength="180"></div>
- <div class="field"><label for="pharmacyStrength">Strength</label><input id="pharmacyStrength" maxlength="80" placeholder="e.g. 500 mg"></div>
- <div class="field"><label for="pharmacyDosageForm">Dosage Form</label><select id="pharmacyDosageForm"><option value="">-- Select --</option><option>Tablet</option><option>Capsule</option><option>Syrup</option><option>Suspension</option><option>Injection</option><option>Cream</option><option>Ointment</option><option>Drops</option><option>Inhaler</option><option>Other</option></select></div>
- <div class="field"><label for="pharmacyMedicineCategory">Category</label><select id="pharmacyMedicineCategory"><option value="">-- Select Category --</option></select></div>
- <div class="field"><label for="pharmacyMedicineManufacturer">Manufacturer</label><select id="pharmacyMedicineManufacturer"><option value="">-- Select Manufacturer --</option></select></div>
- <div class="field"><label for="pharmacyMedicineUnit">Dispensing Unit</label><select id="pharmacyMedicineUnit"><option value="">-- Select Unit --</option></select></div>
- <div class="field"><label for="pharmacyBarcode">Barcode</label><input id="pharmacyBarcode" maxlength="80"></div>
- <div class="field"><label for="pharmacyHsn">HSN Code</label><input id="pharmacyHsn" maxlength="20"></div>
- <div class="field"><label for="pharmacyGst">GST Rate (%) *</label><input id="pharmacyGst" type="number" min="0" max="100" step="0.01" value="0" required></div>
- <div class="field"><label for="pharmacyReorder">Reorder Level *</label><input id="pharmacyReorder" type="number" min="0" step="0.001" value="0" required></div>
- </div><div class="actions"><button class="btn btn-light" type="reset" onclick="resetPharmacyMedicineForm()">Clear</button><button class="btn btn-primary" id="savePharmacyMedicineButton">Save Medicine</button></div></form>
- <div class="toolbar"><input id="pharmacyMedicineSearch" class="search" placeholder="Search medicine, generic name, code or barcode..." oninput="renderPharmacyMedicines()"></div>
- <div class="table-wrap"><table><thead><tr><th>Code</th><th>Medicine</th><th>Strength / Form</th><th>Category</th><th>Unit</th><th>GST</th><th>Status</th><th>Actions</th></tr></thead><tbody id="pharmacyMedicineRows"></tbody></table></div><div id="pharmacyMedicineEmpty" class="empty hidden">No medicines found.</div></div>
- <div class="panel">
-  <div class="panel-head"><h2>Manufacturer Master</h2></div>
-  <div id="pharmacyManufacturerAlert" class="alert"></div>
-  <form id="pharmacyManufacturerForm"><input type="hidden" id="pharmacyManufacturerId"><div class="grid">
-   <div class="field"><label for="pharmacyManufacturerName">Manufacturer Name *</label><input id="pharmacyManufacturerName" maxlength="160" required></div>
-   <div class="field"><label for="pharmacyManufacturerContact">Contact Person</label><input id="pharmacyManufacturerContact" maxlength="120"></div>
-   <div class="field"><label for="pharmacyManufacturerPhone">Phone</label><input id="pharmacyManufacturerPhone" maxlength="30"></div>
-   <div class="field"><label for="pharmacyManufacturerEmail">Email</label><input id="pharmacyManufacturerEmail" type="email" maxlength="160"></div>
-  </div><div class="actions"><button type="reset" class="btn btn-light" onclick="resetPharmacyManufacturerForm()">Clear</button><button class="btn btn-primary" id="savePharmacyManufacturerButton">Save Manufacturer</button></div></form>
-  <div class="table-wrap"><table><thead><tr><th>Manufacturer</th><th>Contact</th><th>Phone</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead><tbody id="pharmacyManufacturerRows"></tbody></table></div>
-  <div id="pharmacyManufacturerEmpty" class="empty hidden">No manufacturers found.</div>
- </div>
- <div class="panel">
-  <div class="panel-head"><h2>Supplier Master</h2></div>
-  <div id="pharmacySupplierAlert" class="alert"></div>
-  <form id="pharmacySupplierForm"><input type="hidden" id="pharmacySupplierId"><div class="grid">
-   <div class="field"><label for="pharmacySupplierCode">Supplier Code *</label><input id="pharmacySupplierCode" maxlength="40" required></div>
-   <div class="field"><label for="pharmacySupplierName">Supplier Name *</label><input id="pharmacySupplierName" maxlength="180" required></div>
-   <div class="field"><label for="pharmacySupplierContact">Contact Person</label><input id="pharmacySupplierContact" maxlength="120"></div>
-   <div class="field"><label for="pharmacySupplierPhone">Phone</label><input id="pharmacySupplierPhone" maxlength="30"></div>
-   <div class="field"><label for="pharmacySupplierAltPhone">Alternate Phone</label><input id="pharmacySupplierAltPhone" maxlength="30"></div>
-   <div class="field"><label for="pharmacySupplierEmail">Email</label><input id="pharmacySupplierEmail" type="email" maxlength="160"></div>
-   <div class="field"><label for="pharmacySupplierGstin">GSTIN</label><input id="pharmacySupplierGstin" maxlength="15" pattern="[0-9]{2}[A-Za-z]{5}[0-9]{4}[A-Za-z][A-Za-z0-9]Z[A-Za-z0-9]" title="Enter a valid 15-character GSTIN"></div>
-   <div class="field"><label for="pharmacySupplierPan">PAN</label><input id="pharmacySupplierPan" maxlength="10" pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" title="Enter a valid PAN"></div>
-   <div class="field"><label for="pharmacySupplierAddress1">Address Line 1</label><input id="pharmacySupplierAddress1" maxlength="200"></div>
-   <div class="field"><label for="pharmacySupplierAddress2">Address Line 2</label><input id="pharmacySupplierAddress2" maxlength="200"></div>
-   <div class="field"><label for="pharmacySupplierCity">City</label><input id="pharmacySupplierCity" maxlength="100"></div>
-   <div class="field"><label for="pharmacySupplierState">State</label><input id="pharmacySupplierState" maxlength="100"></div>
-   <div class="field"><label for="pharmacySupplierPostal">PIN Code</label><input id="pharmacySupplierPostal" maxlength="12"></div>
-   <div class="field"><label for="pharmacySupplierCountry">Country</label><input id="pharmacySupplierCountry" maxlength="80" value="India"></div>
-   <div class="field"><label for="pharmacySupplierCreditDays">Credit Days</label><input id="pharmacySupplierCreditDays" type="number" min="0" step="1" value="0"></div>
-   <div class="field"><label for="pharmacySupplierNotes">Notes</label><input id="pharmacySupplierNotes" maxlength="1000"></div>
-  </div><div class="actions"><button type="reset" class="btn btn-light" onclick="resetPharmacySupplierForm()">Clear</button><button class="btn btn-primary" id="savePharmacySupplierButton">Save Supplier</button></div></form>
-  <div class="toolbar"><input id="pharmacySupplierSearch" class="search" placeholder="Search supplier, code, phone or GSTIN..." oninput="renderPharmacySuppliers()"></div>
-  <div class="table-wrap"><table><thead><tr><th>Code</th><th>Supplier</th><th>Contact</th><th>GSTIN</th><th>Location</th><th>Status</th><th>Actions</th></tr></thead><tbody id="pharmacySupplierRows"></tbody></table></div>
-  <div id="pharmacySupplierEmpty" class="empty hidden">No suppliers found.</div>
- </div>
- <p class="notice">This release covers master data. Purchases, batch inventory and dispensing will follow.</p>
-</section>
 <section id="doctorscheduleView" class="hidden">
  <div class="page-head"><div><h1>Doctor Slot Configuration</h1><p class="subtitle">Configure date-wise availability and appointment slot timings for each doctor.</p></div><span class="tag">DOCTOR SCHEDULE</span></div>
  <div class="form-card"><div class="panel-head"><h2>Configure Doctor Availability</h2></div><div id="doctorScheduleAlert" class="alert"></div>
@@ -513,7 +428,7 @@ let patientCache=[];
 function getPatients(){return patientCache}
 function savePatients(rows){patientCache=rows}
 const MEDAXIS_ROLE_VIEWS={
- Administrator:["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars","doctorschedule","users","pharmacy"],
+ Administrator:["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars","doctorschedule" ,"users"],
  Doctor:["home","dashboard","patients","opmanagement","appointments","doctorworkbench"],
  Receptionist:["home","dashboard","register","patients","opregister","opmanagement","appointments"],
  Nurse:["home","dashboard","patients","opmanagement"]
@@ -750,7 +665,7 @@ async function saveDoctorConsultation(status){
 }
 function printDoctorConsultation(){window.print();}
 
-function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars","doctorschedule","users","pharmacy"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="pharmacy")loadPharmacyMasters();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
+function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars" ,"doctorschedule","users"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const sidebarToggle=document.getElementById("sidebarToggle"),mainLayout=document.querySelector(".layout");
 function setSidebarCollapsed(collapsed){
@@ -1460,167 +1375,6 @@ async function deleteCircular(id){
  }catch(error){showCircularAlert("error","Unable to delete circular: "+error.message);}
 }
 
-
-let pharmacyCategories=[],pharmacyMedicines=[],pharmacyUnits=[],pharmacyManufacturers=[],pharmacySuppliers=[];
-function pharmacyAlert(id,type,message){const el=document.getElementById(id);el.className="alert "+type;el.textContent=message;el.style.display="block";}
-function resetPharmacyCategoryForm(){document.getElementById("pharmacyCategoryForm").reset();document.getElementById("pharmacyCategoryId").value="";document.getElementById("savePharmacyCategoryButton").textContent="Save Category";}
-function resetPharmacyMedicineForm(){document.getElementById("pharmacyMedicineForm").reset();document.getElementById("pharmacyMedicineId").value="";document.getElementById("pharmacyGst").value="0";document.getElementById("pharmacyReorder").value="0";document.getElementById("savePharmacyMedicineButton").textContent="Save Medicine";}
-async function loadPharmacyMasters(){
- try{
-  const results=await Promise.all([apiRequest("/pharmacy/categories?includeInactive=true"),apiRequest("/pharmacy/medicines?includeInactive=true"),apiRequest("/pharmacy/units"),apiRequest("/pharmacy/manufacturers?includeInactive=true"),apiRequest("/pharmacy/suppliers?includeInactive=true")]);
-  pharmacyCategories=results[0]||[];pharmacyMedicines=results[1]||[];pharmacyUnits=results[2]||[];pharmacyManufacturers=results[3]||[];pharmacySuppliers=results[4]||[];
-  populatePharmacyLookups();renderPharmacyCategories();renderPharmacyMedicines();renderPharmacyManufacturers();renderPharmacySuppliers();
- }catch(error){pharmacyAlert("pharmacyCategoryAlert","error","Unable to load pharmacy masters: "+error.message);}
-}
-function populatePharmacyLookups(){
- const c=document.getElementById("pharmacyMedicineCategory"),m=document.getElementById("pharmacyMedicineManufacturer"),u=document.getElementById("pharmacyMedicineUnit");
- const cv=c.value,mv=m.value,uv=u.value;
- c.innerHTML='<option value="">-- Select Category --</option>'+pharmacyCategories.filter(x=>x.active).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
- m.innerHTML='<option value="">-- Select Manufacturer --</option>'+pharmacyManufacturers.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
- u.innerHTML='<option value="">-- Select Unit --</option>'+pharmacyUnits.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' ('+esc(x.abbreviation)+')</option>').join("");
- c.value=cv;m.value=mv;u.value=uv;
-}
-function renderPharmacyCategories(){
- const body=document.getElementById("pharmacyCategoryRows");
- body.innerHTML=pharmacyCategories.map(x=>'<tr><td><strong>'+esc(x.name)+'</strong></td><td>'+esc(x.description||"—")+'</td><td>'+(x.active?"Active":"Inactive")+'</td><td><button class="link-btn" data-category-edit="'+esc(x.id)+'">Edit</button> <button class="link-btn" data-category-status="'+esc(x.id)+'" data-active="'+(!x.active)+'">'+(x.active?"Deactivate":"Activate")+'</button></td></tr>').join("");
- document.getElementById("pharmacyCategoryEmpty").classList.toggle("hidden",pharmacyCategories.length>0);
- const categoryCount=document.getElementById("pharmacyCategoryCount");if(categoryCount)categoryCount.textContent=pharmacyCategories.filter(x=>x.active).length;
- body.querySelectorAll("[data-category-edit]").forEach(b=>b.addEventListener("click",()=>{const x=pharmacyCategories.find(v=>v.id===b.dataset.categoryEdit);if(!x)return;document.getElementById("pharmacyCategoryId").value=x.id;document.getElementById("pharmacyCategoryName").value=x.name;document.getElementById("pharmacyCategoryDescription").value=x.description||"";document.getElementById("savePharmacyCategoryButton").textContent="Update Category";}));
- body.querySelectorAll("[data-category-status]").forEach(b=>b.addEventListener("click",async()=>{try{await apiRequest("/pharmacy/categories/"+encodeURIComponent(b.dataset.categoryStatus)+"/status?active="+b.dataset.active,{method:"PATCH"});await loadPharmacyMasters();}catch(e){pharmacyAlert("pharmacyCategoryAlert","error",e.message);}}));
-}
-document.getElementById("pharmacyCategoryForm").addEventListener("submit",async function(e){
- e.preventDefault();const id=document.getElementById("pharmacyCategoryId").value;
- const payload={name:document.getElementById("pharmacyCategoryName").value.trim(),description:document.getElementById("pharmacyCategoryDescription").value.trim()||null};
- const button=document.getElementById("savePharmacyCategoryButton");button.disabled=true;
- try{await apiRequest("/pharmacy/categories"+(id?"/"+encodeURIComponent(id):""),{method:id?"PUT":"POST",body:JSON.stringify(payload)});pharmacyAlert("pharmacyCategoryAlert","success",id?"Category updated.":"Category created.");resetPharmacyCategoryForm();await loadPharmacyMasters();}
- catch(error){pharmacyAlert("pharmacyCategoryAlert","error",error.message);}finally{button.disabled=false;}
-});
-function renderPharmacyMedicines(){
- const q=(document.getElementById("pharmacyMedicineSearch").value||"").toLowerCase();
- const rows=pharmacyMedicines.filter(x=>[x.medicineCode,x.name,x.genericName,x.barcode,x.brandName].join(" ").toLowerCase().includes(q));
- const body=document.getElementById("pharmacyMedicineRows");
- body.innerHTML=rows.map(x=>'<tr><td><strong>'+esc(x.medicineCode)+'</strong></td><td>'+esc(x.name)+(x.genericName?'<br><span class="subtitle">'+esc(x.genericName)+'</span>':"")+'</td><td>'+esc([x.strength,x.dosageForm].filter(Boolean).join(" / ")||"—")+'</td><td>'+esc(x.categoryName||"—")+'</td><td>'+esc(x.unitAbbreviation||"—")+'</td><td>'+Number(x.gstRate||0).toFixed(2)+'%</td><td>'+(x.active?"Active":"Inactive")+'</td><td><button class="link-btn" data-medicine-edit="'+esc(x.id)+'">Edit</button> <button class="link-btn" data-medicine-status="'+esc(x.id)+'" data-active="'+(!x.active)+'">'+(x.active?"Deactivate":"Activate")+'</button></td></tr>').join("");
- document.getElementById("pharmacyMedicineEmpty").classList.toggle("hidden",rows.length>0);
- const medicineCount=document.getElementById("pharmacyMedicineCount");if(medicineCount)medicineCount.textContent=pharmacyMedicines.filter(x=>x.active).length;
- body.querySelectorAll("[data-medicine-edit]").forEach(b=>b.addEventListener("click",()=>editPharmacyMedicine(b.dataset.medicineEdit)));
- body.querySelectorAll("[data-medicine-status]").forEach(b=>b.addEventListener("click",async()=>{try{await apiRequest("/pharmacy/medicines/"+encodeURIComponent(b.dataset.medicineStatus)+"/status?active="+b.dataset.active,{method:"PATCH"});await loadPharmacyMasters();}catch(e){pharmacyAlert("pharmacyMedicineAlert","error",e.message);}}));
-}
-function editPharmacyMedicine(id){
- const x=pharmacyMedicines.find(v=>v.id===id);if(!x)return;
- const fields={pharmacyMedicineId:"id",pharmacyMedicineCode:"medicineCode",pharmacyMedicineName:"name",pharmacyGenericName:"genericName",pharmacyBrandName:"brandName",pharmacyStrength:"strength",pharmacyDosageForm:"dosageForm",pharmacyMedicineCategory:"categoryId",pharmacyMedicineManufacturer:"manufacturerId",pharmacyMedicineUnit:"unitId",pharmacyBarcode:"barcode",pharmacyHsn:"hsnCode",pharmacyGst:"gstRate",pharmacyReorder:"reorderLevel"};
- Object.entries(fields).forEach(([field,key])=>document.getElementById(field).value=x[key]??"");
- document.getElementById("savePharmacyMedicineButton").textContent="Update Medicine";
- document.getElementById("pharmacyMedicineForm").scrollIntoView({behavior:"smooth",block:"start"});
-}
-document.getElementById("pharmacyMedicineForm").addEventListener("submit",async function(e){
- e.preventDefault();const id=document.getElementById("pharmacyMedicineId").value;
- const val=field=>document.getElementById(field).value.trim();
- const payload={medicineCode:val("pharmacyMedicineCode"),name:val("pharmacyMedicineName"),genericName:val("pharmacyGenericName")||null,brandName:val("pharmacyBrandName")||null,strength:val("pharmacyStrength")||null,dosageForm:val("pharmacyDosageForm")||null,categoryId:val("pharmacyMedicineCategory")||null,manufacturerId:val("pharmacyMedicineManufacturer")||null,unitId:val("pharmacyMedicineUnit")||null,barcode:val("pharmacyBarcode")||null,hsnCode:val("pharmacyHsn")||null,gstRate:Number(val("pharmacyGst")),reorderLevel:Number(val("pharmacyReorder"))};
- const button=document.getElementById("savePharmacyMedicineButton");button.disabled=true;
- try{await apiRequest("/pharmacy/medicines"+(id?"/"+encodeURIComponent(id):""),{method:id?"PUT":"POST",body:JSON.stringify(payload)});pharmacyAlert("pharmacyMedicineAlert","success",id?"Medicine updated.":"Medicine created.");resetPharmacyMedicineForm();await loadPharmacyMasters();}
- catch(error){pharmacyAlert("pharmacyMedicineAlert","error",error.message);}finally{button.disabled=false;}
-});
-
-
-function resetPharmacyManufacturerForm(){document.getElementById("pharmacyManufacturerForm").reset();document.getElementById("pharmacyManufacturerId").value="";document.getElementById("savePharmacyManufacturerButton").textContent="Save Manufacturer";}
-function renderPharmacyManufacturers(){
- const body=document.getElementById("pharmacyManufacturerRows");
- body.innerHTML=pharmacyManufacturers.map(x=>'<tr><td><strong>'+esc(x.name)+'</strong></td><td>'+esc(x.contactPerson||"—")+'</td><td>'+esc(x.phone||"—")+'</td><td>'+esc(x.email||"—")+'</td><td>'+(x.active?"Active":"Inactive")+'</td><td><button class="link-btn" data-manufacturer-edit="'+esc(x.id)+'">Edit</button> <button class="link-btn" data-manufacturer-status="'+esc(x.id)+'" data-active="'+(!x.active)+'">'+(x.active?"Deactivate":"Activate")+'</button></td></tr>').join("");
- document.getElementById("pharmacyManufacturerEmpty").classList.toggle("hidden",pharmacyManufacturers.length>0);
- body.querySelectorAll("[data-manufacturer-edit]").forEach(b=>b.addEventListener("click",()=>{const x=pharmacyManufacturers.find(v=>v.id===b.dataset.manufacturerEdit);if(!x)return;document.getElementById("pharmacyManufacturerId").value=x.id;document.getElementById("pharmacyManufacturerName").value=x.name;document.getElementById("pharmacyManufacturerContact").value=x.contactPerson||"";document.getElementById("pharmacyManufacturerPhone").value=x.phone||"";document.getElementById("pharmacyManufacturerEmail").value=x.email||"";document.getElementById("savePharmacyManufacturerButton").textContent="Update Manufacturer";}));
- body.querySelectorAll("[data-manufacturer-status]").forEach(b=>b.addEventListener("click",async()=>{try{await apiRequest("/pharmacy/manufacturers/"+encodeURIComponent(b.dataset.manufacturerStatus)+"/status?active="+b.dataset.active,{method:"PATCH"});await loadPharmacyMasters();}catch(e){pharmacyAlert("pharmacyManufacturerAlert","error",e.message);}}));
-}
-document.getElementById("pharmacyManufacturerForm").addEventListener("submit",async function(e){
- e.preventDefault();const id=document.getElementById("pharmacyManufacturerId").value,field=k=>document.getElementById(k).value.trim();
- const payload={name:field("pharmacyManufacturerName"),contactPerson:field("pharmacyManufacturerContact")||null,phone:field("pharmacyManufacturerPhone")||null,email:field("pharmacyManufacturerEmail")||null};
- const button=document.getElementById("savePharmacyManufacturerButton");button.disabled=true;
- try{await apiRequest("/pharmacy/manufacturers"+(id?"/"+encodeURIComponent(id):""),{method:id?"PUT":"POST",body:JSON.stringify(payload)});pharmacyAlert("pharmacyManufacturerAlert","success",id?"Manufacturer updated.":"Manufacturer created.");resetPharmacyManufacturerForm();await loadPharmacyMasters();}
- catch(error){pharmacyAlert("pharmacyManufacturerAlert","error",error.message);}finally{button.disabled=false;}
-});
-function resetPharmacySupplierForm(){document.getElementById("pharmacySupplierForm").reset();document.getElementById("pharmacySupplierId").value="";document.getElementById("pharmacySupplierCountry").value="India";document.getElementById("pharmacySupplierCreditDays").value="0";document.getElementById("savePharmacySupplierButton").textContent="Save Supplier";}
-function renderPharmacySuppliers(){
- const q=(document.getElementById("pharmacySupplierSearch").value||"").toLowerCase();
- const rows=pharmacySuppliers.filter(x=>[x.supplierCode,x.name,x.phone,x.gstin].join(" ").toLowerCase().includes(q));
- const body=document.getElementById("pharmacySupplierRows");
- body.innerHTML=rows.map(x=>'<tr><td><strong>'+esc(x.supplierCode)+'</strong></td><td>'+esc(x.name)+'</td><td>'+esc(x.contactPerson||x.phone||"—")+'</td><td>'+esc(x.gstin||"—")+'</td><td>'+esc([x.city,x.state].filter(Boolean).join(", ")||"—")+'</td><td>'+(x.active?"Active":"Inactive")+'</td><td><button class="link-btn" data-supplier-edit="'+esc(x.id)+'">Edit</button> <button class="link-btn" data-supplier-status="'+esc(x.id)+'" data-active="'+(!x.active)+'">'+(x.active?"Deactivate":"Activate")+'</button></td></tr>').join("");
- document.getElementById("pharmacySupplierEmpty").classList.toggle("hidden",rows.length>0);
- body.querySelectorAll("[data-supplier-edit]").forEach(b=>b.addEventListener("click",()=>editPharmacySupplier(b.dataset.supplierEdit)));
- body.querySelectorAll("[data-supplier-status]").forEach(b=>b.addEventListener("click",async()=>{try{await apiRequest("/pharmacy/suppliers/"+encodeURIComponent(b.dataset.supplierStatus)+"/status?active="+b.dataset.active,{method:"PATCH"});await loadPharmacyMasters();}catch(e){pharmacyAlert("pharmacySupplierAlert","error",e.message);}}));
-}
-function editPharmacySupplier(id){
- const x=pharmacySuppliers.find(v=>v.id===id);if(!x)return;
- const fields={pharmacySupplierId:"id",pharmacySupplierCode:"supplierCode",pharmacySupplierName:"name",pharmacySupplierContact:"contactPerson",pharmacySupplierPhone:"phone",pharmacySupplierAltPhone:"alternatePhone",pharmacySupplierEmail:"email",pharmacySupplierGstin:"gstin",pharmacySupplierPan:"panNumber",pharmacySupplierAddress1:"addressLine1",pharmacySupplierAddress2:"addressLine2",pharmacySupplierCity:"city",pharmacySupplierState:"state",pharmacySupplierPostal:"postalCode",pharmacySupplierCountry:"country",pharmacySupplierCreditDays:"creditDays",pharmacySupplierNotes:"notes"};
- Object.entries(fields).forEach(([field,key])=>document.getElementById(field).value=x[key]??"");
- document.getElementById("savePharmacySupplierButton").textContent="Update Supplier";
- document.getElementById("pharmacySupplierForm").scrollIntoView({behavior:"smooth",block:"start"});
-}
-document.getElementById("pharmacySupplierForm").addEventListener("submit",async function(e){
- e.preventDefault();const id=document.getElementById("pharmacySupplierId").value,field=k=>document.getElementById(k).value.trim();
- const payload={supplierCode:field("pharmacySupplierCode"),name:field("pharmacySupplierName"),contactPerson:field("pharmacySupplierContact")||null,phone:field("pharmacySupplierPhone")||null,alternatePhone:field("pharmacySupplierAltPhone")||null,email:field("pharmacySupplierEmail")||null,gstin:field("pharmacySupplierGstin").toUpperCase()||null,panNumber:field("pharmacySupplierPan").toUpperCase()||null,addressLine1:field("pharmacySupplierAddress1")||null,addressLine2:field("pharmacySupplierAddress2")||null,city:field("pharmacySupplierCity")||null,state:field("pharmacySupplierState")||null,postalCode:field("pharmacySupplierPostal")||null,country:field("pharmacySupplierCountry")||"India",creditDays:Number(field("pharmacySupplierCreditDays")||0),notes:field("pharmacySupplierNotes")||null};
- const button=document.getElementById("savePharmacySupplierButton");button.disabled=true;
- try{await apiRequest("/pharmacy/suppliers"+(id?"/"+encodeURIComponent(id):""),{method:id?"PUT":"POST",body:JSON.stringify(payload)});pharmacyAlert("pharmacySupplierAlert","success",id?"Supplier updated.":"Supplier created.");resetPharmacySupplierForm();await loadPharmacyMasters();}
- catch(error){pharmacyAlert("pharmacySupplierAlert","error",error.message);}finally{button.disabled=false;}
-});
-
-
-let pharmacyDispensePatient=null,pharmacyAvailableStock=[],pharmacyCart=[];
-let pharmacyPatientSearchTimer=null;
-function pharmacyDispenseMessage(type,message){const el=document.getElementById("pharmacyDispenseAlert");el.className="alert "+type;el.textContent=message;el.style.display="block";}
-async function searchPharmacyPatients(){
- const term=document.getElementById("pharmacyPatientSearch").value.trim(),wrap=document.getElementById("pharmacyPatientResults");
- if(term.length<2){wrap.classList.add("hidden");return;}
- try{
-  const rows=await apiRequest("/patients?q="+encodeURIComponent(term));
-  document.getElementById("pharmacyPatientRows").innerHTML=(rows||[]).slice(0,10).map(p=>'<tr><td>'+esc(p.mrn)+'</td><td>'+esc([p.firstName,p.middleName,p.lastName].filter(Boolean).join(" "))+'</td><td>'+esc(p.mobile||"—")+'</td><td><button type="button" class="link-btn" data-pharmacy-patient="'+esc(p.id)+'">Select</button></td></tr>').join("");
-  wrap.classList.toggle("hidden",!rows||!rows.length);
-  wrap.querySelectorAll("[data-pharmacy-patient]").forEach(b=>b.addEventListener("click",()=>selectPharmacyPatient(b.dataset.pharmacyPatient,rows)));
- }catch(e){pharmacyDispenseMessage("error","Patient search failed: "+e.message);}
-}
-function selectPharmacyPatient(id,rows){
- const p=rows.find(x=>x.id===id);if(!p)return;pharmacyDispensePatient=p;
- document.getElementById("pharmacySelectedPatient").textContent="Selected patient: "+[p.firstName,p.middleName,p.lastName].filter(Boolean).join(" ")+" · MRN: "+p.mrn+" · Mobile: "+(p.mobile||"—");
- document.getElementById("pharmacySelectedPatient").classList.remove("hidden");
- document.getElementById("pharmacyPatientResults").classList.add("hidden");
- document.getElementById("pharmacyPatientSearch").value=[p.firstName,p.lastName].filter(Boolean).join(" ")+" ("+p.mrn+")";
- updatePharmacyDispenseButton();
-}
-async function loadPharmacyStock(){
- try{pharmacyAvailableStock=await apiRequest("/pharmacy/stock"+(document.getElementById("pharmacyStockSearch").value.trim()?"?search="+encodeURIComponent(document.getElementById("pharmacyStockSearch").value.trim()):""));
- const select=document.getElementById("pharmacyStockMedicine"),old=select.value;
- select.innerHTML='<option value="">-- Select available medicine --</option>'+pharmacyAvailableStock.map(x=>'<option value="'+esc(x.medicineId)+'">'+esc(x.name)+' '+esc(x.strength||"")+' · '+Number(x.availableQuantity).toFixed(3)+' '+esc(x.unit||"")+' · ₹'+Number(x.sellingRate||0).toFixed(2)+'</option>').join("");
- if(pharmacyAvailableStock.some(x=>x.medicineId===old))select.value=old;
- }catch(e){pharmacyDispenseMessage("error","Unable to load available stock: "+e.message);}
-}
-function renderPharmacyCart(){
- const body=document.getElementById("pharmacyCartRows");let total=0;
- body.innerHTML=pharmacyCart.map((x,i)=>{const base=x.quantity*Number(x.sellingRate),tax=base*Number(x.gstRate)/100,line=base+tax;total+=line;return '<tr><td>'+esc(x.name)+' '+esc(x.strength||"")+'</td><td>'+Number(x.availableQuantity).toFixed(3)+'</td><td>₹'+Number(x.sellingRate).toFixed(2)+'</td><td>'+Number(x.gstRate).toFixed(2)+'%</td><td>'+Number(x.quantity).toFixed(3)+'</td><td>₹'+line.toFixed(2)+'</td><td><button type="button" class="link-btn" data-cart-remove="'+i+'">Remove</button></td></tr>';}).join("")||'<tr><td colspan="7">No medicines added.</td></tr>';
- body.querySelectorAll("[data-cart-remove]").forEach(b=>b.addEventListener("click",()=>{pharmacyCart.splice(Number(b.dataset.cartRemove),1);renderPharmacyCart();}));
- document.getElementById("pharmacyBillTotal").innerHTML="<strong>Total (incl. GST): ₹"+total.toFixed(2)+"</strong>";
- updatePharmacyDispenseButton();
-}
-function updatePharmacyDispenseButton(){document.getElementById("pharmacyDispenseButton").disabled=!pharmacyDispensePatient||!pharmacyCart.length;}
-document.getElementById("pharmacyPatientSearch").addEventListener("input",()=>{clearTimeout(pharmacyPatientSearchTimer);pharmacyPatientSearchTimer=setTimeout(searchPharmacyPatients,300);});
-document.getElementById("pharmacyStockSearch").addEventListener("input",()=>{clearTimeout(pharmacyPatientSearchTimer);pharmacyPatientSearchTimer=setTimeout(loadPharmacyStock,300);});
-document.getElementById("pharmacyAddToCart").addEventListener("click",()=>{
- const id=document.getElementById("pharmacyStockMedicine").value,medicine=pharmacyAvailableStock.find(x=>x.medicineId===id),quantity=Number(document.getElementById("pharmacyStockQuantity").value);
- if(!medicine||!Number.isFinite(quantity)||quantity<=0){pharmacyDispenseMessage("error","Select a medicine and enter a valid quantity.");return;}
- const existing=pharmacyCart.find(x=>x.medicineId===id);
- if((existing?existing.quantity:0)+quantity>Number(medicine.availableQuantity)){pharmacyDispenseMessage("error","Requested quantity exceeds available stock.");return;}
- if(existing)existing.quantity+=quantity;else pharmacyCart.push({...medicine,quantity});
- renderPharmacyCart();document.getElementById("pharmacyStockQuantity").value="1";
-});
-document.getElementById("pharmacyClearCart").addEventListener("click",()=>{pharmacyCart=[];renderPharmacyCart();});
-document.getElementById("pharmacyDispenseButton").addEventListener("click",async()=>{
- if(!pharmacyDispensePatient||!pharmacyCart.length)return;
- const button=document.getElementById("pharmacyDispenseButton");button.disabled=true;
- try{
-  const result=await apiRequest("/pharmacy/dispenses",{method:"POST",body:JSON.stringify({patientId:pharmacyDispensePatient.id,items:pharmacyCart.map(x=>({medicineId:x.medicineId,quantity:x.quantity}))})});
-  document.getElementById("pharmacyDispenseResult").textContent="Dispensed successfully. Invoice: "+result.invoiceNumber+" · Total: ₹"+Number(result.totalAmount).toFixed(2);
-  document.getElementById("pharmacyDispenseResult").classList.remove("hidden");
-  pharmacyCart=[];renderPharmacyCart();await loadPharmacyStock();
- }catch(e){pharmacyDispenseMessage("error","Dispensing failed: "+e.message);}
- finally{updatePharmacyDispenseButton();}
-});
 
 window.initializeMedAxisData=async function(){
  try{
