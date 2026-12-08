@@ -12,6 +12,8 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 import com.medaxis.auth.dto.LoginRequest;
+import com.medaxis.auth.dto.ChangePasswordRequest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import com.medaxis.auth.security.JwtService;
 import com.medaxis.auth.security.MedAxisUserDetailsService;
 import jakarta.validation.Valid;
@@ -24,11 +26,12 @@ public class AuthController {
     private final JwtService jwt;
     private final MedAxisUserDetailsService users;
     private final JdbcTemplate jdbc;
+    private final PasswordEncoder passwordEncoder;
 
     public AuthController(AuthenticationManager authenticationManager, JwtService jwt,
-                          MedAxisUserDetailsService users, JdbcTemplate jdbc) {
+                          MedAxisUserDetailsService users, JdbcTemplate jdbc, PasswordEncoder passwordEncoder) {
         this.authenticationManager = authenticationManager; this.jwt = jwt;
-        this.users = users; this.jdbc = jdbc;
+        this.users = users; this.jdbc = jdbc; this.passwordEncoder = passwordEncoder;
     }
 
     @PostMapping("/login")
@@ -52,6 +55,24 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("message", "Invalid email or password"));
         }
+    }
+
+
+    @PostMapping("/change-password")
+    public ResponseEntity<?> changePassword(Authentication authentication,
+                                             @Valid @RequestBody ChangePasswordRequest request) {
+        if (authentication == null || !authentication.isAuthenticated())
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("message", "Authentication required"));
+        String email = authentication.getName();
+        String currentHash = jdbc.queryForObject(
+            "SELECT password_hash FROM app_users WHERE LOWER(email)=LOWER(?)", String.class, email);
+        if (!passwordEncoder.matches(request.currentPassword(), currentHash))
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("message", "Current password is incorrect."));
+        jdbc.update("UPDATE app_users SET password_hash=?, updated_at=CURRENT_TIMESTAMP WHERE LOWER(email)=LOWER(?)",
+            passwordEncoder.encode(request.newPassword()), email);
+        return ResponseEntity.ok(Map.of("message", "Password changed successfully."));
     }
 
     @GetMapping("/me")
