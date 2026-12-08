@@ -118,6 +118,15 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 .payment-summary input{background:#fffbd0;text-align:right;font-weight:700;padding:7px;border:1px solid #c8c8c8}
 @media(max-width:700px){.payment-summary,.payment-fee-row{grid-template-columns:1fr}.payment-mode-bar{align-items:flex-start}.payment-table-wrap{overflow-x:auto}}
 
+
+.identity-demo-note{padding:10px 12px;border:1px solid #f0d89b;background:#fff8e8;color:#785b18;border-radius:8px;font-size:12px;margin:10px 0 14px}
+.identity-entry-grid{display:grid;grid-template-columns:repeat(3,minmax(180px,1fr));gap:14px;align-items:end}
+.identity-document-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#eaf1fa;border:1px solid #c7d4e4;padding:10px;margin:12px 0}
+.identity-document-row label{font-weight:700}
+.identity-table{width:100%;border-collapse:collapse}
+.identity-table th,.identity-table td{border:1px solid #c8c8c8;padding:8px;text-align:left}
+@media(max-width:700px){.identity-entry-grid{grid-template-columns:1fr}}
+
 @media print {
   body * { visibility: hidden !important; }
   #dwConsultationPanel, #dwConsultationPanel * { visibility: visible !important; }
@@ -227,8 +236,21 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 <div class="field full"><label for="regRemarks">Remarks</label><textarea id="regRemarks" placeholder="Optional visit notes"></textarea></div>
 </div></section>
 
+
+<section class="section" id="registrationIdentitySection">
+ <h2><span class="section-num">5</span> Identity Information</h2>
+ <div class="identity-demo-note">Prototype only: do not enter real Aadhaar, PAN or other sensitive identity details. Identity records and selected documents are held temporarily in this browser session and are not securely stored in the database yet.</div>
+ <div class="identity-entry-grid">
+  <div class="field"><label for="identityType">Identity Type</label><select id="identityType"><option value="Aadhar Card">Aadhar Card</option><option value="Voter ID Card">Voter ID Card</option><option value="PAN Card">PAN Card</option><option value="Form 16">Form 16</option><option value="Old MRN">Old MRN</option><option value="Company">Company</option></select></div>
+  <div class="field"><label for="identityNumber">Identity Number <span class="required">*</span></label><input id="identityNumber" autocomplete="off" placeholder="Enter identity number"></div>
+  <div class="field"><label for="identityAuthority">Issuing Authority</label><input id="identityAuthority" placeholder="Enter issuing authority"></div>
+ </div>
+ <div class="identity-document-row"><label for="identityDocument">Document</label><input id="identityDocument" type="file" accept=".pdf,.jpg,.jpeg,.png"><button type="button" class="btn btn-outline btn-small" onclick="addRegistrationIdentity()">+ Add</button></div>
+ <div class="table-wrap"><table class="identity-table"><thead><tr><th>Identity Type</th><th>Identity Number</th><th>Document</th><th>Issuing Authority</th><th>Action</th></tr></thead><tbody id="registrationIdentityRows"></tbody></table></div>
+ <div id="registrationIdentityEmpty" class="empty">No identity information added.</div>
+</section>
 <section class="section" id="registrationPaymentSection">
- <h2><span class="section-num">5</span> Payment Details</h2>
+ <h2><span class="section-num">6</span> Payment Details</h2>
  <div class="payment-demo-note">Enter the registration fee manually for now. Payment details are a prototype and are saved in this browser only; database payment posting and receipt numbering can be configured later.</div>
  <div class="payment-fee-row">
   <div class="field"><label for="registrationFee">Registration Fee (INR)</label><input id="registrationFee" type="number" min="0" step="0.01" value="0" oninput="calculateRegistrationPayment()"></div>
@@ -901,8 +923,8 @@ function loadRegistrationDoctors(){
  select.innerHTML='<option value="">-- Select Doctor --</option>'+doctors.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
  if(doctors.some(d=>String(d.id)===String(selected)))select.value=selected;
 }
-function resetForm(){document.getElementById("patientForm").reset();document.querySelectorAll(".reg-payment-mode").forEach(x=>x.checked=x.value==="Cash");renderRegistrationPaymentRows();document.getElementById("registrationEncounterFields").classList.add("hidden");document.getElementById("country").value="";document.getElementById("state").innerHTML='<option value="">-- Select State --</option>';document.getElementById("state").disabled=true;document.getElementById("city").innerHTML='<option value="">-- Select City --</option>';document.getElementById("city").disabled=true;document.getElementById("formAlert").style.display="none";editingMrn=null;editingPatientId=null;document.getElementById("formHeading").textContent="Patient Registration";document.getElementById("formTag").textContent="NEW REGISTRATION";document.getElementById("saveButton").textContent="Register Patient";document.getElementById("cancelEdit").classList.add("hidden")}
-renderRegistrationPaymentRows();
+function resetForm(){document.getElementById("patientForm").reset();registrationIdentityRecords=[];renderRegistrationIdentities();document.querySelectorAll(".reg-payment-mode").forEach(x=>x.checked=x.value==="Cash");renderRegistrationPaymentRows();document.getElementById("registrationEncounterFields").classList.add("hidden");document.getElementById("country").value="";document.getElementById("state").innerHTML='<option value="">-- Select State --</option>';document.getElementById("state").disabled=true;document.getElementById("city").innerHTML='<option value="">-- Select City --</option>';document.getElementById("city").disabled=true;document.getElementById("formAlert").style.display="none";editingMrn=null;editingPatientId=null;document.getElementById("formHeading").textContent="Patient Registration";document.getElementById("formTag").textContent="NEW REGISTRATION";document.getElementById("saveButton").textContent="Register Patient";document.getElementById("cancelEdit").classList.add("hidden")}
+renderRegistrationPaymentRows();renderRegistrationIdentities();
 document.getElementById("patientForm").addEventListener("submit",async function(e){
  e.preventDefault();const p=readForm();const registrationPayment=getRegistrationPaymentDetails();
  if(!p.firstName||!p.lastName||!p.dob||!p.gender||!p.mobile||!p.address){alertForm("error","Please fill in all mandatory fields marked with *.");return}
@@ -921,6 +943,7 @@ document.getElementById("patientForm").addEventListener("submit",async function(
  try{
   const row=await apiRequest(wasEditing?("/patients/"+encodeURIComponent(editingPatientId)):"/patients",{method:wasEditing?"PUT":"POST",body:JSON.stringify(patientApiPayload(p))});
   const saved=mapPatientFromApi(row),index=apiPatientCache.findIndex(x=>x.id===saved.id);if(index>=0)apiPatientCache[index]=saved;else apiPatientCache.unshift(saved);
+  if(!window.medaxisSessionIdentityRecords)window.medaxisSessionIdentityRecords={};if(registrationIdentityRecords.length)window.medaxisSessionIdentityRecords[String(saved.mrn)]=registrationIdentityRecords.slice();
   if(!wasEditing)saveRegistrationPaymentLocally(saved.mrn,registrationPayment);
   let encounterMessage="";
   if(createEncounter){
@@ -937,6 +960,26 @@ document.getElementById("patientForm").addEventListener("submit",async function(
  }catch(error){alertForm("error","Unable to save patient: "+(error.message||"Please try again."));}
  finally{button.disabled=false;button.textContent=wasEditing?"Update Patient":"Register Patient";}
 });
+
+
+let registrationIdentityRecords=[];
+function renderRegistrationIdentities(){
+ const body=document.getElementById("registrationIdentityRows"),empty=document.getElementById("registrationIdentityEmpty");
+ if(!body)return;
+ body.innerHTML=registrationIdentityRecords.map((item,index)=>'<tr><td>'+esc(item.type)+'</td><td>'+esc(item.number)+'</td><td>'+esc(item.fileName||"—")+'</td><td>'+esc(item.authority||"—")+'</td><td><button type="button" class="link-btn" onclick="removeRegistrationIdentity('+index+')">Remove</button></td></tr>').join("");
+ empty.classList.toggle("hidden",registrationIdentityRecords.length>0);
+}
+async function addRegistrationIdentity(){
+ const type=document.getElementById("identityType").value,number=document.getElementById("identityNumber").value.trim(),authority=document.getElementById("identityAuthority").value.trim(),fileInput=document.getElementById("identityDocument"),file=fileInput.files[0]||null;
+ if(!number){alertForm("error","Please enter the Identity Number before adding.");return;}
+ if(file&&file.size>2*1024*1024){alertForm("error","Identity document must be 2 MB or smaller for this prototype.");return;}
+ let fileData=null;
+ if(file){fileData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Unable to read selected document."));reader.readAsDataURL(file);}).catch(error=>{alertForm("error",error.message);return null;});if(!fileData&&file)return;}
+ registrationIdentityRecords.push({type,number,authority,fileName:file?.name||"",fileData});
+ document.getElementById("identityNumber").value="";document.getElementById("identityAuthority").value="";fileInput.value="";
+ renderRegistrationIdentities();
+}
+function removeRegistrationIdentity(index){registrationIdentityRecords.splice(index,1);renderRegistrationIdentities();}
 
 function selectedRegistrationPaymentModes(){return Array.from(document.querySelectorAll(".reg-payment-mode:checked")).map(x=>x.value);}
 function renderRegistrationPaymentRows(){
@@ -1052,6 +1095,7 @@ function openDetails(mrn){
 }
 function editPatient(mrn){
  const p=apiPatientCache.find(x=>x.mrn===mrn);if(!p)return;editingPatientId=p.id;editingMrn=p.mrn;setForm(p);setLocationFields(p);
+ registrationIdentityRecords=(window.medaxisSessionIdentityRecords||{})[String(mrn)]||[];renderRegistrationIdentities();
  document.getElementById("formHeading").textContent="Edit Patient";document.getElementById("formTag").textContent="UPDATE RECORD";document.getElementById("saveButton").textContent="Update Patient";
  document.getElementById("cancelEdit").classList.remove("hidden");document.getElementById("formAlert").style.display="none";showView("register");
 }
