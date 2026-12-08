@@ -232,7 +232,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
  <div class="toolbar"><input id="auditSearch" class="search" placeholder="Search user, action, module or IP..." oninput="renderAuditLogs()"><select id="auditEventFilter" onchange="renderAuditLogs()" style="max-width:200px"><option value="">All events</option><option value="LOGIN">Login</option><option value="LOGOUT">Logout</option><option value="PAGE_VIEW">Page opened</option><option value="ACTION">Action</option></select><button class="btn btn-outline btn-small" onclick="loadAuditLogs()">Refresh</button></div>
  <div class="table-wrap"><table><thead><tr><th>Date / Time</th><th>User</th><th>Event</th><th>Module</th><th>Activity</th><th>IP Address</th></tr></thead><tbody id="auditRows"></tbody></table></div>
  <div id="auditEmpty" class="empty">No audit events found.</div>
- <div class="notice">Audit timestamps are stored by Supabase in UTC and displayed in your browser's local time. IP lookup is performed through a third-party IP service from the browser.</div>
+ <div class="notice">Audit events are stored in PostgreSQL in UTC and displayed in your browser's local time. IP lookup is performed through a third-party IP service from the browser.</div>
 </div>
 </section>
 <section id="circularsView" class="hidden">
@@ -943,39 +943,35 @@ async function getAuditIp(){
  return auditIpPromise;
 }
 window.medaxisAuditLog=async function(eventType,moduleName,action,details){
- try{
-  const current=window.medaxisCurrentUser;
-  if(!current||!window.medaxisSupabase){
-   console.error("Audit event skipped: no authenticated user or Supabase client.",eventType);
+  try{
+   const current=window.medaxisCurrentUser;
+   if(!current){
+    console.error("Audit event skipped: no authenticated user.",eventType);
+    return false;
+   }
+   if(!auditIpPromise&&!auditIpAddress)getAuditIp().catch(()=>null);
+   await apiRequest("/audit-logs",{method:"POST",body:JSON.stringify({
+    userId:current.id||null,userEmail:current.email||null,sessionId:getAuditSessionId(),
+    eventType:eventType,module:moduleName||null,action:action||null,
+    details:details||null,ipAddress:auditIpAddress||null,userAgent:navigator.userAgent
+   })});
+   return true;
+  }catch(error){
+   console.error("Audit logging failed:",eventType,error);
    return false;
   }
-  // Do not block audit persistence on the external IP lookup.
-  // The event is saved immediately; IP is included if already available.
-  if(!auditIpPromise&&!auditIpAddress)getAuditIp().catch(()=>null);
-  const {data,error}=await window.medaxisSupabase.from("audit_logs").insert({
-   user_id:current.id,user_email:current.email||null,session_id:getAuditSessionId(),
-   event_type:eventType,module:moduleName||null,action:action||null,
-   details:details||null,ip_address:auditIpAddress||null,user_agent:navigator.userAgent
-  }).select("id").single();
-  if(error){
-   console.error("Audit event could not be saved:",eventType,error.message,error);
-   return false;
+ };
+ async function loadAuditLogs(){
+  const rows=document.getElementById("auditRows");if(!rows)return;
+  rows.innerHTML='<tr><td colspan="6">Loading audit logs...</td></tr>';
+  try{
+   window.auditLogCache=await apiRequest("/audit-logs?limit=500")||[];
+   renderAuditLogs();
+  }catch(error){
+   rows.innerHTML='<tr><td colspan="6">Unable to load audit logs: '+esc(error.message)+'</td></tr>';
   }
-  console.info("Audit event saved:",eventType,data&&data.id);
-  return true;
- }catch(error){
-  console.error("Audit logging failed:",eventType,error);
-  return false;
  }
-};
-async function loadAuditLogs(){
- const rows=document.getElementById("auditRows");if(!rows)return;
- rows.innerHTML='<tr><td colspan="6">Loading audit logs...</td></tr>';
- const {data,error}=await window.medaxisSupabase.from("audit_logs").select("id,user_email,event_type,module,action,details,ip_address,created_at").order("created_at",{ascending:false}).limit(500);
- if(error){rows.innerHTML='<tr><td colspan="6">Unable to load audit logs: '+esc(error.message)+'</td></tr>';return;}
- window.auditLogCache=data||[];renderAuditLogs();
-}
-function renderAuditLogs(){
+ function renderAuditLogs(){
  const q=(document.getElementById("auditSearch")?.value||"").toLowerCase(),filter=document.getElementById("auditEventFilter")?.value||"";
  const list=(window.auditLogCache||[]).filter(x=>(!filter||x.event_type===filter)&&(!q||[x.user_email,x.event_type,x.module,x.action,x.details,x.ip_address].join(" ").toLowerCase().includes(q)));
  document.getElementById("auditRows").innerHTML=list.map(x=>'<tr><td>'+new Date(x.created_at).toLocaleString()+'</td><td>'+esc(x.user_email||x.user_id||"—")+'</td><td><span class="badge">'+esc(x.event_type)+'</span></td><td>'+esc(x.module||"—")+'</td><td>'+esc(x.action||x.details||"—")+'</td><td>'+esc(x.ip_address||"Unavailable")+'</td></tr>').join("");
