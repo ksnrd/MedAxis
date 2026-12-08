@@ -652,12 +652,30 @@ document.getElementById("patientForm").addEventListener("submit",async function(
  if(!/^[0-9]{10}$/.test(p.mobile)){alertForm("error","Please enter a valid 10-digit mobile number.");return}
  if(p.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)){alertForm("error","Please enter a valid email address.");return}
  if(p.emergencyMobile&&!/^[0-9]{10}$/.test(p.emergencyMobile)){alertForm("error","Please enter a valid 10-digit emergency contact number.");return}
- if(document.getElementById("encounterRequired").checked){alertForm("error","OP encounter creation is not connected to the Java backend yet. Please uncheck this option and register the patient first.");return}
- const button=document.getElementById("saveButton"),wasEditing=!!editingPatientId;button.disabled=true;button.textContent=wasEditing?"Updating...":"Registering...";
+ const createEncounter=document.getElementById("encounterRequired").checked;
+ if(createEncounter){
+  const departmentId=document.getElementById("regDepartment").value,doctorId=document.getElementById("regDoctor").value,consultationType=document.getElementById("regVisitType").value,visitDate=document.getElementById("regVisitDate").value;
+  if(!departmentId||!doctorId||!consultationType||!visitDate){alertForm("error","Please complete Department, Consultant / Doctor, Consultation Type and Visit Date before registering.");return;}
+  if(!opDepartmentCache.some(d=>String(d.id)===String(departmentId))||!opDoctorCache.some(d=>String(d.id)===String(doctorId)&&String(d.departmentId)===String(departmentId))){alertForm("error","The selected department or doctor is no longer available. Please select them again.");return;}
+ }
+ const button=document.getElementById("saveButton"),wasEditing=!!editingPatientId;
+ if(createEncounter&&wasEditing){alertForm("error","OP Encounter creation during patient editing is not supported. Save the patient changes first, then create the OP visit from OP Registration.");return;}
+ button.disabled=true;button.textContent=wasEditing?"Updating...":"Registering...";
  try{
   const row=await apiRequest(wasEditing?("/patients/"+encodeURIComponent(editingPatientId)):"/patients",{method:wasEditing?"PUT":"POST",body:JSON.stringify(patientApiPayload(p))});
   const saved=mapPatientFromApi(row),index=apiPatientCache.findIndex(x=>x.id===saved.id);if(index>=0)apiPatientCache[index]=saved;else apiPatientCache.unshift(saved);
+  let encounterMessage="";
+  if(createEncounter){
+   try{
+    const visit=await apiRequest("/op-visits",{method:"POST",body:JSON.stringify({patientId:saved.id,departmentId:document.getElementById("regDepartment").value,doctorId:document.getElementById("regDoctor").value,consultationType:document.getElementById("regVisitType").value,visitDate:document.getElementById("regVisitDate").value,remarks:document.getElementById("regRemarks").value.trim()||null})});
+    opVisitCache.unshift(mapOPVisit(visit));
+    encounterMessage=" OP Encounter created successfully. OP Number: "+visit.opNumber;
+   }catch(encounterError){
+    encounterMessage=" Patient was registered successfully (MRN: "+saved.mrn+"), but OP Encounter creation failed: "+encounterError.message+". You can create the visit later from OP Registration.";
+   }
+  }
   resetForm();renderDashboard();await renderPatients();showView("details");openDetails(saved.mrn);if(!wasEditing)downloadPatientRegistrationPdf(saved.mrn);
+  if(encounterMessage)alert(encounterMessage);
  }catch(error){alertForm("error","Unable to save patient: "+(error.message||"Please try again."));}
  finally{button.disabled=false;button.textContent=wasEditing?"Update Patient":"Register Patient";}
 });
