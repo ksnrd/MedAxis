@@ -533,7 +533,8 @@ async function resetMedAxisStaffPassword(userId){
 document.getElementById("createStaffForm").addEventListener("submit",async function(e){
  e.preventDefault();
  const button=document.getElementById("createStaffButton");
- const role=document.getElementById("newStaffRole").value,doctorId=role==="Doctor"?(document.getElementById("newStaffDoctor").value||null):null;\n const payload={fullName:document.getElementById("newStaffName").value.trim(),email:document.getElementById("newStaffEmail").value.trim(),password:document.getElementById("newStaffPassword").value,roles:[role],doctorId};
+ const role=document.getElementById("newStaffRole").value,doctorId=role==="Doctor"?(document.getElementById("newStaffDoctor").value||null):null;
+ const payload={fullName:document.getElementById("newStaffName").value.trim(),email:document.getElementById("newStaffEmail").value.trim(),password:document.getElementById("newStaffPassword").value,roles:[role],doctorId};
  button.disabled=true;button.textContent="Creating...";
  try{
   await staffApiRequest("",{method:"POST",body:JSON.stringify(payload)});
