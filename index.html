@@ -116,6 +116,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <button class="nav-btn" data-view="circulars"><span class="nav-icon">📢</span>Manage Circulars</button>
 <button class="nav-btn" data-view="doctorschedule"><span class="nav-icon">◷</span>Doctor Slot Configuration</button>
 <button class="nav-btn" data-view="users"><span class="nav-icon">♙</span>User & Role Management</button>
+<button class="nav-btn" data-view="pharmacy"><span class="nav-icon">💊</span>Pharmacy</button>
 </aside>
 <main>
 <section id="homeView" class="hidden">
@@ -135,6 +136,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
  <button class="module-card" onclick="showView('circulars')"><span class="module-icon">📢</span><strong>Manage Circulars</strong><span>Publish notices and optionally attach an image</span></button>
  <button class="module-card" onclick="showView('dashboard')"><span class="module-icon">▤</span><strong>Dashboard</strong><span>View patient statistics and recent registrations</span></button>
  <button class="module-card" data-admin-only="true" onclick="showView('users')"><span class="module-icon">♙</span><strong>User & Role Management</strong><span>Manage staff roles and module access</span></button>
+ <button class="module-card" data-admin-only="true" onclick="showView('pharmacy')"><span class="module-icon">💊</span><strong>Pharmacy</strong><span>Manage medicine categories and medicine master</span></button>
 </div>
 </section>
 <section id="dashboardView">
@@ -353,6 +355,35 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
  <tr><td><strong>Nurse</strong></td><td>Dashboard, Patient Search, OP Visit Management</td></tr>
  </tbody></table></div></div>
 </section>
+<section id="pharmacyView" class="hidden" data-admin-only="true">
+ <div class="page-head"><div><h1>Pharmacy Management</h1><p class="subtitle">Independent pharmacy master data and medicine catalogue.</p></div><span class="tag">PHARMACY</span></div>
+ <div class="panel"><div class="panel-head"><h2>Medicine Categories</h2><button class="btn btn-outline btn-small" type="button" onclick="loadPharmacyMasters()">Refresh</button></div>
+ <div id="pharmacyCategoryAlert" class="alert"></div>
+ <form id="pharmacyCategoryForm"><input type="hidden" id="pharmacyCategoryId"><div class="grid">
+ <div class="field"><label for="pharmacyCategoryName">Category Name *</label><input id="pharmacyCategoryName" maxlength="100" required></div>
+ <div class="field"><label for="pharmacyCategoryDescription">Description</label><input id="pharmacyCategoryDescription" maxlength="500"></div>
+ </div><div class="actions"><button class="btn btn-light" type="reset" onclick="resetPharmacyCategoryForm()">Clear</button><button class="btn btn-primary" id="savePharmacyCategoryButton">Save Category</button></div></form>
+ <div class="table-wrap"><table><thead><tr><th>Category</th><th>Description</th><th>Status</th><th>Actions</th></tr></thead><tbody id="pharmacyCategoryRows"></tbody></table></div><div id="pharmacyCategoryEmpty" class="empty hidden">No categories created yet.</div></div>
+ <div class="panel"><div class="panel-head"><h2>Medicine Master</h2><button class="btn btn-outline btn-small" type="button" onclick="resetPharmacyMedicineForm()">＋ New Medicine</button></div>
+ <div id="pharmacyMedicineAlert" class="alert"></div><form id="pharmacyMedicineForm"><input type="hidden" id="pharmacyMedicineId"><div class="grid">
+ <div class="field"><label for="pharmacyMedicineCode">Medicine Code *</label><input id="pharmacyMedicineCode" maxlength="40" required></div>
+ <div class="field"><label for="pharmacyMedicineName">Medicine Name *</label><input id="pharmacyMedicineName" maxlength="180" required></div>
+ <div class="field"><label for="pharmacyGenericName">Generic Name</label><input id="pharmacyGenericName" maxlength="180"></div>
+ <div class="field"><label for="pharmacyBrandName">Brand Name</label><input id="pharmacyBrandName" maxlength="180"></div>
+ <div class="field"><label for="pharmacyStrength">Strength</label><input id="pharmacyStrength" maxlength="80" placeholder="e.g. 500 mg"></div>
+ <div class="field"><label for="pharmacyDosageForm">Dosage Form</label><select id="pharmacyDosageForm"><option value="">-- Select --</option><option>Tablet</option><option>Capsule</option><option>Syrup</option><option>Suspension</option><option>Injection</option><option>Cream</option><option>Ointment</option><option>Drops</option><option>Inhaler</option><option>Other</option></select></div>
+ <div class="field"><label for="pharmacyMedicineCategory">Category</label><select id="pharmacyMedicineCategory"><option value="">-- Select Category --</option></select></div>
+ <div class="field"><label for="pharmacyMedicineManufacturer">Manufacturer</label><select id="pharmacyMedicineManufacturer"><option value="">-- Select Manufacturer --</option></select></div>
+ <div class="field"><label for="pharmacyMedicineUnit">Dispensing Unit</label><select id="pharmacyMedicineUnit"><option value="">-- Select Unit --</option></select></div>
+ <div class="field"><label for="pharmacyBarcode">Barcode</label><input id="pharmacyBarcode" maxlength="80"></div>
+ <div class="field"><label for="pharmacyHsn">HSN Code</label><input id="pharmacyHsn" maxlength="20"></div>
+ <div class="field"><label for="pharmacyGst">GST Rate (%) *</label><input id="pharmacyGst" type="number" min="0" max="100" step="0.01" value="0" required></div>
+ <div class="field"><label for="pharmacyReorder">Reorder Level *</label><input id="pharmacyReorder" type="number" min="0" step="0.001" value="0" required></div>
+ </div><div class="actions"><button class="btn btn-light" type="reset" onclick="resetPharmacyMedicineForm()">Clear</button><button class="btn btn-primary" id="savePharmacyMedicineButton">Save Medicine</button></div></form>
+ <div class="toolbar"><input id="pharmacyMedicineSearch" class="search" placeholder="Search medicine, generic name, code or barcode..." oninput="renderPharmacyMedicines()"></div>
+ <div class="table-wrap"><table><thead><tr><th>Code</th><th>Medicine</th><th>Strength / Form</th><th>Category</th><th>Unit</th><th>GST</th><th>Status</th><th>Actions</th></tr></thead><tbody id="pharmacyMedicineRows"></tbody></table></div><div id="pharmacyMedicineEmpty" class="empty hidden">No medicines found.</div></div>
+ <p class="notice">This release covers master data. Purchases, batch inventory and dispensing will follow.</p>
+</section>
 <section id="doctorscheduleView" class="hidden">
  <div class="page-head"><div><h1>Doctor Slot Configuration</h1><p class="subtitle">Configure date-wise availability and appointment slot timings for each doctor.</p></div><span class="tag">DOCTOR SCHEDULE</span></div>
  <div class="form-card"><div class="panel-head"><h2>Configure Doctor Availability</h2></div><div id="doctorScheduleAlert" class="alert"></div>
@@ -427,7 +458,7 @@ let patientCache=[];
 function getPatients(){return patientCache}
 function savePatients(rows){patientCache=rows}
 const MEDAXIS_ROLE_VIEWS={
- Administrator:["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars","doctorschedule","users"],
+ Administrator:["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars","doctorschedule","users","pharmacy"],
  Doctor:["home","dashboard","patients","opmanagement","appointments","doctorworkbench"],
  Receptionist:["home","dashboard","register","patients","opregister","opmanagement","appointments"],
  Nurse:["home","dashboard","patients","opmanagement"]
@@ -664,7 +695,7 @@ async function saveDoctorConsultation(status){
 }
 function printDoctorConsultation(){window.print();}
 
-function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars","doctorschedule","users"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
+function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars","doctorschedule","users","pharmacy"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="pharmacy")loadPharmacyMasters();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const sidebarToggle=document.getElementById("sidebarToggle"),mainLayout=document.querySelector(".layout");
 function setSidebarCollapsed(collapsed){
