@@ -423,7 +423,7 @@ const MEDAXIS_ROLE_VIEWS={
  Receptionist:["home","dashboard","register","patients","opregister","opmanagement","appointments"],
  Nurse:["home","dashboard","patients","opmanagement"]
 };
-let medaxisCurrentRole=null,medaxisStaffCache=[];
+let medaxisCurrentRole=null,medaxisStaffCache=[],medaxisDoctorRecords=[];
 function applyMedAxisRole(role){
  medaxisCurrentRole=role||null;
  const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];
@@ -484,8 +484,8 @@ function lockJavaStaffManagement(){
 }
 async function loadMedAxisStaff(){
  const body=document.getElementById("staffRows");if(!body)return;
- body.innerHTML='<tr><td colspan="5">Loading staff accounts...</td></tr>';
- try{medaxisStaffCache=await staffApiRequest("")||[];renderMedAxisStaff();}
+ body.innerHTML='<tr><td colspan="6">Loading staff accounts...</td></tr>';
+ try{const results=await Promise.all([staffApiRequest(""),apiRequest("/doctors")]);medaxisStaffCache=results[0]||[];medaxisDoctorRecords=results[1]||[];populateNewStaffDoctor();renderMedAxisStaff();}
  catch(error){body.innerHTML='<tr><td colspan="5">Unable to load staff: '+esc(error.message)+'</td></tr>';staffAlert("error",error.message);}
 }
 function renderMedAxisStaff(){
@@ -494,15 +494,29 @@ function renderMedAxisStaff(){
  document.getElementById("staffRows").innerHTML=rows.map(x=>{
   const role=(x.roles||[])[0]||"Receptionist",active=!!x.active,id=esc(x.id);
   const roleOptions=MEDAXIS_STAFF_ROLES.map(r=>'<option value="'+r+'" '+(role===r?"selected":"")+'>'+r+'</option>').join("");
-  return '<tr><td>'+esc(x.fullName)+'</td><td>'+esc(x.email)+'</td><td><select id="role_'+id+'">'+roleOptions+'</select></td><td><select id="active_'+id+'"><option value="true" '+(active?"selected":"")+'>Active</option><option value="false" '+(!active?"selected":"")+'>Inactive</option></select></td><td><button class="btn btn-primary btn-small" onclick="saveMedAxisRole(\''+id+'\')">Save</button> <button class="btn btn-outline btn-small" onclick="resetMedAxisStaffPassword(\''+id+'\')">Reset password</button></td></tr>';
+  const doctorOptions='<option value="">-- Select doctor --</option>'+medaxisDoctorRecords.map(d=>'<option value="'+esc(d.id)+'" '+(String(x.doctorId||"")===String(d.id)?"selected":"")+'>'+esc(d.name)+'</option>').join("");
+  return '<tr><td>'+esc(x.fullName)+'</td><td>'+esc(x.email)+'</td><td><select id="role_'+id+'" onchange="toggleStaffDoctor(\''+id+'\')">'+roleOptions+'</select></td><td><select id="doctor_'+id+'" '+(role==="Doctor"?"":"disabled")+ '>'+doctorOptions+'</select></td><td><select id="active_'+id+'"><option value="true" '+(active?"selected":"")+'>Active</option><option value="false" '+(!active?"selected":"")+'>Inactive</option></select></td><td><button class="btn btn-primary btn-small" onclick="saveMedAxisRole(\''+id+'\')">Save</button> <button class="btn btn-outline btn-small" onclick="resetMedAxisStaffPassword(\''+id+'\')">Reset password</button></td></tr>';
  }).join("");
  document.getElementById("staffEmpty").classList.toggle("hidden",rows.length>0);
 }
+function populateNewStaffDoctor(){
+ const select=document.getElementById("newStaffDoctor");if(!select)return;
+ select.innerHTML='<option value="">-- Select doctor --</option>'+medaxisDoctorRecords.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
+ toggleNewStaffDoctor();
+}
+function toggleNewStaffDoctor(){
+ const role=document.getElementById("newStaffRole")?.value,field=document.getElementById("newStaffDoctorField"),select=document.getElementById("newStaffDoctor");
+ if(!field||!select)return;field.classList.toggle("hidden",role!=="Doctor");select.required=role==="Doctor";if(role!=="Doctor")select.value="";
+}
+function toggleStaffDoctor(id){
+ const role=document.getElementById("role_"+id)?.value,select=document.getElementById("doctor_"+id);
+ if(select){select.disabled=role!=="Doctor";if(role!=="Doctor")select.value="";}
+}
 async function saveMedAxisRole(userId){
  const user=medaxisStaffCache.find(x=>x.id===userId);if(!user)return;
- const role=document.getElementById("role_"+userId).value,active=document.getElementById("active_"+userId).value==="true";
+ const role=document.getElementById("role_"+userId).value,active=document.getElementById("active_"+userId).value==="true",doctorId=role==="Doctor"?(document.getElementById("doctor_"+userId).value||null):null;
  try{
-  await staffApiRequest("/"+encodeURIComponent(userId),{method:"PUT",body:JSON.stringify({email:user.email,fullName:user.fullName,roles:[role],active})});
+  await staffApiRequest("/"+encodeURIComponent(userId),{method:"PUT",body:JSON.stringify({email:user.email,fullName:user.fullName,roles:[role],active,doctorId})});
   staffAlert("success","Staff account updated successfully.");
   await loadMedAxisStaff();
  }catch(error){staffAlert("error",error.message);}
@@ -519,7 +533,7 @@ async function resetMedAxisStaffPassword(userId){
 document.getElementById("createStaffForm").addEventListener("submit",async function(e){
  e.preventDefault();
  const button=document.getElementById("createStaffButton");
- const payload={fullName:document.getElementById("newStaffName").value.trim(),email:document.getElementById("newStaffEmail").value.trim(),password:document.getElementById("newStaffPassword").value,roles:[document.getElementById("newStaffRole").value]};
+ const role=document.getElementById("newStaffRole").value,doctorId=role==="Doctor"?(document.getElementById("newStaffDoctor").value||null):null;\n const payload={fullName:document.getElementById("newStaffName").value.trim(),email:document.getElementById("newStaffEmail").value.trim(),password:document.getElementById("newStaffPassword").value,roles:[role],doctorId};
  button.disabled=true;button.textContent="Creating...";
  try{
   await staffApiRequest("",{method:"POST",body:JSON.stringify(payload)});
@@ -528,7 +542,55 @@ document.getElementById("createStaffForm").addEventListener("submit",async funct
  }catch(error){staffAlert("error",error.message);}
  finally{button.disabled=false;button.textContent="Create Staff Account";}
 });
-function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars","doctorschedule","users"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
+
+let doctorWorkbenchQueue=[],doctorWorkbenchSelected=null,doctorWorkbenchAppointment=null;
+const dwFields={chiefComplaints:"dwChiefComplaints",historyPresentIllness:"dwHpi",bloodPressure:"dwBP",pulse:"dwPulse",temperature:"dwTemperature",respiratoryRate:"dwRR",spo2:"dwSpO2",height:"dwHeight",weight:"dwWeight",clinicalExamination:"dwExamination",diagnosis:"dwDiagnosis",treatmentPlan:"dwTreatment",medications:"dwMedications",investigations:"dwInvestigations",followUpDate:"dwFollowUpDate",followUpInstructions:"dwFollowUpInstructions",doctorRemarks:"dwRemarks"};
+async function loadDoctorWorkbench(){
+ const date=document.getElementById("dwQueueDate");if(!date.value)date.value=new Date().toISOString().slice(0,10);
+ try{doctorWorkbenchQueue=await apiRequest("/doctor-workbench/queue?date="+encodeURIComponent(date.value))||[];renderDoctorWorkbenchQueue();}
+ catch(error){document.getElementById("dwQueueRows").innerHTML='<tr><td colspan="7">'+esc(error.message)+'</td></tr>';document.getElementById("dwQueueEmpty").classList.add("hidden");}
+}
+function renderDoctorWorkbenchQueue(){
+ const q=(document.getElementById("dwQueueSearch")?.value||"").toLowerCase();
+ const rows=doctorWorkbenchQueue.filter(x=>[x.mrn,x.patientName,x.appointmentNumber].join(" ").toLowerCase().includes(q));
+ const waiting=doctorWorkbenchQueue.filter(x=>x.appointmentStatus==="Checked-in").length;
+ const upcoming=doctorWorkbenchQueue.filter(x=>["Booked","Confirmed"].includes(x.appointmentStatus)).length;
+ const completed=doctorWorkbenchQueue.filter(x=>x.appointmentStatus==="Completed").length;
+ document.getElementById("dwWaitingCount").textContent=waiting;document.getElementById("dwUpcomingCount").textContent=upcoming;document.getElementById("dwCompletedCount").textContent=completed;
+ document.getElementById("dwQueueRows").innerHTML=rows.map(x=>'<tr><td><strong>'+esc(x.appointmentNumber)+'</strong></td><td>'+esc(x.mrn)+'<br>'+esc(x.patientName)+'</td><td>'+esc(String(x.appointmentTime||"").slice(0,5))+'</td><td>'+esc(x.reason||"—")+'</td><td>'+esc(x.appointmentStatus)+'</td><td>'+esc(x.consultationStatus||"Not started")+'</td><td><button class="btn btn-primary btn-small" onclick="openDoctorConsultation(\''+esc(x.appointmentId)+'\')">Open</button></td></tr>').join("");
+ document.getElementById("dwQueueEmpty").classList.toggle("hidden",rows.length>0);
+}
+async function openDoctorConsultation(appointmentId){
+ try{
+  const result=await apiRequest("/doctor-workbench/appointments/"+encodeURIComponent(appointmentId)+"/consultation");
+  doctorWorkbenchSelected=appointmentId;doctorWorkbenchAppointment=result.appointment;
+  const patient=await apiRequest("/patients/"+encodeURIComponent(result.appointment.patientId));
+  const history=await apiRequest("/patients/"+encodeURIComponent(result.appointment.patientId)+"/medical-history");
+  document.getElementById("dwPatientSummary").textContent=result.appointment.appointmentNumber+" · "+result.appointment.mrn+" · "+result.appointment.patientName;
+  const patientFields=[["MRN",patient.mrn],["Name",[patient.firstName,patient.middleName,patient.lastName].filter(Boolean).join(" ")],["Date of Birth",patient.dateOfBirth],["Gender",patient.gender],["Mobile",patient.mobile],["Email",patient.email],["Blood Group",patient.bloodGroup],["Address",[patient.address,patient.city,patient.state,patient.pinCode].filter(Boolean).join(", ")]];
+  document.getElementById("dwPatientDetails").innerHTML=patientFields.map(([k,v])=>'<div><strong>'+esc(k)+':</strong> '+esc(v||"—")+'</div>').join("");
+  document.getElementById("dwHistoryRows").innerHTML=(history||[]).map(x=>'<tr><td>'+esc(x.historyType)+'</td><td>'+esc(x.title)+'</td><td>'+formatDate(x.recordedDate)+'</td><td>'+esc(x.description||"—")+'</td></tr>').join("");
+  document.getElementById("dwHistoryEmpty").classList.toggle("hidden",(history||[]).length>0);
+  const saved=result.consultation||{};
+  Object.entries(dwFields).forEach(([key,id])=>{const el=document.getElementById(id);el.value=saved[key]??saved[key.replace(/[A-Z]/g,m=>"_"+m.toLowerCase())]??"";});
+  document.getElementById("dwAlert").style.display="none";
+  document.getElementById("dwQueuePanel").classList.add("hidden");document.getElementById("dwConsultationPanel").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});
+ }catch(error){alert("Unable to open consultation: "+error.message);}
+}
+function closeDoctorConsultation(){document.getElementById("dwConsultationPanel").classList.add("hidden");document.getElementById("dwQueuePanel").classList.remove("hidden");doctorWorkbenchSelected=null;loadDoctorWorkbench();}
+async function saveDoctorConsultation(status){
+ if(!doctorWorkbenchSelected)return;
+ const payload={status};Object.entries(dwFields).forEach(([key,id])=>payload[key]=document.getElementById(id).value.trim()||null);
+ const button=document.activeElement;if(button)button.disabled=true;
+ try{
+  await apiRequest("/doctor-workbench/appointments/"+encodeURIComponent(doctorWorkbenchSelected)+"/consultation",{method:"PUT",body:JSON.stringify(payload)});
+  const alertEl=document.getElementById("dwAlert");alertEl.className="alert success";alertEl.textContent=status==="Completed"?"Consultation completed and saved.":"Consultation draft saved.";alertEl.style.display="block";
+  await loadDoctorWorkbench();
+ }catch(error){const alertEl=document.getElementById("dwAlert");alertEl.className="alert error";alertEl.textContent="Unable to save consultation: "+error.message;alertEl.style.display="block";}
+ finally{if(button)button.disabled=false;}
+}
+function printDoctorConsultation(){window.print();}
+\nfunction showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars","doctorschedule","users"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const sidebarToggle=document.getElementById("sidebarToggle"),mainLayout=document.querySelector(".layout");
 function setSidebarCollapsed(collapsed){
