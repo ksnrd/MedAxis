@@ -4,6 +4,10 @@ server:
 spring:
   application:
     name: medaxis-api
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/medaxis}
     username: ${DB_USERNAME:medaxis}
@@ -31,3 +35,6 @@ medaxis:
   security:
     jwt-secret: ${MEDAXIS_JWT_SECRET:MedAxis-local-development-secret-change-before-deployment-2026}
     jwt-expiration-minutes: ${MEDAXIS_JWT_EXPIRATION_MINUTES:60}
+
+  storage:
+    circulars-dir: ${MEDAXIS_CIRCULARS_DIR:./uploads/circulars}
