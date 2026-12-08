@@ -143,6 +143,7 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 <button class="nav-btn" data-view="circulars"><span class="nav-icon">📢</span>Manage Circulars</button>
 <button class="nav-btn" data-view="doctorschedule"><span class="nav-icon">◷</span>Doctor Slot Configuration</button>
 <button class="nav-btn" data-view="users"><span class="nav-icon">♙</span>User & Role Management</button>
+<button class="nav-btn" data-view="pharmacy"><span class="nav-icon">💊</span>Pharmacy</button>
 </aside>
 <main>
 <section id="homeView" class="hidden">
@@ -162,6 +163,7 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
  <button class="module-card" onclick="showView('circulars')"><span class="module-icon">📢</span><strong>Manage Circulars</strong><span>Publish notices and optionally attach an image</span></button>
  <button class="module-card" onclick="showView('dashboard')"><span class="module-icon">▤</span><strong>Dashboard</strong><span>View patient statistics and recent registrations</span></button>
  <button class="module-card" data-admin-only="true" onclick="showView('users')"><span class="module-icon">♙</span><strong>User & Role Management</strong><span>Manage staff roles and module access</span></button>
+<button class="module-card" data-pharmacy-only="true" onclick="showView('pharmacy')"><span class="module-icon">💊</span><strong>Pharmacy</strong><span>Search patients, add medicines, dispense and generate bills</span></button>
 </div>
 </section>
 <section id="dashboardView">
@@ -440,7 +442,7 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 </div>
 <div class="notice">OP visit statuses are saved through the Java API to its PostgreSQL database. Notifications are not implemented yet.</div>
 </section>
-<footer class="notice">MedAxis Patient Management · Frontend prototype</footer>
+<section id="pharmacyView" class="hidden"><div class="page-head"><div><h1>Pharmacy</h1><p class="subtitle">Select a patient, add medicines and generate a dispensing bill.</p></div><span class="tag">DEMO INVENTORY</span></div><div class="alert" id="pharmacyAlert"></div><div class="pharmacy-demo-note">Demo mode: sample medicines, stock and dispense history are saved in this browser only. No real stock or payment is updated.</div><div class="panel"><div class="panel-head"><h2>1. Select Patient</h2><span class="badge">Patient required</span></div><div class="grid"><div class="field"><label for="pharmacyPatientSearch">Search by name, MRN or mobile</label><input id="pharmacyPatientSearch" placeholder="Type patient name, MRN or mobile..." autocomplete="off"><div id="pharmacyPatientResults" class="pharmacy-patient-results"></div></div><div class="field"><label>Selected Patient</label><div id="pharmacySelectedPatient" class="pharmacy-selected">No patient selected</div></div></div></div><div class="panel"><div class="panel-head"><h2>2. Select Medicines</h2><span class="tag" id="pharmacyMedicineCount">0 medicines</span></div><div class="toolbar"><input class="search" id="pharmacyMedicineSearch" placeholder="Search medicine name or category..." oninput="renderPharmacyMedicines()"></div><div class="table-wrap"><table><thead><tr><th>Medicine</th><th>Strength / Form</th><th>Batch</th><th>Expiry</th><th>Available</th><th>Unit Price</th><th>Quantity</th><th></th></tr></thead><tbody id="pharmacyMedicineRows"></tbody></table></div></div><div class="panel"><div class="panel-head"><h2>3. Dispensing Cart</h2><button type="button" class="btn btn-light btn-small" onclick="clearPharmacyCart()">Clear Cart</button></div><div class="table-wrap"><table><thead><tr><th>Medicine</th><th>Unit Price</th><th>Quantity</th><th>Amount</th><th></th></tr></thead><tbody id="pharmacyCartRows"></tbody></table></div><div id="pharmacyCartEmpty" class="empty">No medicines added yet.</div><div class="pharmacy-total"><div><span>Subtotal</span><strong id="pharmacySubtotal">₹0.00</strong></div><div class="pharmacy-grand"><span>Total Bill</span><strong id="pharmacyGrandTotal">₹0.00</strong></div></div><div class="actions"><button type="button" class="btn btn-primary" id="pharmacyDispenseButton" onclick="dispensePharmacyCart()">Dispense & Generate Bill</button></div></div><div class="panel hidden" id="pharmacyBillPanel"><div class="panel-head"><div><h2>Dispensing Bill</h2><p class="subtitle" id="pharmacyBillMeta"></p></div><div style="display:flex;gap:8px"><button class="btn btn-outline btn-small" onclick="downloadPharmacyBill()">Download PDF</button><button class="btn btn-light btn-small" onclick="printPharmacyBill()">Print</button></div></div><div id="pharmacyBill" class="pharmacy-bill"></div></div><div class="panel"><div class="panel-head"><h2>Recent Demo Dispensing</h2><button class="btn btn-outline btn-small" onclick="renderPharmacyHistory()">Refresh</button></div><div class="table-wrap"><table><thead><tr><th>Bill No.</th><th>Date</th><th>Patient</th><th>MRN</th><th>Items</th><th>Total</th></tr></thead><tbody id="pharmacyHistoryRows"></tbody></table></div><div id="pharmacyHistoryEmpty" class="empty">No demo dispensing bills generated yet.</div></div></section><footer class="notice">MedAxis Patient Management · Frontend prototype</footer>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -455,9 +457,9 @@ let patientCache=[];
 function getPatients(){return patientCache}
 function savePatients(rows){patientCache=rows}
 const MEDAXIS_ROLE_VIEWS={
- Administrator:["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars","doctorschedule" ,"users"],
+ Administrator:["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars","doctorschedule" ,"users","pharmacy"],
  Doctor:["home","dashboard","patients","opmanagement","appointments","doctorworkbench"],
- Receptionist:["home","dashboard","register","patients","opregister","opmanagement","appointments"],
+ Receptionist:["home","dashboard","register","patients","opregister","opmanagement","appointments","pharmacy"],
  Nurse:["home","dashboard","patients","opmanagement"]
 };
 let medaxisCurrentRole=null,medaxisStaffCache=[],medaxisDoctorRecords=[];
@@ -466,6 +468,7 @@ function applyMedAxisRole(role){
  const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("hidden",!allowed.includes(b.dataset.view)));
  document.querySelectorAll("[data-admin-only]").forEach(el=>el.classList.toggle("hidden",medaxisCurrentRole!=="Administrator"));
+ document.querySelectorAll("[data-pharmacy-only]").forEach(el=>el.classList.toggle("hidden",!["Administrator","Receptionist"].includes(medaxisCurrentRole)));
 }
 let medaxisAuthToken=sessionStorage.getItem("medaxis_access_token")||null,medaxisCurrentUser=null;
 let medaxisAdminToken=null,medaxisAdminUser=null;
@@ -692,7 +695,7 @@ async function saveDoctorConsultation(status){
 }
 function printDoctorConsultation(){window.print();}
 
-function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars" ,"doctorschedule","users"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
+function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars" ,"doctorschedule","users","pharmacy"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(view==="pharmacy"){renderPharmacyMedicines();renderPharmacyCart();renderPharmacyHistory();}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const sidebarToggle=document.getElementById("sidebarToggle"),mainLayout=document.querySelector(".layout");
 function setSidebarCollapsed(collapsed){
@@ -728,11 +731,11 @@ async function apiRequest(path,options={}){
  if(!response.ok)throw new Error(body?.message||body?.error||("HTTP "+response.status));
  return body;
 }
-async function loadApiPatients(){apiPatientCache=(await apiRequest("/patients")||[]).map(mapPatientFromApi);}
+async function loadApiPatients(){apiPatientCache=(await apiRequest("/patients")||[]).map(mapPatientFromApi);window.apiPatientCache=apiPatientCache;}
 async function searchApiPatients(term=""){
  const requestId=++patientSearchRequest,rows=await apiRequest("/patients"+(term.trim()?"?q="+encodeURIComponent(term.trim()):""));
  if(requestId!==patientSearchRequest)return;
- apiPatientCache=(rows||[]).map(mapPatientFromApi);renderPatientRows(apiPatientCache);
+ apiPatientCache=(rows||[]).map(mapPatientFromApi);window.apiPatientCache=apiPatientCache;renderPatientRows(apiPatientCache);
 }
 
 const LOCATION_API="https://countriesnow.space/api/v0.1";
@@ -1466,4 +1469,5 @@ window.initializeMedAxisData=async function(){
  }else{screen.classList.remove("hidden");logoutButton.classList.add("hidden");}
 })();
 </script>
+<link rel="stylesheet" href="./pharmacy.css"><script src="./pharmacy.js"></script>
 </body></html>
