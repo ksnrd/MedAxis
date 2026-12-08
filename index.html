@@ -40,6 +40,32 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 .auth-card .field{margin-bottom:15px}.auth-message{font-size:12px;line-height:1.5;margin-top:12px;color:var(--danger);min-height:18px}
 .auth-actions{display:flex;gap:10px;align-items:center}.auth-actions .btn{width:100%}
 .logout-btn{border:1px solid var(--border);background:#fff;color:var(--muted);border-radius:8px;padding:8px 11px;font-size:12px;font-weight:700}
+
+/* MedAxis homepage healthcare background */
+#homeView{
+  position:relative;
+  isolation:isolate;
+  padding:20px;
+  margin:-10px -12px 0;
+  border-radius:18px;
+  background:
+    linear-gradient(90deg,rgba(244,250,255,.94) 0%,rgba(244,250,255,.86) 48%,rgba(235,247,252,.66) 100%),
+    url("https://images.unsplash.com/photo-1777269749032-d8d458ae594d?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000") center/cover no-repeat;
+}
+#homeView .home-welcome{
+  background:linear-gradient(120deg,rgba(16,83,107,.94),rgba(23,107,135,.86));
+  box-shadow:0 10px 28px rgba(16,83,107,.12);
+}
+#homeView .module-card{
+  background:rgba(255,255,255,.92);
+  backdrop-filter:blur(5px);
+  box-shadow:0 5px 18px rgba(20,55,75,.07);
+}
+#homeView .ticker-announcement{background:rgba(255,250,240,.95)}
+@media(max-width:600px){
+  #homeView{padding:13px;margin:0;border-radius:12px;background-position:center}
+}
+
 .home-welcome{background:linear-gradient(120deg,#10536b,#176b87);color:#fff;border-radius:16px;padding:26px 28px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;gap:18px}
 .home-welcome h1{font-size:26px;margin:0 0 7px}.home-welcome p{margin:0;color:#d8edf3;font-size:13px}
 .home-date{font-size:12px;color:#e1f2f6;text-align:right}
