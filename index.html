@@ -163,7 +163,7 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
  <button class="module-card" onclick="showView('circulars')"><span class="module-icon">📢</span><strong>Manage Circulars</strong><span>Publish notices and optionally attach an image</span></button>
  <button class="module-card" onclick="showView('dashboard')"><span class="module-icon">▤</span><strong>Dashboard</strong><span>View patient statistics and recent registrations</span></button>
  <button class="module-card" data-admin-only="true" onclick="showView('users')"><span class="module-icon">♙</span><strong>User & Role Management</strong><span>Manage staff roles and module access</span></button>
-<button class="module-card" onclick="showView('pharmacy')"><span class="module-icon">💊</span><strong>Pharmacy</strong><span>Search patients, add medicines, dispense and generate bills</span></button>
+<button class="module-card" data-pharmacy-only="true" onclick="showView('pharmacy')"><span class="module-icon">💊</span><strong>Pharmacy</strong><span>Search patients, add medicines, dispense and generate bills</span></button>
 </div>
 </section>
 <section id="dashboardView">
@@ -468,6 +468,7 @@ function applyMedAxisRole(role){
  const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("hidden",!allowed.includes(b.dataset.view)));
  document.querySelectorAll("[data-admin-only]").forEach(el=>el.classList.toggle("hidden",medaxisCurrentRole!=="Administrator"));
+ document.querySelectorAll("[data-pharmacy-only]").forEach(el=>el.classList.toggle("hidden",!["Administrator","Receptionist"].includes(medaxisCurrentRole)));
 }
 let medaxisAuthToken=sessionStorage.getItem("medaxis_access_token")||null,medaxisCurrentUser=null;
 let medaxisAdminToken=null,medaxisAdminUser=null;
