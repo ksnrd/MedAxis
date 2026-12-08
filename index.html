@@ -1053,8 +1053,8 @@ document.getElementById("circularImage").addEventListener("change",function(){
 });
 function circularImageSource(imageUrl){
  if(!imageUrl)return "";
- if(/^https?:\\/\\//i.test(imageUrl))return imageUrl;
- return MEDAXIS_API_BASE_URL.replace(/\\/api$/,"")+imageUrl;
+ if(/^https?:\/\//i.test(imageUrl))return imageUrl;
+ return MEDAXIS_API_BASE_URL.replace(/\/api$/,"")+imageUrl;
 }
 async function loadCirculars(){
  const admin=document.getElementById("circularAdminList"),home=document.getElementById("homeCircularList");
@@ -1073,7 +1073,7 @@ function renderCirculars(){
  const home=document.getElementById("homeCircularList"),admin=document.getElementById("circularAdminList");
  if(home){
   if(active.length){
-   const tickerItems=active.map(c=>'<span class="ticker-item"><strong>'+esc(c.title)+'</strong><span> — '+esc(c.message).replace(/\\n/g," ")+'</span><span class="ticker-separator">•</span></span>').join("");
+   const tickerItems=active.map(c=>'<span class="ticker-item"><strong>'+esc(c.title)+'</strong><span> — '+esc(c.message).replace(/\n/g," ")+'</span><span class="ticker-separator">•</span></span>').join("");
    home.innerHTML=tickerItems+tickerItems;
    home.style.animation="";
   }else{
