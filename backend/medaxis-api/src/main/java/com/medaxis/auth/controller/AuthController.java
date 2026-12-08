@@ -16,6 +16,7 @@ import com.medaxis.auth.security.MedAxisUserDetailsService;
 import jakarta.validation.Valid;
 
 @RestController
+@org.springframework.web.bind.annotation.CrossOrigin(origins = {"https://ksnrd.github.io", "http://localhost:5500", "http://127.0.0.1:5500"})
 @RequestMapping("/api/auth")
 public class AuthController {
     private final AuthenticationManager authenticationManager;
