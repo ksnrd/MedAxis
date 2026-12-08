@@ -924,6 +924,7 @@ function loadRegistrationDoctors(){
  if(doctors.some(d=>String(d.id)===String(selected)))select.value=selected;
 }
 function resetForm(){document.getElementById("patientForm").reset();registrationIdentityRecords=[];renderRegistrationIdentities();document.querySelectorAll(".reg-payment-mode").forEach(x=>x.checked=x.value==="Cash");renderRegistrationPaymentRows();document.getElementById("registrationEncounterFields").classList.add("hidden");document.getElementById("country").value="";document.getElementById("state").innerHTML='<option value="">-- Select State --</option>';document.getElementById("state").disabled=true;document.getElementById("city").innerHTML='<option value="">-- Select City --</option>';document.getElementById("city").disabled=true;document.getElementById("formAlert").style.display="none";editingMrn=null;editingPatientId=null;document.getElementById("formHeading").textContent="Patient Registration";document.getElementById("formTag").textContent="NEW REGISTRATION";document.getElementById("saveButton").textContent="Register Patient";document.getElementById("cancelEdit").classList.add("hidden")}
+let registrationIdentityRecords=[];
 renderRegistrationPaymentRows();renderRegistrationIdentities();
 document.getElementById("patientForm").addEventListener("submit",async function(e){
  e.preventDefault();const p=readForm();const registrationPayment=getRegistrationPaymentDetails();
@@ -965,7 +966,6 @@ document.getElementById("patientForm").addEventListener("submit",async function(
 });
 
 
-let registrationIdentityRecords=[];
 function renderRegistrationIdentities(){
  const body=document.getElementById("registrationIdentityRows"),empty=document.getElementById("registrationIdentityEmpty");
  if(!body)return;
