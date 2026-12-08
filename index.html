@@ -584,9 +584,12 @@ function openDetails(mrn){
  const items=[["Date of Birth",formatDate(p.dob)],["Gender",p.gender],["Blood Group",p.bloodGroup],["Marital Status",p.maritalStatus],["Mobile Number",p.mobile],["Email",p.email],["Address",p.address],["Country",p.country],["State",p.state],["City",p.city],["PIN Code",p.pinCode],["Post Office / Area",p.postOffice],["Emergency Contact",p.emergencyName],["Emergency Mobile",p.emergencyMobile],["Relationship",p.relationship],["Registered On",formatDate(p.registeredAt)]];
  document.getElementById("detailGrid").innerHTML=items.map(([k,v])=>'<div class="detail-item"><div class="detail-label">'+esc(k)+'</div><div class="detail-value">'+esc(v||"—")+'</div></div>').join("");
  document.getElementById("editPatientBtn").onclick=()=>editPatient(mrn);showView("details");
- document.getElementById("medicalHistoryForm").classList.add("hidden");document.getElementById("medicalHistoryRows").innerHTML="";
- document.getElementById("medicalHistoryEmpty").classList.remove("hidden");document.getElementById("medicalHistoryEmpty").textContent="Medical History will be connected to the Java backend in the next migration phase.";
- document.getElementById("medicalHistoryCount").textContent="NOT YET MIGRATED";document.getElementById("medicalHistoryAlert").style.display="none";
+ document.getElementById("medicalHistoryForm").classList.remove("hidden");
+ document.getElementById("medicalHistoryRows").innerHTML="";
+ document.getElementById("medicalHistoryEmpty").classList.remove("hidden");document.getElementById("medicalHistoryEmpty").textContent="No medical history recorded for this patient.";
+ document.getElementById("medicalHistoryCount").textContent="0 RECORDS";document.getElementById("medicalHistoryAlert").style.display="none";
+ document.getElementById("historyDate").value=new Date().toISOString().slice(0,10);
+ loadPatientMedicalHistory(p.id);
 }
 function editPatient(mrn){
  const p=apiPatientCache.find(x=>x.mrn===mrn);if(!p)return;editingPatientId=p.id;editingMrn=p.mrn;setForm(p);setLocationFields(p);
@@ -598,12 +601,16 @@ async function loadPatientMedicalHistory(patientId){
  currentMedicalHistoryPatientId=patientId;
  const rows=document.getElementById("medicalHistoryRows"),empty=document.getElementById("medicalHistoryEmpty");
  rows.innerHTML='<tr><td colspan="5">Loading medical history...</td></tr>';empty.classList.add("hidden");
- const {data,error}=await window.medaxisSupabase.from("patient_medical_history").select("id,patient_id,history_type,title,description,recorded_date,created_at").eq("patient_id",patientId).order("recorded_date",{ascending:false}).order("created_at",{ascending:false});
- if(error){rows.innerHTML="";document.getElementById("medicalHistoryAlert").className="alert error";document.getElementById("medicalHistoryAlert").textContent="Unable to load medical history: "+error.message;document.getElementById("medicalHistoryAlert").style.display="block";return;}
- document.getElementById("medicalHistoryAlert").style.display="none";
- document.getElementById("medicalHistoryCount").textContent=(data||[]).length+" RECORDS";
- rows.innerHTML=(data||[]).map(x=>'<tr><td>'+esc(x.history_type)+'</td><td><strong>'+esc(x.title)+'</strong></td><td>'+formatDate(x.recorded_date)+'</td><td>'+esc(x.description||"—")+'</td><td>'+formatDate(x.created_at)+'</td></tr>').join("");
- empty.classList.toggle("hidden",(data||[]).length>0);
+ try{
+  const data=await apiRequest("/patients/"+encodeURIComponent(patientId)+"/medical-history");
+  document.getElementById("medicalHistoryAlert").style.display="none";
+  document.getElementById("medicalHistoryCount").textContent=(data||[]).length+" RECORDS";
+  rows.innerHTML=(data||[]).map(x=>'<tr><td>'+esc(x.historyType)+'</td><td><strong>'+esc(x.title)+'</strong></td><td>'+formatDate(x.recordedDate)+'</td><td>'+esc(x.description||"—")+'</td><td>'+formatDate(x.createdAt)+'</td></tr>').join("");
+  empty.classList.toggle("hidden",(data||[]).length>0);
+ }catch(error){
+  rows.innerHTML="";empty.classList.remove("hidden");empty.textContent="Unable to load medical history.";
+  showMedicalHistoryAlert("error","Unable to load medical history: "+error.message);
+ }
 }
 document.getElementById("medicalHistoryForm").addEventListener("submit",async function(e){
  e.preventDefault();
@@ -612,8 +619,10 @@ document.getElementById("medicalHistoryForm").addEventListener("submit",async fu
  if(!historyType||!title){showMedicalHistoryAlert("error","Please select a history type and enter a condition or item.");return;}
  const button=document.getElementById("saveHistoryButton");button.disabled=true;button.textContent="Saving...";
  try{
-  const {error}=await window.medaxisSupabase.from("patient_medical_history").insert({patient_id:currentMedicalHistoryPatientId,history_type:historyType,title,description:document.getElementById("historyDescription").value.trim()||null,recorded_date:document.getElementById("historyDate").value||null});
-  if(error)throw error;
+  await apiRequest("/patients/"+encodeURIComponent(currentMedicalHistoryPatientId)+"/medical-history",{method:"POST",body:JSON.stringify({
+   historyType,title,description:document.getElementById("historyDescription").value.trim()||null,
+   recordedDate:document.getElementById("historyDate").value||null
+  })});
   this.reset();document.getElementById("historyDate").value=new Date().toISOString().slice(0,10);
   showMedicalHistoryAlert("success","Medical history saved successfully.");
   await loadPatientMedicalHistory(currentMedicalHistoryPatientId);
