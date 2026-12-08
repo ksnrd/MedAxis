@@ -179,7 +179,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <div class="panel"><div class="toolbar"><input class="search" id="patientSearch" placeholder="Search by MRN, name or mobile number..." oninput="renderPatients()"><span class="tag" id="patientCount">0 PATIENTS</span></div><div class="table-wrap"><table><thead><tr><th>MRN</th><th>Patient Name</th><th>Gender</th><th>Date of Birth</th><th>Mobile</th><th>Action</th></tr></thead><tbody id="patientRows"></tbody></table></div><div id="patientEmpty" class="empty">No matching patients found.</div></div>
 </section>
 <section id="detailsView" class="hidden">
-<div class="page-head"><div><h1>Patient Details</h1><p class="subtitle">Patient demographic information and visit history.</p></div><div><button class="btn btn-light" onclick="showView('patients')">← Back to Search</button> <button class="btn btn-primary" id="editPatientBtn">Edit Patient</button></div></div>
+<div class="page-head"><div><h1>Patient Details</h1><p class="subtitle">Patient demographic information and visit history.</p></div><div><button class="btn btn-light" onclick="showView('patients')">← Back to Search</button> <button class="btn btn-outline" type="button" onclick="downloadPatientRegistrationPdf(selectedMrn)">↓ Download Registration PDF</button> <button class="btn btn-primary" id="editPatientBtn">Edit Patient</button></div></div>
 <div class="panel"><div class="panel-head"><h2 id="detailName">Patient</h2><span class="tag" id="detailMrn">MRN</span></div><div class="detail-grid" id="detailGrid"></div></div>
 <div class="panel"><div class="panel-head"><h2>Patient Medical History</h2><span class="tag" id="medicalHistoryCount">0 RECORDS</span></div>
 <div id="medicalHistoryAlert" class="alert"></div>
@@ -356,6 +356,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 </section>
 <footer class="notice">MedAxis Patient Management · Frontend prototype</footer>
 </main></div>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./supabase-config.js"></script>
 <script>
@@ -656,7 +657,7 @@ document.getElementById("patientForm").addEventListener("submit",async function(
  try{
   const row=await apiRequest(wasEditing?("/patients/"+encodeURIComponent(editingPatientId)):"/patients",{method:wasEditing?"PUT":"POST",body:JSON.stringify(patientApiPayload(p))});
   const saved=mapPatientFromApi(row),index=apiPatientCache.findIndex(x=>x.id===saved.id);if(index>=0)apiPatientCache[index]=saved;else apiPatientCache.unshift(saved);
-  resetForm();renderDashboard();await renderPatients();showView("details");openDetails(saved.mrn);
+  resetForm();renderDashboard();await renderPatients();showView("details");openDetails(saved.mrn);if(!wasEditing)downloadPatientRegistrationPdf(saved.mrn);
  }catch(error){alertForm("error","Unable to save patient: "+(error.message||"Please try again."));}
  finally{button.disabled=false;button.textContent=wasEditing?"Update Patient":"Register Patient";}
 });
@@ -674,6 +675,53 @@ function renderPatientRows(rows){
 async function renderPatients(){
  const term=document.getElementById("patientSearch").value||"";document.getElementById("patientRows").innerHTML='<tr><td colspan="6">Searching patients...</td></tr>';
  try{await searchApiPatients(term);}catch(error){document.getElementById("patientRows").innerHTML='<tr><td colspan="6">Unable to search patients: '+esc(error.message)+'</td></tr>';document.getElementById("patientEmpty").classList.add("hidden");}
+}
+function downloadPatientRegistrationPdf(mrn){
+ const patient=apiPatientCache.find(x=>String(x.mrn)===String(mrn));
+ if(!patient){alert("Patient details are not available. Please reopen the patient record and try again.");return;}
+ if(!window.jspdf||!window.jspdf.jsPDF){alert("PDF generator could not be loaded. Please check your internet connection and try again.");return;}
+ const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4"});
+ const pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight(),left=16,right=16;
+ let y=18;
+ const fullName=patientName(patient);
+ const safeFile=(patient.mrn||"patient").replace(/[^a-z0-9_-]/gi,"_");
+ doc.setFillColor(23,107,135);doc.rect(0,0,pageWidth,31,"F");
+ doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(19);doc.text("MedAxis",left,13);
+ doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text("Hospital Information Management System",left,20);
+ doc.setFont("helvetica","bold");doc.setFontSize(12);doc.text("PATIENT REGISTRATION",pageWidth-right,17,{align:"right"});
+ doc.setTextColor(29,41,53);y=42;
+ doc.setFont("helvetica","bold");doc.setFontSize(14);doc.text(fullName||"Patient",left,y);
+ doc.setFontSize(10);doc.setTextColor(23,107,135);doc.text("MRN: "+(patient.mrn||"—"),pageWidth-right,y,{align:"right"});
+ y+=8;doc.setDrawColor(220,229,235);doc.line(left,y,pageWidth-right,y);y+=8;
+ const sections=[
+  {title:"Personal Information",items:[["First Name",patient.firstName],["Middle Name",patient.middleName],["Last Name",patient.lastName],["Date of Birth",patient.dob],["Gender",patient.gender],["Blood Group",patient.bloodGroup],["Marital Status",patient.maritalStatus]]},
+  {title:"Contact Information",items:[["Mobile Number",patient.mobile],["Email Address",patient.email],["Address",patient.address],["Post Office / Area",patient.postOffice],["City",patient.city],["State",patient.state],["PIN Code",patient.pinCode],["Country",patient.country]]},
+  {title:"Emergency Contact",items:[["Contact Name",patient.emergencyName],["Mobile Number",patient.emergencyMobile],["Relationship",patient.relationship]]},
+  {title:"Registration Details",items:[["MRN",patient.mrn],["Registered On",patient.registeredAt?new Date(patient.registeredAt).toLocaleString():""]]}
+ ];
+ function ensureSpace(height){if(y+height>pageHeight-19){doc.addPage();y=20;}}
+ sections.forEach(section=>{
+  ensureSpace(15);
+  doc.setFillColor(234,244,247);doc.roundedRect(left,y,pageWidth-left-right,8,1.5,1.5,"F");
+  doc.setTextColor(16,83,107);doc.setFont("helvetica","bold");doc.setFontSize(10);doc.text(section.title,left+3,y+5.5);y+=13;
+  section.items.forEach(([label,value])=>{
+   const shown=value===null||value===undefined||String(value).trim()===""?"—":String(value);
+   const lines=doc.splitTextToSize(shown,pageWidth-left-right-48);
+   const height=Math.max(7,lines.length*4.5);
+   ensureSpace(height+2);
+   doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(100,116,132);doc.text(label,left+1,y);
+   doc.setFont("helvetica","normal");doc.setTextColor(29,41,53);doc.text(lines,left+48,y);
+   y+=height;doc.setDrawColor(237,241,244);doc.line(left,y-1,pageWidth-right,y-1);
+  });
+  y+=5;
+ });
+ const pages=doc.internal.getNumberOfPages();
+ for(let page=1;page<=pages;page++){
+  doc.setPage(page);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(120,133,144);
+  doc.text("Computer-generated patient registration record",left,pageHeight-9);
+  doc.text("Page "+page+" of "+pages,pageWidth-right,pageHeight-9,{align:"right"});
+ }
+ doc.save("MedAxis_Patient_Registration_"+safeFile+".pdf");
 }
 function openDetails(mrn){
  const p=apiPatientCache.find(x=>x.mrn===mrn);if(!p)return;selectedMrn=mrn;
