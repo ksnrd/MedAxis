@@ -730,11 +730,11 @@ async function apiRequest(path,options={}){
  if(!response.ok)throw new Error(body?.message||body?.error||("HTTP "+response.status));
  return body;
 }
-async function loadApiPatients(){apiPatientCache=(await apiRequest("/patients")||[]).map(mapPatientFromApi);}
+async function loadApiPatients(){apiPatientCache=(await apiRequest("/patients")||[]).map(mapPatientFromApi);window.apiPatientCache=apiPatientCache;}
 async function searchApiPatients(term=""){
  const requestId=++patientSearchRequest,rows=await apiRequest("/patients"+(term.trim()?"?q="+encodeURIComponent(term.trim()):""));
  if(requestId!==patientSearchRequest)return;
- apiPatientCache=(rows||[]).map(mapPatientFromApi);renderPatientRows(apiPatientCache);
+ apiPatientCache=(rows||[]).map(mapPatientFromApi);window.apiPatientCache=apiPatientCache;renderPatientRows(apiPatientCache);
 }
 
 const LOCATION_API="https://countriesnow.space/api/v0.1";
