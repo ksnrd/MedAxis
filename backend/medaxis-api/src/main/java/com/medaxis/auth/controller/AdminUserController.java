@@ -57,7 +57,8 @@ public class AdminUserController {
             SELECT u.id, u.email, u.full_name, u.is_active, u.created_at, u.updated_at,
                    u.doctor_id, doc.name AS doctor_name,\n                   COALESCE(array_agg(r.role) FILTER (WHERE r.role IS NOT NULL), ARRAY[]::varchar[]) AS roles
             FROM app_users u LEFT JOIN app_user_roles r ON r.user_id = u.id
-            GROUP BY u.id ORDER BY LOWER(u.full_name), LOWER(u.email)
+            LEFT JOIN doctors doc ON doc.id=u.doctor_id
+            GROUP BY u.id, doc.name ORDER BY LOWER(u.full_name), LOWER(u.email)
             """, (rs, rowNum) -> {
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("id", rs.getObject("id", UUID.class));
@@ -75,11 +76,12 @@ public class AdminUserController {
     @Transactional
     public ResponseEntity<?> createUser(@Valid @RequestBody CreateUserRequest request) {
         List<String> roles = validateRoles(request.roles());
+        validateDoctorLink(roles, request.doctorId());
         UUID id = UUID.randomUUID();
         try {
             jdbc.update("""
-                INSERT INTO app_users(id, email, password_hash, full_name, is_active)
-                VALUES (?, ?, ?, ?, TRUE)
+                INSERT INTO app_users(id, email, password_hash, full_name, is_active, doctor_id)
+                VALUES (?, ?, ?, ?, TRUE, ?)
                 """, id, request.email().trim().toLowerCase(),
                 passwordEncoder.encode(request.password()), request.fullName().trim(), request.doctorId());
         } catch (DuplicateKeyException ex) {
@@ -88,7 +90,7 @@ public class AdminUserController {
         replaceRoles(id, roles);
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
             "id", id, "email", request.email().trim().toLowerCase(),
-            "fullName", request.fullName().trim(), "active", true, "roles", roles, "doctorId", request.doctorId()));
+            "fullName", request.fullName().trim(), "active", true, "roles", roles));
     }
 
     @PutMapping("/{id}")
@@ -96,13 +98,14 @@ public class AdminUserController {
     public Map<String, Object> updateUser(@PathVariable UUID id,
                                            @Valid @RequestBody UpdateUserRequest request) {
         List<String> roles = validateRoles(request.roles());
+        validateDoctorLink(roles, request.doctorId());
         requireUser(id);
         boolean removesAdmin = isActiveAdministrator(id)
             && (!request.active() || !roles.contains("Administrator"));
         if (removesAdmin) ensureAnotherActiveAdministratorExists(id);
         try {
             jdbc.update("""
-                UPDATE app_users SET email=?, full_name=?, is_active=?, updated_at=CURRENT_TIMESTAMP
+                UPDATE app_users SET email=?, full_name=?, is_active=?, doctor_id=?, updated_at=CURRENT_TIMESTAMP
                 WHERE id=?
                 """, request.email().trim().toLowerCase(), request.fullName().trim(), request.active(), request.doctorId(), id);
         } catch (DuplicateKeyException ex) {
@@ -110,7 +113,7 @@ public class AdminUserController {
         }
         replaceRoles(id, roles);
         return Map.of("id", id, "email", request.email().trim().toLowerCase(),
-            "fullName", request.fullName().trim(), "active", request.active(), "roles", roles, "doctorId", request.doctorId());
+            "fullName", request.fullName().trim(), "active", request.active(), "roles", roles);
     }
 
     @PatchMapping("/{id}/status")
