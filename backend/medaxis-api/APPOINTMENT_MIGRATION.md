@@ -67,7 +67,7 @@ The CSV files contain patient information. Keep them outside the repository and 
 
 ## 6. Patient medical history migration
 
-The patient medical history module now uses the Java API and PostgreSQL. The source Supabase table is `patient_medical_history`.
+The patient medical history module now uses the Java API and PostgreSQL. The medical-history CSV can be imported on its own; the previously migrated patient records are already in PostgreSQL. The source Supabase table is `patient_medical_history`.
 
 Export its existing rows from the Supabase Table Editor as CSV, including these columns:
 `id`, `patient_id`, `history_type`, `title`, `description`, `recorded_date`, `created_at`.
@@ -76,7 +76,7 @@ Keep the export outside the repository (for example, in Downloads). After the ba
 
 ```cmd
 set DB_URL=postgresql://medaxis:medaxis_local_only@localhost:5432/medaxis
-py scripts\\import_supabase_exports.py --patients "%USERPROFILE%\\Downloads\\patients_rows.csv" --appointments "%USERPROFILE%\\Downloads\\appointments_rows.csv" --schedules "%USERPROFILE%\\Downloads\\doctor_schedules_rows.csv" --medical-history "%USERPROFILE%\\Downloads\\patient_medical_history_rows.csv"
+py scripts\\import_supabase_exports.py --medical-history "%USERPROFILE%\\Downloads\\patient_medical_history_rows.csv"
 ```
 
 The medical history import preserves source UUIDs, patient UUIDs, type, title, description, recorded date and creation timestamp. It verifies existing IDs and rolls back the transaction if a source record conflicts. The CSV remains local and is not committed to GitHub.
