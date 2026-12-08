@@ -54,6 +54,26 @@ public class PharmacyMasterController {
         @NotNull @DecimalMin("0.000") BigDecimal reorderLevel
     ) {}
 
+    @GetMapping("/units")
+    public List<Map<String, Object>> listUnits() {
+        return jdbc.queryForList("""
+            SELECT id, name, abbreviation
+            FROM pharmacy_units
+            WHERE is_active = TRUE
+            ORDER BY LOWER(name)
+            """);
+    }
+
+    @GetMapping("/manufacturers")
+    public List<Map<String, Object>> listManufacturers() {
+        return jdbc.queryForList("""
+            SELECT id, name
+            FROM pharmacy_manufacturers
+            WHERE is_active = TRUE
+            ORDER BY LOWER(name)
+            """);
+    }
+
     @GetMapping("/categories")
     public List<Map<String, Object>> listCategories(
             @RequestParam(defaultValue = "false") boolean includeInactive) {
