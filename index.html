@@ -1081,7 +1081,11 @@ function renderCirculars(){
    home.style.animation="none";
   }
  }
- if(admin)admin.innerHTML=circularCache.length?circularCache.map(c=>'<div class="circular-row"><div><strong>'+esc(c.title)+'</strong><div class="subtitle" style="white-space:pre-wrap">'+esc(c.message)+'</div>'+(c.image_url?'<img class="circular-admin-image" src="'+esc(circularImageSource(c.image_url))+'" alt="'+esc(c.title)+'">':'')+'<div class="announcement-meta">Published '+formatDate(c.created_at)+(c.expiry_date?' · Expires '+formatDate(c.expiry_date):'')+'</div></div><button class="btn btn-outline btn-small" onclick="deleteCircular(\\''+esc(c.id)+'\\')">Delete</button></div>').join(""):'<div class="empty">No circulars published yet.</div>';
+ if(admin){
+  admin.innerHTML=circularCache.length
+   ? circularCache.map(c=>'<div class="circular-row"><div><strong>'+esc(c.title)+'</strong><div class="subtitle" style="white-space:pre-wrap">'+esc(c.message)+'</div>'+(c.image_url?'<img class="circular-admin-image" src="'+esc(circularImageSource(c.image_url))+'" alt="'+esc(c.title)+'">':'')+'<div class="announcement-meta">Published '+formatDate(c.created_at)+(c.expiry_date?' · Expires '+formatDate(c.expiry_date):'')+'</div></div><button class="btn btn-outline btn-small" onclick="deleteCircular(\\''+esc(c.id)+'\\')">Delete</button></div>').join("")
+   : '<div class="empty">No circulars published yet.</div>';
+ }
 }
 document.getElementById("circularForm").addEventListener("submit",async function(e){
  e.preventDefault();
