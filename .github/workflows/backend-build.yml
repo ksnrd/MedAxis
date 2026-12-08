@@ -2,7 +2,7 @@ name: Backend Build
 
 on:
   push:
-    branches: ["main", "feature/doctor-workbench"]
+    branches: ["main", "feature/doctor-workbench", "feature/pharmacy"]
     paths:
       - "backend/medaxis-api/**"
       - ".github/workflows/backend-build.yml"
