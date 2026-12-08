@@ -13,6 +13,7 @@ let inventory=JSON.parse(localStorage.getItem("medaxis_demo_pharmacy_inventory")
 let cart=[],selectedPatient=null,lastBill=null;
 let history=JSON.parse(localStorage.getItem("medaxis_demo_pharmacy_bills")||"[]");
 const money=n=>"₹"+Number(n||0).toFixed(2);
+const pdfMoney=n=>"INR "+Number(n||0).toFixed(2);
 const byId=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const patientName=p=>[p.firstName,p.middleName,p.lastName].filter(Boolean).join(" ");
@@ -82,8 +83,8 @@ function downloadBill(){
  doc.setFontSize(20);doc.setTextColor(23,107,135);doc.text("MedAxis",14,18);doc.setTextColor(29,41,53);doc.setFontSize(13);doc.text("PHARMACY BILL",14,28);
  doc.setFontSize(10);doc.text("Bill No: "+b.id,14,38);doc.text("Date: "+new Date(b.date).toLocaleString(),14,44);doc.text("Patient: "+b.patient.name,14,52);doc.text("MRN: "+b.patient.mrn,14,58);
  let y=72;doc.setFont("helvetica","bold");doc.text("Medicine",14,y);doc.text("Batch",85,y);doc.text("Qty",125,y);doc.text("Rate",145,y);doc.text("Amount",175,y,{align:"right"});y+=7;doc.setFont("helvetica","normal");
- b.items.forEach(m=>{if(y>270){doc.addPage();y=20;}doc.text(m.name.slice(0,32),14,y);doc.text(m.batch,85,y);doc.text(String(m.qty),125,y);doc.text(money(m.price),145,y);doc.text(money(m.amount),175,y,{align:"right"});y+=8;});
- y+=8;doc.setFont("helvetica","bold");doc.text("Total: "+money(b.total),175,y,{align:"right"});doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("Demo bill only - Not a tax invoice or proof of payment.",14,285);doc.save(b.id+".pdf");
+ b.items.forEach(m=>{if(y>270){doc.addPage();y=20;}doc.text(m.name.slice(0,32),14,y);doc.text(m.batch,85,y);doc.text(String(m.qty),125,y);doc.text(pdfMoney(m.price),145,y);doc.text(pdfMoney(m.amount),175,y,{align:"right"});y+=8;});
+ y+=8;doc.setFont("helvetica","bold");doc.text("Total: "+pdfMoney(b.total),175,y,{align:"right"});doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("Demo bill only - Not a tax invoice or proof of payment.",14,285);doc.save(b.id+".pdf");
 }
 function printBill(){
  if(!lastBill)return;const w=window.open("","_blank","width=850,height=700");if(!w){alertBox("error","Please allow pop-ups to print the bill.");return;}
