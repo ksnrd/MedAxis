@@ -5,9 +5,10 @@ CREATE TABLE app_users (
     full_name VARCHAR(160) NOT NULL,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_app_users_email UNIQUE (LOWER(email))
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE UNIQUE INDEX uq_app_users_email_lower ON app_users (LOWER(email));
 
 CREATE TABLE app_user_roles (
     user_id UUID NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
