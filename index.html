@@ -102,6 +102,22 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 
 
 
+
+.payment-demo-note{padding:10px 12px;border:1px solid #f0d89b;background:#fff8e8;color:#785b18;border-radius:8px;font-size:12px;margin:10px 0 14px}
+.payment-fee-row{display:grid;grid-template-columns:repeat(2,minmax(180px,1fr));gap:14px;max-width:650px}
+.payment-mode-bar{display:flex;align-items:center;gap:13px;flex-wrap:wrap;padding:12px;background:#eaf1fa;border:1px solid #c7d4e4;margin:10px 0 8px}
+.payment-mode-bar label{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;margin:0}
+.payment-table-wrap{max-width:760px}
+.payment-table{width:100%;border-collapse:collapse}
+.payment-table th,.payment-table td{border:1px solid #c8c8c8;padding:8px;text-align:left}
+.payment-table input{width:120px;max-width:100%;text-align:right;padding:7px}
+.payment-table select{padding:7px}
+.payment-summary{display:grid;grid-template-columns:repeat(3,minmax(160px,1fr));gap:14px;margin-top:16px}
+.payment-summary>div{display:grid;gap:5px}
+.payment-summary label{font-weight:700}
+.payment-summary input{background:#fffbd0;text-align:right;font-weight:700;padding:7px;border:1px solid #c8c8c8}
+@media(max-width:700px){.payment-summary,.payment-fee-row{grid-template-columns:1fr}.payment-mode-bar{align-items:flex-start}.payment-table-wrap{overflow-x:auto}}
+
 @media print {
   body * { visibility: hidden !important; }
   #dwConsultationPanel, #dwConsultationPanel * { visibility: visible !important; }
@@ -210,6 +226,30 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 <div class="field"><label for="regVisitDate">Visit Date <span class="required">*</span></label><input id="regVisitDate" type="date"></div>
 <div class="field full"><label for="regRemarks">Remarks</label><textarea id="regRemarks" placeholder="Optional visit notes"></textarea></div>
 </div></section>
+
+<section class="section" id="registrationPaymentSection">
+ <h2><span class="section-num">5</span> Payment Details</h2>
+ <div class="payment-demo-note">Enter the registration fee manually for now. Payment details are a prototype and are saved in this browser only; database payment posting and receipt numbering can be configured later.</div>
+ <div class="payment-fee-row">
+  <div class="field"><label for="registrationFee">Registration Fee (INR)</label><input id="registrationFee" type="number" min="0" step="0.01" value="0" oninput="calculateRegistrationPayment()"></div>
+  <div class="field"><label for="registrationCurrency">Currency</label><select id="registrationCurrency" onchange="calculateRegistrationPayment()"><option value="INR">Rupee (INR)</option></select></div>
+ </div>
+ <div class="payment-mode-bar"><strong>Payment Mode</strong>
+  <label><input type="checkbox" class="reg-payment-mode" value="Bank Transfer" onchange="renderRegistrationPaymentRows()"> Bank Transfer</label>
+  <label><input type="checkbox" class="reg-payment-mode" value="Card" onchange="renderRegistrationPaymentRows()"> Card</label>
+  <label><input type="checkbox" class="reg-payment-mode" value="Cash" onchange="renderRegistrationPaymentRows()" checked> Cash</label>
+  <label><input type="checkbox" class="reg-payment-mode" value="Cheque" onchange="renderRegistrationPaymentRows()"> Cheque</label>
+  <label><input type="checkbox" class="reg-payment-mode" value="Demand Draft" onchange="renderRegistrationPaymentRows()"> Demand Draft</label>
+  <label><input type="checkbox" class="reg-payment-mode" value="PED" onchange="renderRegistrationPaymentRows()"> PED</label>
+  <label><input type="checkbox" class="reg-payment-mode" value="eWallet" onchange="renderRegistrationPaymentRows()"> eWallet</label>
+ </div>
+ <div class="table-wrap payment-table-wrap"><table class="payment-table"><thead><tr><th>Payment Type</th><th>Amount Collected</th><th>Currency</th><th>Amount in Base Currency</th></tr></thead><tbody id="registrationPaymentRows"></tbody></table></div>
+ <div class="payment-summary">
+  <div><label for="registrationCollectedTotal">Total Amount Collected</label><input id="registrationCollectedTotal" readonly value="0.00"></div>
+  <div><label for="registrationBalance">Balance Due</label><input id="registrationBalance" readonly value="0.00"></div>
+  <div><label for="registrationChange">Amount To Be Returned</label><input id="registrationChange" readonly value="0.00"></div>
+ </div>
+</section>
 <div class="actions"><button type="button" class="btn btn-light" onclick="resetForm()">Clear</button><button type="button" class="btn btn-light hidden" id="cancelEdit" onclick="resetForm();showView('patients')">Cancel</button><button type="submit" class="btn btn-primary" id="saveButton">Register Patient</button></div>
 </form></div>
 </section>
@@ -861,9 +901,10 @@ function loadRegistrationDoctors(){
  select.innerHTML='<option value="">-- Select Doctor --</option>'+doctors.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
  if(doctors.some(d=>String(d.id)===String(selected)))select.value=selected;
 }
-function resetForm(){document.getElementById("patientForm").reset();document.getElementById("registrationEncounterFields").classList.add("hidden");document.getElementById("country").value="";document.getElementById("state").innerHTML='<option value="">-- Select State --</option>';document.getElementById("state").disabled=true;document.getElementById("city").innerHTML='<option value="">-- Select City --</option>';document.getElementById("city").disabled=true;document.getElementById("formAlert").style.display="none";editingMrn=null;editingPatientId=null;document.getElementById("formHeading").textContent="Patient Registration";document.getElementById("formTag").textContent="NEW REGISTRATION";document.getElementById("saveButton").textContent="Register Patient";document.getElementById("cancelEdit").classList.add("hidden")}
+function resetForm(){document.getElementById("patientForm").reset();document.querySelectorAll(".reg-payment-mode").forEach(x=>x.checked=x.value==="Cash");renderRegistrationPaymentRows();document.getElementById("registrationEncounterFields").classList.add("hidden");document.getElementById("country").value="";document.getElementById("state").innerHTML='<option value="">-- Select State --</option>';document.getElementById("state").disabled=true;document.getElementById("city").innerHTML='<option value="">-- Select City --</option>';document.getElementById("city").disabled=true;document.getElementById("formAlert").style.display="none";editingMrn=null;editingPatientId=null;document.getElementById("formHeading").textContent="Patient Registration";document.getElementById("formTag").textContent="NEW REGISTRATION";document.getElementById("saveButton").textContent="Register Patient";document.getElementById("cancelEdit").classList.add("hidden")}
+renderRegistrationPaymentRows();
 document.getElementById("patientForm").addEventListener("submit",async function(e){
- e.preventDefault();const p=readForm();
+ e.preventDefault();const p=readForm();const registrationPayment=getRegistrationPaymentDetails();
  if(!p.firstName||!p.lastName||!p.dob||!p.gender||!p.mobile||!p.address){alertForm("error","Please fill in all mandatory fields marked with *.");return}
  if(!/^[0-9]{10}$/.test(p.mobile)){alertForm("error","Please enter a valid 10-digit mobile number.");return}
  if(p.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)){alertForm("error","Please enter a valid email address.");return}
@@ -880,6 +921,7 @@ document.getElementById("patientForm").addEventListener("submit",async function(
  try{
   const row=await apiRequest(wasEditing?("/patients/"+encodeURIComponent(editingPatientId)):"/patients",{method:wasEditing?"PUT":"POST",body:JSON.stringify(patientApiPayload(p))});
   const saved=mapPatientFromApi(row),index=apiPatientCache.findIndex(x=>x.id===saved.id);if(index>=0)apiPatientCache[index]=saved;else apiPatientCache.unshift(saved);
+  if(!wasEditing)saveRegistrationPaymentLocally(saved.mrn,registrationPayment);
   let encounterMessage="";
   if(createEncounter){
    try{
@@ -895,6 +937,44 @@ document.getElementById("patientForm").addEventListener("submit",async function(
  }catch(error){alertForm("error","Unable to save patient: "+(error.message||"Please try again."));}
  finally{button.disabled=false;button.textContent=wasEditing?"Update Patient":"Register Patient";}
 });
+
+function selectedRegistrationPaymentModes(){return Array.from(document.querySelectorAll(".reg-payment-mode:checked")).map(x=>x.value);}
+function renderRegistrationPaymentRows(){
+ const body=document.getElementById("registrationPaymentRows"),modes=selectedRegistrationPaymentModes();
+ body.innerHTML=modes.map(mode=>'<tr><td>'+esc(mode==="Cash"?"Pay by Cash":mode)+'</td><td><input type="number" min="0" step="0.01" class="reg-payment-amount" data-mode="'+esc(mode)+'" id="regPayment_'+mode.replace(/[^a-z0-9]/gi,"")+'" value="0" oninput="calculateRegistrationPayment()"></td><td><select disabled><option>Rupee (INR)</option></select></td><td><input type="text" readonly id="regBase_'+mode.replace(/[^a-z0-9]/gi,"")+'" value="0.00"></td></tr>').join("");
+ calculateRegistrationPayment();
+}
+function calculateRegistrationPayment(){
+ const fee=Math.max(0,Number(document.getElementById("registrationFee")?.value||0));
+ let total=0,cash=0;
+ document.querySelectorAll(".reg-payment-amount").forEach(input=>{
+  const amount=Math.max(0,Number(input.value||0));
+  const mode=input.dataset.mode;
+  total+=amount;
+  if(mode==="Cash")cash+=amount;
+  const key=mode.replace(/[^a-z0-9]/gi,"");
+  const base=document.getElementById("regBase_"+key);
+  if(base)base.value=amount.toFixed(2);
+ });
+ const change=Math.max(0,total-fee),balance=Math.max(0,fee-total);
+ document.getElementById("registrationCollectedTotal").value=total.toFixed(2);
+ document.getElementById("registrationBalance").value=balance.toFixed(2);
+ document.getElementById("registrationChange").value=change.toFixed(2);
+}
+function getRegistrationPaymentDetails(){
+ const fee=Math.max(0,Number(document.getElementById("registrationFee").value||0));
+ const payments=Array.from(document.querySelectorAll(".reg-payment-amount")).map(input=>({mode:input.dataset.mode,amount:Number(input.value||0),currency:"INR",baseAmount:Number(input.value||0)}));
+ const total=payments.reduce((sum,p)=>sum+p.amount,0);
+ return {fee,currency:"INR",payments,totalCollected:total,balanceDue:Math.max(0,fee-total),amountToBeReturned:Math.max(0,total-fee)};
+}
+function saveRegistrationPaymentLocally(mrn,payment){
+ if(!payment||(!payment.fee&&!payment.totalCollected))return;
+ const key="medaxis_demo_registration_payments";
+ const records=JSON.parse(localStorage.getItem(key)||"[]");
+ records.unshift({mrn,createdAt:new Date().toISOString(),...payment});
+ localStorage.setItem(key,JSON.stringify(records));
+}
+
 function renderDashboard(){
  const rows=apiPatientCache;
  document.getElementById("totalPatients").textContent=rows.length;document.getElementById("malePatients").textContent=rows.filter(p=>p.gender==="Male").length;document.getElementById("femalePatients").textContent=rows.filter(p=>p.gender==="Female").length;
