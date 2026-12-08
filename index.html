@@ -633,17 +633,17 @@ function toggleRegistrationEncounter(){
  document.getElementById("registrationEncounterFields").classList.toggle("hidden",!enabled);
  if(enabled){
   const dept=document.getElementById("regDepartment"),selected=dept.value;
-  dept.innerHTML='<option value="">-- Select Department --</option>'+departmentCache.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
-  if(departmentCache.some(d=>d.id===selected))dept.value=selected;
+  dept.innerHTML='<option value="">-- Select Department --</option>'+opDepartmentCache.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
+  if(opDepartmentCache.some(d=>String(d.id)===String(selected)))dept.value=selected;
   loadRegistrationDoctors();
   if(!document.getElementById("regVisitDate").value)document.getElementById("regVisitDate").value=new Date().toISOString().slice(0,10);
  }
 }
 function loadRegistrationDoctors(){
  const departmentId=document.getElementById("regDepartment").value,select=document.getElementById("regDoctor"),selected=select.value;
- const doctors=doctorCache.filter(d=>d.department_id===departmentId);
+ const doctors=opDoctorCache.filter(d=>String(d.departmentId)===String(departmentId));
  select.innerHTML='<option value="">-- Select Doctor --</option>'+doctors.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
- if(doctors.some(d=>d.id===selected))select.value=selected;
+ if(doctors.some(d=>String(d.id)===String(selected)))select.value=selected;
 }
 function resetForm(){document.getElementById("patientForm").reset();document.getElementById("registrationEncounterFields").classList.add("hidden");document.getElementById("country").value="";document.getElementById("state").innerHTML='<option value="">-- Select State --</option>';document.getElementById("state").disabled=true;document.getElementById("city").innerHTML='<option value="">-- Select City --</option>';document.getElementById("city").disabled=true;document.getElementById("formAlert").style.display="none";editingMrn=null;editingPatientId=null;document.getElementById("formHeading").textContent="Patient Registration";document.getElementById("formTag").textContent="NEW REGISTRATION";document.getElementById("saveButton").textContent="Register Patient";document.getElementById("cancelEdit").classList.add("hidden")}
 document.getElementById("patientForm").addEventListener("submit",async function(e){
