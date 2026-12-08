@@ -148,7 +148,7 @@ public class CircularController {
             return ResponseEntity.ok()
                 .contentType(mediaType)
                 .cacheControl(CacheControl.noCache())
-                .header(HttpHeaders.X_CONTENT_TYPE_OPTIONS, "nosniff")
+                .header("X-Content-Type-Options", "nosniff")
                 .body(new ByteArrayResource(bytes));
         } catch (IOException | IllegalArgumentException ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Unable to read circular image.");
