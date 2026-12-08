@@ -19,6 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.medaxis.patient.dto.PatientCreateRequest;
+import com.medaxis.patient.dto.PatientIdentityReplaceRequest;
+import com.medaxis.patient.service.PatientIdentityService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.medaxis.patient.entity.Patient;
 import com.medaxis.patient.service.PatientService;
 
@@ -27,9 +30,11 @@ import com.medaxis.patient.service.PatientService;
 @RequestMapping("/api/patients")
 public class PatientController {
     private final PatientService patientService;
+    private final PatientIdentityService patientIdentityService;
 
-    public PatientController(PatientService patientService) {
+    public PatientController(PatientService patientService, PatientIdentityService patientIdentityService) {
         this.patientService = patientService;
+        this.patientIdentityService = patientIdentityService;
     }
 
     @PostMapping
@@ -48,6 +53,19 @@ public class PatientController {
     @GetMapping
     public List<Patient> search(@RequestParam(required = false) String q) {
         return patientService.search(q);
+    }
+
+    @PutMapping("/{id}/identities")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR','RECEPTIONIST')")
+    public List<PatientIdentityService.IdentitySummary> replaceIdentities(
+            @PathVariable UUID id, @Valid @RequestBody PatientIdentityReplaceRequest request) {
+        return patientIdentityService.replace(id, request);
+    }
+
+    @GetMapping("/{id}/identities")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR','RECEPTIONIST')")
+    public List<PatientIdentityService.IdentitySummary> getIdentities(@PathVariable UUID id) {
+        return patientIdentityService.list(id);
     }
 
     @GetMapping("/{id}")
