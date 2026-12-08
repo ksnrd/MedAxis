@@ -102,6 +102,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 <button class="nav-btn" data-view="opregister"><span class="nav-icon">＋</span>OP Registration</button>
 <button class="nav-btn" data-view="opmanagement"><span class="nav-icon">☷</span>OP Visit Management</button>
 <button class="nav-btn" data-view="appointments"><span class="nav-icon">▦</span>Appointment Management</button>
+<button class="nav-btn" data-view="doctorworkbench"><span class="nav-icon">🩺</span>Doctor Workbench</button>
 <button class="nav-btn" data-view="audit"><span class="nav-icon">◷</span>Audit Log</button>
 <button class="nav-btn" data-view="circulars"><span class="nav-icon">📢</span>Manage Circulars</button>
 <button class="nav-btn" data-view="doctorschedule"><span class="nav-icon">◷</span>Doctor Slot Configuration</button>
@@ -226,6 +227,53 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 </div>
 <div class="notice">Appointment availability and booking are managed by the Java API using doctor-specific schedules stored in PostgreSQL.</div>
 </section>
+
+<section id="doctorworkbenchView" class="hidden">
+ <div class="page-head"><div><h1>Doctor Workbench</h1><p class="subtitle">Review today's appointments, open a patient consultation, save clinical notes and print the consultation.</p></div><span class="tag">CLINICAL WORKSPACE</span></div>
+ <div class="cards">
+  <div class="stat"><div class="stat-label">Waiting / Checked-in</div><div class="stat-value" id="dwWaitingCount">0</div></div>
+  <div class="stat"><div class="stat-label">Booked / Confirmed</div><div class="stat-value" id="dwUpcomingCount">0</div></div>
+  <div class="stat"><div class="stat-label">Completed today</div><div class="stat-value" id="dwCompletedCount">0</div></div>
+ </div>
+ <div class="panel" id="dwQueuePanel">
+  <div class="panel-head"><div><h2>My Appointment Queue</h2><p class="subtitle" id="dwDoctorLabel">Appointments assigned to your doctor profile</p></div><button class="btn btn-outline btn-small" onclick="loadDoctorWorkbench()">Refresh</button></div>
+  <div class="toolbar"><input id="dwQueueSearch" class="search" placeholder="Search MRN or patient..." oninput="renderDoctorWorkbenchQueue()"><input id="dwQueueDate" type="date" style="max-width:190px" onchange="loadDoctorWorkbench()"></div>
+  <div class="table-wrap"><table><thead><tr><th>Appointment</th><th>MRN / Patient</th><th>Time</th><th>Reason</th><th>Status</th><th>Consultation</th><th>Action</th></tr></thead><tbody id="dwQueueRows"></tbody></table></div>
+  <div id="dwQueueEmpty" class="empty hidden">No appointments found for this date.</div>
+ </div>
+ <div class="panel hidden" id="dwConsultationPanel" style="margin-top:18px">
+  <div class="panel-head"><div><h2>Patient Consultation</h2><p class="subtitle" id="dwPatientSummary"></p></div><div class="actions"><button type="button" class="btn btn-outline btn-small" onclick="closeDoctorConsultation()">Back to Queue</button><button type="button" class="btn btn-outline btn-small" onclick="printDoctorConsultation()">Print / Save PDF</button></div></div>
+  <div id="dwAlert" class="alert"></div>
+  <div class="panel" style="background:#f7fafc"><h3>Patient Details & Medical History</h3><div class="detail-grid" id="dwPatientDetails"></div><div class="table-wrap"><table><thead><tr><th>Type</th><th>Condition / Item</th><th>Date</th><th>Details</th></tr></thead><tbody id="dwHistoryRows"></tbody></table></div><div id="dwHistoryEmpty" class="empty hidden">No medical history recorded.</div></div>
+  <form id="dwConsultationForm">
+   <h3>Clinical Notes</h3><div class="grid">
+    <div class="field full"><label for="dwChiefComplaints">Chief Complaints</label><textarea id="dwChiefComplaints" rows="2"></textarea></div>
+    <div class="field full"><label for="dwHpi">History of Present Illness</label><textarea id="dwHpi" rows="3"></textarea></div>
+   </div>
+   <h3>Vitals</h3><div class="grid">
+    <div class="field"><label for="dwBP">Blood Pressure</label><input id="dwBP" placeholder="e.g. 120/80 mmHg"></div>
+    <div class="field"><label for="dwPulse">Pulse</label><input id="dwPulse" placeholder="bpm"></div>
+    <div class="field"><label for="dwTemperature">Temperature</label><input id="dwTemperature" placeholder="°C"></div>
+    <div class="field"><label for="dwRR">Respiratory Rate</label><input id="dwRR" placeholder="breaths/min"></div>
+    <div class="field"><label for="dwSpO2">SpO₂</label><input id="dwSpO2" placeholder="%"></div>
+    <div class="field"><label for="dwHeight">Height</label><input id="dwHeight" placeholder="cm"></div>
+    <div class="field"><label for="dwWeight">Weight</label><input id="dwWeight" placeholder="kg"></div>
+   </div>
+   <h3>Assessment & Plan</h3><div class="grid">
+    <div class="field full"><label for="dwExamination">Clinical Examination</label><textarea id="dwExamination" rows="3"></textarea></div>
+    <div class="field full"><label for="dwDiagnosis">Diagnosis</label><textarea id="dwDiagnosis" rows="2"></textarea></div>
+    <div class="field full"><label for="dwTreatment">Treatment Plan</label><textarea id="dwTreatment" rows="3"></textarea></div>
+    <div class="field full"><label for="dwMedications">Medication Advice</label><textarea id="dwMedications" rows="3"></textarea></div>
+    <div class="field full"><label for="dwInvestigations">Investigations Advised</label><textarea id="dwInvestigations" rows="2"></textarea></div>
+    <div class="field"><label for="dwFollowUpDate">Follow-up Date</label><input id="dwFollowUpDate" type="date"></div>
+    <div class="field full"><label for="dwFollowUpInstructions">Follow-up Instructions</label><textarea id="dwFollowUpInstructions" rows="2"></textarea></div>
+    <div class="field full"><label for="dwRemarks">Doctor Remarks / Signature</label><textarea id="dwRemarks" rows="2"></textarea></div>
+   </div>
+   <div class="actions"><button type="button" class="btn btn-outline" onclick="saveDoctorConsultation('Draft')">Save Draft</button><button type="button" class="btn btn-primary" onclick="saveDoctorConsultation('Completed')">Complete Consultation</button></div>
+  </form>
+ </div>
+</section>
+
 <section id="auditView" class="hidden">
 <div class="page-head"><div><h1>Audit Log</h1><p class="subtitle">Review user sign-ins, sign-outs, module access and recorded actions.</p></div><span class="tag">ACTIVITY HISTORY</span></div>
 <div class="panel">
@@ -272,7 +320,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
    <div class="panel-head"><div><h2>Staff Accounts</h2><p class="subtitle" id="javaAdminIdentity"></p></div><div style="display:flex;gap:8px"><button class="btn btn-outline btn-small" type="button" onclick="loadMedAxisStaff()">Refresh</button><button class="btn btn-light btn-small" type="button" onclick="lockJavaStaffManagement()">Lock</button></div></div>
    <div id="staffSearchAlert" class="alert"></div>
    <div class="toolbar"><input class="search" id="staffSearch" placeholder="Search by name or email..." oninput="renderMedAxisStaff()"></div>
-   <div class="table-wrap"><table><thead><tr><th>Full Name</th><th>Email</th><th>Assigned Role</th><th>Account Access</th><th>Actions</th></tr></thead><tbody id="staffRows"><tr><td colspan="5">Loading staff accounts...</td></tr></tbody></table></div>
+   <div class="table-wrap"><table><thead><tr><th>Full Name</th><th>Email</th><th>Assigned Role</th><th>Linked Doctor</th><th>Account Access</th><th>Actions</th></tr></thead><tbody id="staffRows"><tr><td colspan="5">Loading staff accounts...</td></tr></tbody></table></div>
    <div id="staffEmpty" class="empty hidden">No staff accounts found.</div>
   </div>
   <div class="form-card">
@@ -282,7 +330,8 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
      <div class="field"><label for="newStaffName">Full name *</label><input id="newStaffName" maxlength="160" required></div>
      <div class="field"><label for="newStaffEmail">Email *</label><input id="newStaffEmail" type="email" required></div>
      <div class="field"><label for="newStaffPassword">Temporary password *</label><input id="newStaffPassword" type="password" minlength="12" maxlength="72" autocomplete="new-password" required><small class="subtitle">At least 12 characters. Share securely with the staff member.</small></div>
-     <div class="field"><label for="newStaffRole">Role *</label><select id="newStaffRole" required><option value="Doctor">Doctor</option><option value="Receptionist">Receptionist</option><option value="Nurse">Nurse</option><option value="Administrator">Administrator</option></select></div>
+     <div class="field"><label for="newStaffRole">Role *</label><select id="newStaffRole" required onchange="toggleNewStaffDoctor()"><option value="Doctor">Doctor</option><option value="Receptionist">Receptionist</option><option value="Nurse">Nurse</option><option value="Administrator">Administrator</option></select></div>
+     <div class="field" id="newStaffDoctorField"><label for="newStaffDoctor">Linked Doctor *</label><select id="newStaffDoctor" required></select></div>
     </div>
     <div class="actions"><button class="btn btn-primary" id="createStaffButton" type="submit">Create Staff Account</button></div>
    </form>
@@ -290,7 +339,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
  </div>
  <div class="panel"><h2>Role Access Overview</h2><div class="table-wrap"><table><thead><tr><th>Role</th><th>Module Access</th></tr></thead><tbody>
  <tr><td><strong>Administrator</strong></td><td>All modules, including User & Role Management</td></tr>
- <tr><td><strong>Doctor</strong></td><td>Dashboard, Patient Search, OP Visit Management, Appointment Management</td></tr>
+ <tr><td><strong>Doctor</strong></td><td>Dashboard, Patient Search, OP Visit Management, Appointment Management, Doctor Workbench (appointments and consultations assigned to linked doctor record)</td></tr>
  <tr><td><strong>Receptionist</strong></td><td>Dashboard, Patient Registration, Patient Search, OP Visit Management, Appointment Management</td></tr>
  <tr><td><strong>Nurse</strong></td><td>Dashboard, Patient Search, OP Visit Management</td></tr>
  </tbody></table></div></div>
@@ -369,8 +418,8 @@ let patientCache=[];
 function getPatients(){return patientCache}
 function savePatients(rows){patientCache=rows}
 const MEDAXIS_ROLE_VIEWS={
- Administrator:["home","dashboard","register","patients","details","opregister","opmanagement","appointments","audit","circulars","doctorschedule","users"],
- Doctor:["home","dashboard","patients","opmanagement","appointments"],
+ Administrator:["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars","doctorschedule","users"],
+ Doctor:["home","dashboard","patients","opmanagement","appointments","doctorworkbench"],
  Receptionist:["home","dashboard","register","patients","opregister","opmanagement","appointments"],
  Nurse:["home","dashboard","patients","opmanagement"]
 };
@@ -479,7 +528,7 @@ document.getElementById("createStaffForm").addEventListener("submit",async funct
  }catch(error){staffAlert("error",error.message);}
  finally{button.disabled=false;button.textContent="Create Staff Account";}
 });
-function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","appointments","audit","circulars","doctorschedule","users"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
+function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars","doctorschedule","users"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const sidebarToggle=document.getElementById("sidebarToggle"),mainLayout=document.querySelector(".layout");
 function setSidebarCollapsed(collapsed){
