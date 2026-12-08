@@ -20,6 +20,13 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check inline frontend JavaScript
+        run: |
+          node -e "const fs=require('fs'); const html=fs.readFileSync('index.html','utf8'); const scripts=[...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(m=>m[1]).filter(s=>s.trim()); fs.writeFileSync('/tmp/medaxis-inline.js',scripts.join('\\n'));"
+          node --check /tmp/medaxis-inline.js
       - name: Build MedAxis API
         working-directory: backend/medaxis-api
         run: mvn -B -DskipTests package
