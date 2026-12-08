@@ -65,13 +65,15 @@ public class PharmacyMasterController {
     }
 
     @GetMapping("/manufacturers")
-    public List<Map<String, Object>> listManufacturers() {
+    public List<Map<String, Object>> listManufacturers(
+            @RequestParam(defaultValue = "false") boolean includeInactive) {
         return jdbc.queryForList("""
-            SELECT id, name
+            SELECT id, name, contact_person AS "contactPerson", phone, email,
+                   is_active AS active, created_at AS "createdAt", updated_at AS "updatedAt"
             FROM pharmacy_manufacturers
-            WHERE is_active = TRUE
+            WHERE (? = TRUE OR is_active = TRUE)
             ORDER BY LOWER(name)
-            """);
+            """, includeInactive);
     }
 
     @GetMapping("/categories")
