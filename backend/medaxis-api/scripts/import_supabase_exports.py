@@ -146,23 +146,50 @@ def import_appointments(cur, data):
         """, (parse_uuid(value(r,"id")), value(r,"status"), parse_uuid(value(r,"id")), value(r,"status")))
 
 
+def import_medical_history(cur, data):
+    for r in data:
+        source_id = parse_uuid(value(r, "id"))
+        patient_id = parse_uuid(value(r, "patient_id"))
+        created = parse_timestamp(value(r, "created_at"))
+        cur.execute("""
+            INSERT INTO patient_medical_history (
+                id, patient_id, history_type, title, description, recorded_date, created_at
+            ) VALUES (%s,%s,%s,%s,%s,%s,COALESCE(%s,CURRENT_TIMESTAMP))
+            ON CONFLICT (id) DO NOTHING
+        """, (
+            source_id, patient_id, value(r, "history_type"), value(r, "title"),
+            value(r, "description"), parse_date(value(r, "recorded_date")), created
+        ))
+        cur.execute("""
+            SELECT patient_id, history_type, title
+            FROM patient_medical_history WHERE id=%s
+        """, (source_id,))
+        saved = cur.fetchone()
+        if not saved or str(saved[0]) != str(patient_id) or saved[1] != value(r, "history_type") or saved[2] != value(r, "title"):
+            raise ValueError(f"Medical history ID/patient/content conflict for source record {source_id}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--patients", required=True)
     parser.add_argument("--appointments", required=True)
     parser.add_argument("--schedules", required=True)
+    parser.add_argument("--medical-history")
     args = parser.parse_args()
     db_url = os.getenv("DB_URL", "postgresql://medaxis:medaxis_local_only@localhost:5432/medaxis")
     patient_rows = rows(args.patients)
     appointment_rows = rows(args.appointments)
     schedule_rows = rows(args.schedules)
+    history_rows = rows(args.medical_history) if args.medical_history else []
     with psycopg.connect(db_url) as conn:
         with conn.cursor() as cur:
             import_patients(cur, patient_rows)
             import_schedules(cur, schedule_rows)
             import_appointments(cur, appointment_rows)
+            if history_rows:
+                import_medical_history(cur, history_rows)
     print(f"Import complete: {len(patient_rows)} patients, {len(schedule_rows)} schedules, "
-          f"{len(appointment_rows)} appointments.")
+          f"{len(appointment_rows)} appointments, {len(history_rows)} medical history records.")
     print("No CSV contents were written to the repository.")
 
 
