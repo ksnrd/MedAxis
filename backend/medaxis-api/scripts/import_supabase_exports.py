@@ -171,15 +171,17 @@ def import_medical_history(cur, data):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--patients", required=True)
-    parser.add_argument("--appointments", required=True)
-    parser.add_argument("--schedules", required=True)
+    parser.add_argument("--patients")
+    parser.add_argument("--appointments")
+    parser.add_argument("--schedules")
     parser.add_argument("--medical-history")
     args = parser.parse_args()
+    if not any((args.patients, args.appointments, args.schedules, args.medical_history)):
+        parser.error("Provide at least one CSV export argument.")
     db_url = os.getenv("DB_URL", "postgresql://medaxis:medaxis_local_only@localhost:5432/medaxis")
-    patient_rows = rows(args.patients)
-    appointment_rows = rows(args.appointments)
-    schedule_rows = rows(args.schedules)
+    patient_rows = rows(args.patients) if args.patients else []
+    appointment_rows = rows(args.appointments) if args.appointments else []
+    schedule_rows = rows(args.schedules) if args.schedules else []
     history_rows = rows(args.medical_history) if args.medical_history else []
     with psycopg.connect(db_url) as conn:
         with conn.cursor() as cur:
