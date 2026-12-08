@@ -943,6 +943,9 @@ document.getElementById("patientForm").addEventListener("submit",async function(
  try{
   const row=await apiRequest(wasEditing?("/patients/"+encodeURIComponent(editingPatientId)):"/patients",{method:wasEditing?"PUT":"POST",body:JSON.stringify(patientApiPayload(p))});
   const saved=mapPatientFromApi(row),index=apiPatientCache.findIndex(x=>x.id===saved.id);if(index>=0)apiPatientCache[index]=saved;else apiPatientCache.unshift(saved);
+  if(registrationIdentityRecords.length){
+   await apiRequest("/patients/"+encodeURIComponent(saved.id)+"/identities",{method:"PUT",body:JSON.stringify({identities:registrationIdentityRecords.map(item=>({type:item.type,number:item.number,authority:item.authority||null,fileName:item.fileName||null,contentType:item.contentType||null,fileData:item.fileData||null}))})});
+  }
   if(!window.medaxisSessionIdentityRecords)window.medaxisSessionIdentityRecords={};if(registrationIdentityRecords.length)window.medaxisSessionIdentityRecords[String(saved.mrn)]=registrationIdentityRecords.slice();
   if(!wasEditing)saveRegistrationPaymentLocally(saved.mrn,registrationPayment);
   let encounterMessage="";
@@ -975,7 +978,7 @@ async function addRegistrationIdentity(){
  if(file&&file.size>2*1024*1024){alertForm("error","Identity document must be 2 MB or smaller for this prototype.");return;}
  let fileData=null;
  if(file){fileData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Unable to read selected document."));reader.readAsDataURL(file);}).catch(error=>{alertForm("error",error.message);return null;});if(!fileData&&file)return;}
- registrationIdentityRecords.push({type,number,authority,fileName:file?.name||"",fileData});
+ registrationIdentityRecords.push({type,number,authority,fileName:file?.name||"",contentType:file?.type||"",fileData});
  document.getElementById("identityNumber").value="";document.getElementById("identityAuthority").value="";fileInput.value="";
  renderRegistrationIdentities();
 }
