@@ -55,7 +55,8 @@ public class AdminUserController {
     public List<Map<String, Object>> listUsers() {
         return jdbc.query("""
             SELECT u.id, u.email, u.full_name, u.is_active, u.created_at, u.updated_at,
-                   u.doctor_id, doc.name AS doctor_name,\n                   COALESCE(array_agg(r.role) FILTER (WHERE r.role IS NOT NULL), ARRAY[]::varchar[]) AS roles
+                   u.doctor_id, doc.name AS doctor_name,
+                   COALESCE(array_agg(r.role) FILTER (WHERE r.role IS NOT NULL), ARRAY[]::varchar[]) AS roles
             FROM app_users u LEFT JOIN app_user_roles r ON r.user_id = u.id
             LEFT JOIN doctors doc ON doc.id=u.doctor_id
             GROUP BY u.id, doc.name ORDER BY LOWER(u.full_name), LOWER(u.email)
@@ -67,7 +68,9 @@ public class AdminUserController {
                 item.put("active", rs.getBoolean("is_active"));
                 item.put("createdAt", rs.getTimestamp("created_at").toInstant());
                 item.put("updatedAt", rs.getTimestamp("updated_at").toInstant());
-                item.put("roles", Arrays.asList((String[]) rs.getArray("roles").getArray()));\n                item.put("doctorId", rs.getObject("doctor_id", UUID.class));\n                item.put("doctorName", rs.getString("doctor_name"));
+                item.put("roles", Arrays.asList((String[]) rs.getArray("roles").getArray()));
+                item.put("doctorId", rs.getObject("doctor_id", UUID.class));
+                item.put("doctorName", rs.getString("doctor_name"));
                 return item;
             });
     }
