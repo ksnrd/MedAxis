@@ -63,3 +63,26 @@ Appointment creation validates the patient, department/doctor relationship, conf
 ## 5. Important
 
 The CSV files contain patient information. Keep them outside the repository and do not upload them to GitHub. The current prototype's Supabase sign-in is still separate from the Java API; do not expose this unauthenticated API to the public internet or use real patient data in a production environment until backend authentication, authorization and audit controls are implemented.
+
+
+## 6. Patient medical history migration
+
+The patient medical history module now uses the Java API and PostgreSQL. The source Supabase table is `patient_medical_history`.
+
+Export its existing rows from the Supabase Table Editor as CSV, including these columns:
+`id`, `patient_id`, `history_type`, `title`, `description`, `recorded_date`, `created_at`.
+
+Keep the export outside the repository (for example, in Downloads). After the backend has started once and Flyway V5 has completed, run the existing importer with the additional argument:
+
+```cmd
+set DB_URL=postgresql://medaxis:medaxis_local_only@localhost:5432/medaxis
+py scripts\\import_supabase_exports.py --patients "%USERPROFILE%\\Downloads\\patients_rows.csv" --appointments "%USERPROFILE%\\Downloads\\appointments_rows.csv" --schedules "%USERPROFILE%\\Downloads\\doctor_schedules_rows.csv" --medical-history "%USERPROFILE%\\Downloads\\patient_medical_history_rows.csv"
+```
+
+The medical history import preserves source UUIDs, patient UUIDs, type, title, description, recorded date and creation timestamp. It verifies existing IDs and rolls back the transaction if a source record conflicts. The CSV remains local and is not committed to GitHub.
+
+New API endpoints:
+- `GET /api/patients/{patientId}/medical-history`
+- `POST /api/patients/{patientId}/medical-history`
+
+History types retain the original stored values: `Medical Condition`, `Surgery`, `Allergy`, `Medication`, `Family History`, and `Other`. The UI labels `Surgery` as Past Surgery and `Medication` as Current Medication.
