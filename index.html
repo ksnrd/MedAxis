@@ -1073,7 +1073,7 @@ function renderCirculars(){
  const home=document.getElementById("homeCircularList"),admin=document.getElementById("circularAdminList");
  if(home){
   if(active.length){
-   const tickerItems=active.map(c=>'<span class="ticker-item"><strong>'+esc(c.title)+'</strong><span> — '+esc(c.message).replace(/\n/g," ")+'</span><span class="ticker-separator">•</span></span>').join("");
+   const tickerItems=active.map(c=>'<span class="ticker-item"><strong>'+esc(c.title)+'</strong><span> — '+esc(c.message).replace(/\\n/g," ")+'</span><span class="ticker-separator">•</span></span>').join("");
    home.innerHTML=tickerItems+tickerItems;
    home.style.animation="";
   }else{
@@ -1083,8 +1083,11 @@ function renderCirculars(){
  }
  if(admin){
   admin.innerHTML=circularCache.length
-   ? circularCache.map(c=>'<div class="circular-row"><div><strong>'+esc(c.title)+'</strong><div class="subtitle" style="white-space:pre-wrap">'+esc(c.message)+'</div>'+(c.image_url?'<img class="circular-admin-image" src="'+esc(circularImageSource(c.image_url))+'" alt="'+esc(c.title)+'">':'')+'<div class="announcement-meta">Published '+formatDate(c.created_at)+(c.expiry_date?' · Expires '+formatDate(c.expiry_date):'')+'</div></div><button class="btn btn-outline btn-small" onclick="deleteCircular(\\''+esc(c.id)+'\\')">Delete</button></div>').join("")
+   ? circularCache.map(c=>'<div class="circular-row"><div><strong>'+esc(c.title)+'</strong><div class="subtitle" style="white-space:pre-wrap">'+esc(c.message)+'</div>'+(c.image_url?'<img class="circular-admin-image" src="'+esc(circularImageSource(c.image_url))+'" alt="'+esc(c.title)+'">':'')+'<div class="announcement-meta">Published '+formatDate(c.created_at)+(c.expiry_date?' · Expires '+formatDate(c.expiry_date):'')+'</div></div><button type="button" class="btn btn-outline btn-small" data-circular-delete="'+esc(c.id)+'">Delete</button></div>').join("")
    : '<div class="empty">No circulars published yet.</div>';
+  admin.querySelectorAll("[data-circular-delete]").forEach(button=>{
+   button.addEventListener("click",()=>deleteCircular(button.getAttribute("data-circular-delete")));
+  });
  }
 }
 document.getElementById("circularForm").addEventListener("submit",async function(e){
