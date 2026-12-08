@@ -1405,6 +1405,67 @@ async function deleteCircular(id){
  }catch(error){showCircularAlert("error","Unable to delete circular: "+error.message);}
 }
 
+
+let pharmacyCategories=[],pharmacyMedicines=[],pharmacyUnits=[],pharmacyManufacturers=[];
+function pharmacyAlert(id,type,message){const el=document.getElementById(id);el.className="alert "+type;el.textContent=message;el.style.display="block";}
+function resetPharmacyCategoryForm(){document.getElementById("pharmacyCategoryForm").reset();document.getElementById("pharmacyCategoryId").value="";document.getElementById("savePharmacyCategoryButton").textContent="Save Category";}
+function resetPharmacyMedicineForm(){document.getElementById("pharmacyMedicineForm").reset();document.getElementById("pharmacyMedicineId").value="";document.getElementById("pharmacyGst").value="0";document.getElementById("pharmacyReorder").value="0";document.getElementById("savePharmacyMedicineButton").textContent="Save Medicine";}
+async function loadPharmacyMasters(){
+ try{
+  const results=await Promise.all([apiRequest("/pharmacy/categories?includeInactive=true"),apiRequest("/pharmacy/medicines?includeInactive=true"),apiRequest("/pharmacy/units"),apiRequest("/pharmacy/manufacturers")]);
+  pharmacyCategories=results[0]||[];pharmacyMedicines=results[1]||[];pharmacyUnits=results[2]||[];pharmacyManufacturers=results[3]||[];
+  populatePharmacyLookups();renderPharmacyCategories();renderPharmacyMedicines();
+ }catch(error){pharmacyAlert("pharmacyCategoryAlert","error","Unable to load pharmacy masters: "+error.message);}
+}
+function populatePharmacyLookups(){
+ const c=document.getElementById("pharmacyMedicineCategory"),m=document.getElementById("pharmacyMedicineManufacturer"),u=document.getElementById("pharmacyMedicineUnit");
+ const cv=c.value,mv=m.value,uv=u.value;
+ c.innerHTML='<option value="">-- Select Category --</option>'+pharmacyCategories.filter(x=>x.active).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+ m.innerHTML='<option value="">-- Select Manufacturer --</option>'+pharmacyManufacturers.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+ u.innerHTML='<option value="">-- Select Unit --</option>'+pharmacyUnits.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' ('+esc(x.abbreviation)+')</option>').join("");
+ c.value=cv;m.value=mv;u.value=uv;
+}
+function renderPharmacyCategories(){
+ const body=document.getElementById("pharmacyCategoryRows");
+ body.innerHTML=pharmacyCategories.map(x=>'<tr><td><strong>'+esc(x.name)+'</strong></td><td>'+esc(x.description||"—")+'</td><td>'+(x.active?"Active":"Inactive")+'</td><td><button class="link-btn" data-category-edit="'+esc(x.id)+'">Edit</button> <button class="link-btn" data-category-status="'+esc(x.id)+'" data-active="'+(!x.active)+'">'+(x.active?"Deactivate":"Activate")+'</button></td></tr>').join("");
+ document.getElementById("pharmacyCategoryEmpty").classList.toggle("hidden",pharmacyCategories.length>0);
+ document.getElementById("pharmacyCategoryCount").textContent=pharmacyCategories.filter(x=>x.active).length;
+ body.querySelectorAll("[data-category-edit]").forEach(b=>b.addEventListener("click",()=>{const x=pharmacyCategories.find(v=>v.id===b.dataset.categoryEdit);if(!x)return;document.getElementById("pharmacyCategoryId").value=x.id;document.getElementById("pharmacyCategoryName").value=x.name;document.getElementById("pharmacyCategoryDescription").value=x.description||"";document.getElementById("savePharmacyCategoryButton").textContent="Update Category";}));
+ body.querySelectorAll("[data-category-status]").forEach(b=>b.addEventListener("click",async()=>{try{await apiRequest("/pharmacy/categories/"+encodeURIComponent(b.dataset.categoryStatus)+"/status?active="+b.dataset.active,{method:"PATCH"});await loadPharmacyMasters();}catch(e){pharmacyAlert("pharmacyCategoryAlert","error",e.message);}}));
+}
+document.getElementById("pharmacyCategoryForm").addEventListener("submit",async function(e){
+ e.preventDefault();const id=document.getElementById("pharmacyCategoryId").value;
+ const payload={name:document.getElementById("pharmacyCategoryName").value.trim(),description:document.getElementById("pharmacyCategoryDescription").value.trim()||null};
+ const button=document.getElementById("savePharmacyCategoryButton");button.disabled=true;
+ try{await apiRequest("/pharmacy/categories"+(id?"/"+encodeURIComponent(id):""),{method:id?"PUT":"POST",body:JSON.stringify(payload)});pharmacyAlert("pharmacyCategoryAlert","success",id?"Category updated.":"Category created.");resetPharmacyCategoryForm();await loadPharmacyMasters();}
+ catch(error){pharmacyAlert("pharmacyCategoryAlert","error",error.message);}finally{button.disabled=false;}
+});
+function renderPharmacyMedicines(){
+ const q=(document.getElementById("pharmacyMedicineSearch").value||"").toLowerCase();
+ const rows=pharmacyMedicines.filter(x=>[x.medicineCode,x.name,x.genericName,x.barcode,x.brandName].join(" ").toLowerCase().includes(q));
+ const body=document.getElementById("pharmacyMedicineRows");
+ body.innerHTML=rows.map(x=>'<tr><td><strong>'+esc(x.medicineCode)+'</strong></td><td>'+esc(x.name)+(x.genericName?'<br><span class="subtitle">'+esc(x.genericName)+'</span>':"")+'</td><td>'+esc([x.strength,x.dosageForm].filter(Boolean).join(" / ")||"—")+'</td><td>'+esc(x.categoryName||"—")+'</td><td>'+esc(x.unitAbbreviation||"—")+'</td><td>'+Number(x.gstRate||0).toFixed(2)+'%</td><td>'+(x.active?"Active":"Inactive")+'</td><td><button class="link-btn" data-medicine-edit="'+esc(x.id)+'">Edit</button> <button class="link-btn" data-medicine-status="'+esc(x.id)+'" data-active="'+(!x.active)+'">'+(x.active?"Deactivate":"Activate")+'</button></td></tr>').join("");
+ document.getElementById("pharmacyMedicineEmpty").classList.toggle("hidden",rows.length>0);
+ document.getElementById("pharmacyMedicineCount").textContent=pharmacyMedicines.filter(x=>x.active).length;
+ body.querySelectorAll("[data-medicine-edit]").forEach(b=>b.addEventListener("click",()=>editPharmacyMedicine(b.dataset.medicineEdit)));
+ body.querySelectorAll("[data-medicine-status]").forEach(b=>b.addEventListener("click",async()=>{try{await apiRequest("/pharmacy/medicines/"+encodeURIComponent(b.dataset.medicineStatus)+"/status?active="+b.dataset.active,{method:"PATCH"});await loadPharmacyMasters();}catch(e){pharmacyAlert("pharmacyMedicineAlert","error",e.message);}}));
+}
+function editPharmacyMedicine(id){
+ const x=pharmacyMedicines.find(v=>v.id===id);if(!x)return;
+ const fields={pharmacyMedicineId:"id",pharmacyMedicineCode:"medicineCode",pharmacyMedicineName:"name",pharmacyGenericName:"genericName",pharmacyBrandName:"brandName",pharmacyStrength:"strength",pharmacyDosageForm:"dosageForm",pharmacyMedicineCategory:"categoryId",pharmacyMedicineManufacturer:"manufacturerId",pharmacyMedicineUnit:"unitId",pharmacyBarcode:"barcode",pharmacyHsn:"hsnCode",pharmacyGst:"gstRate",pharmacyReorder:"reorderLevel"};
+ Object.entries(fields).forEach(([field,key])=>document.getElementById(field).value=x[key]??"");
+ document.getElementById("savePharmacyMedicineButton").textContent="Update Medicine";
+ document.getElementById("pharmacyMedicineForm").scrollIntoView({behavior:"smooth",block:"start"});
+}
+document.getElementById("pharmacyMedicineForm").addEventListener("submit",async function(e){
+ e.preventDefault();const id=document.getElementById("pharmacyMedicineId").value;
+ const val=field=>document.getElementById(field).value.trim();
+ const payload={medicineCode:val("pharmacyMedicineCode"),name:val("pharmacyMedicineName"),genericName:val("pharmacyGenericName")||null,brandName:val("pharmacyBrandName")||null,strength:val("pharmacyStrength")||null,dosageForm:val("pharmacyDosageForm")||null,categoryId:val("pharmacyMedicineCategory")||null,manufacturerId:val("pharmacyMedicineManufacturer")||null,unitId:val("pharmacyMedicineUnit")||null,barcode:val("pharmacyBarcode")||null,hsnCode:val("pharmacyHsn")||null,gstRate:Number(val("pharmacyGst")),reorderLevel:Number(val("pharmacyReorder"))};
+ const button=document.getElementById("savePharmacyMedicineButton");button.disabled=true;
+ try{await apiRequest("/pharmacy/medicines"+(id?"/"+encodeURIComponent(id):""),{method:id?"PUT":"POST",body:JSON.stringify(payload)});pharmacyAlert("pharmacyMedicineAlert","success",id?"Medicine updated.":"Medicine created.");resetPharmacyMedicineForm();await loadPharmacyMasters();}
+ catch(error){pharmacyAlert("pharmacyMedicineAlert","error",error.message);}finally{button.disabled=false;}
+});
+
 window.initializeMedAxisData=async function(){
  try{
   const assignedRole=(window.medaxisCurrentUser?.roles||[]).find(role=>MEDAXIS_ROLE_VIEWS[role])||null;
