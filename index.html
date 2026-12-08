@@ -74,6 +74,15 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 @media(max-width:600px){.module-grid{grid-template-columns:1fr 1fr}.home-welcome{padding:20px;align-items:flex-start;flex-direction:column}.home-date{text-align:left}}
 
 
+
+@media print {
+  body * { visibility: hidden !important; }
+  #dwConsultationPanel, #dwConsultationPanel * { visibility: visible !important; }
+  #dwConsultationPanel { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; margin: 0 !important; border: 0 !important; box-shadow: none !important; }
+  #dwConsultationPanel button, #dwConsultationPanel .actions, #dwAlert { display: none !important; }
+  #dwConsultationPanel textarea, #dwConsultationPanel input { border: 0 !important; resize: none !important; }
+  #dwConsultationPanel .panel { break-inside: avoid; }
+}
 </style>
 </head>
 <body>
@@ -320,7 +329,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
    <div class="panel-head"><div><h2>Staff Accounts</h2><p class="subtitle" id="javaAdminIdentity"></p></div><div style="display:flex;gap:8px"><button class="btn btn-outline btn-small" type="button" onclick="loadMedAxisStaff()">Refresh</button><button class="btn btn-light btn-small" type="button" onclick="lockJavaStaffManagement()">Lock</button></div></div>
    <div id="staffSearchAlert" class="alert"></div>
    <div class="toolbar"><input class="search" id="staffSearch" placeholder="Search by name or email..." oninput="renderMedAxisStaff()"></div>
-   <div class="table-wrap"><table><thead><tr><th>Full Name</th><th>Email</th><th>Assigned Role</th><th>Linked Doctor</th><th>Account Access</th><th>Actions</th></tr></thead><tbody id="staffRows"><tr><td colspan="5">Loading staff accounts...</td></tr></tbody></table></div>
+   <div class="table-wrap"><table><thead><tr><th>Full Name</th><th>Email</th><th>Assigned Role</th><th>Linked Doctor</th><th>Account Access</th><th>Actions</th></tr></thead><tbody id="staffRows"><tr><td colspan="6">Loading staff accounts...</td></tr></tbody></table></div>
    <div id="staffEmpty" class="empty hidden">No staff accounts found.</div>
   </div>
   <div class="form-card">
@@ -591,7 +600,8 @@ async function saveDoctorConsultation(status){
  finally{if(button)button.disabled=false;}
 }
 function printDoctorConsultation(){window.print();}
-\nfunction showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars","doctorschedule","users"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
+
+function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","appointments","doctorworkbench","audit","circulars","doctorschedule","users"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const sidebarToggle=document.getElementById("sidebarToggle"),mainLayout=document.querySelector(".layout");
 function setSidebarCollapsed(collapsed){
