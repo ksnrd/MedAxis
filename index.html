@@ -33,6 +33,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 @media(max-width:800px){.sidebar{width:190px}main{padding:24px 18px}.cards{grid-template-columns:1fr 1fr}.detail-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.layout{display:block}.sidebar{width:100%;display:flex;gap:5px;padding:9px;border-right:0;border-bottom:1px solid var(--border);overflow-x:auto}.nav-label{display:none}.nav-btn{width:auto;white-space:nowrap;padding:9px 10px}.topbar{padding:0 15px}.user-chip{display:none}main{padding:22px 13px}.page-head{align-items:flex-start;flex-direction:column}.cards{grid-template-columns:1fr}.grid,.detail-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.form-card,.panel{padding:16px}.actions{flex-direction:column-reverse}.actions .btn{width:100%}}
 
+body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .layout{display:none!important}
 .auth-screen{position:fixed;inset:0;z-index:1000;background:linear-gradient(rgba(238,246,250,.78),rgba(238,246,250,.84)),url("https://images.prismic.io/jmwsolicitors/aELVobh8WN-LVvTa_Healthcareoption2-1-.jpeg?auto=format%2Ccompress") center/cover no-repeat;display:grid;place-items:center;padding:20px}
 .auth-card{width:min(420px,100%);background:#fff;border:1px solid var(--border);border-radius:16px;padding:30px;box-shadow:0 15px 45px rgba(20,55,75,.12)}
 .auth-card h1{font-size:23px;margin:0 0 8px}.auth-card p{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 22px}
@@ -1403,7 +1404,7 @@ window.initializeMedAxisData=async function(){
   medaxisAdminToken=medaxisCurrentUser.roles.includes("Administrator")?token:null;
   medaxisAdminUser=medaxisCurrentUser.roles.includes("Administrator")?medaxisCurrentUser:null;
   document.getElementById("signedInUser").textContent=medaxisCurrentUser.fullName||medaxisCurrentUser.email;
-  screen.classList.add("hidden");logoutButton.classList.remove("hidden");
+  document.body.classList.add("medaxis-authenticated");screen.classList.add("hidden");logoutButton.classList.remove("hidden");
   await window.initializeMedAxisData();
   if(window.medaxisAuditLog)window.medaxisAuditLog("LOGIN","Authentication","User signed in");
  }
@@ -1426,7 +1427,7 @@ window.initializeMedAxisData=async function(){
   finally{
    medaxisAuthToken=null;medaxisCurrentUser=null;medaxisAdminToken=null;medaxisAdminUser=null;window.medaxisCurrentUser=null;
    sessionStorage.removeItem("medaxis_access_token");if(window.lockJavaStaffManagement)window.lockJavaStaffManagement();
-   applyMedAxisRole(null);screen.classList.remove("hidden");logoutButton.classList.add("hidden");
+   applyMedAxisRole(null);document.body.classList.remove("medaxis-authenticated");screen.classList.remove("hidden");logoutButton.classList.add("hidden");
    document.getElementById("signedInUser").textContent="PATIENT MANAGEMENT";
    if(window.savePatients)window.savePatients([]);apiPatientCache=[];patientCache=[];
    logoutButton.disabled=false;logoutButton.textContent="Sign out";
