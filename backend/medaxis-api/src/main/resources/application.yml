@@ -35,6 +35,7 @@ medaxis:
   security:
     jwt-secret: ${MEDAXIS_JWT_SECRET:MedAxis-local-development-secret-change-before-deployment-2026}
     jwt-expiration-minutes: ${MEDAXIS_JWT_EXPIRATION_MINUTES:60}
+    identity-encryption-key: ${MEDAXIS_IDENTITY_ENCRYPTION_KEY:}
 
   storage:
     circulars-dir: ${MEDAXIS_CIRCULARS_DIR:./uploads/circulars}
