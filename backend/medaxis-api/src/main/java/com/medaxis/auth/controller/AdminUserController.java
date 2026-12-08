@@ -37,14 +37,16 @@ public class AdminUserController {
         @NotBlank @Email String email,
         @NotBlank @Size(max = 160) String fullName,
         @NotBlank @Size(min = 12, max = 72) String password,
-        @NotEmpty List<String> roles
+        @NotEmpty List<String> roles,
+        UUID doctorId
     ) {}
 
     public record UpdateUserRequest(
         @NotBlank @Email String email,
         @NotBlank @Size(max = 160) String fullName,
         @NotEmpty List<String> roles,
-        boolean active
+        boolean active,
+        UUID doctorId
     ) {}
 
     public record ResetPasswordRequest(@NotBlank @Size(min = 12, max = 72) String password) {}
@@ -53,9 +55,11 @@ public class AdminUserController {
     public List<Map<String, Object>> listUsers() {
         return jdbc.query("""
             SELECT u.id, u.email, u.full_name, u.is_active, u.created_at, u.updated_at,
+                   u.doctor_id, doc.name AS doctor_name,
                    COALESCE(array_agg(r.role) FILTER (WHERE r.role IS NOT NULL), ARRAY[]::varchar[]) AS roles
             FROM app_users u LEFT JOIN app_user_roles r ON r.user_id = u.id
-            GROUP BY u.id ORDER BY LOWER(u.full_name), LOWER(u.email)
+            LEFT JOIN doctors doc ON doc.id=u.doctor_id
+            GROUP BY u.id, doc.name ORDER BY LOWER(u.full_name), LOWER(u.email)
             """, (rs, rowNum) -> {
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("id", rs.getObject("id", UUID.class));
@@ -65,6 +69,8 @@ public class AdminUserController {
                 item.put("createdAt", rs.getTimestamp("created_at").toInstant());
                 item.put("updatedAt", rs.getTimestamp("updated_at").toInstant());
                 item.put("roles", Arrays.asList((String[]) rs.getArray("roles").getArray()));
+                item.put("doctorId", rs.getObject("doctor_id", UUID.class));
+                item.put("doctorName", rs.getString("doctor_name"));
                 return item;
             });
     }
@@ -73,13 +79,14 @@ public class AdminUserController {
     @Transactional
     public ResponseEntity<?> createUser(@Valid @RequestBody CreateUserRequest request) {
         List<String> roles = validateRoles(request.roles());
+        validateDoctorLink(roles, request.doctorId());
         UUID id = UUID.randomUUID();
         try {
             jdbc.update("""
-                INSERT INTO app_users(id, email, password_hash, full_name, is_active)
-                VALUES (?, ?, ?, ?, TRUE)
+                INSERT INTO app_users(id, email, password_hash, full_name, is_active, doctor_id)
+                VALUES (?, ?, ?, ?, TRUE, ?)
                 """, id, request.email().trim().toLowerCase(),
-                passwordEncoder.encode(request.password()), request.fullName().trim());
+                passwordEncoder.encode(request.password()), request.fullName().trim(), request.doctorId());
         } catch (DuplicateKeyException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A staff account with this email already exists.");
         }
@@ -94,15 +101,16 @@ public class AdminUserController {
     public Map<String, Object> updateUser(@PathVariable UUID id,
                                            @Valid @RequestBody UpdateUserRequest request) {
         List<String> roles = validateRoles(request.roles());
+        validateDoctorLink(roles, request.doctorId());
         requireUser(id);
         boolean removesAdmin = isActiveAdministrator(id)
             && (!request.active() || !roles.contains("Administrator"));
         if (removesAdmin) ensureAnotherActiveAdministratorExists(id);
         try {
             jdbc.update("""
-                UPDATE app_users SET email=?, full_name=?, is_active=?, updated_at=CURRENT_TIMESTAMP
+                UPDATE app_users SET email=?, full_name=?, is_active=?, doctor_id=?, updated_at=CURRENT_TIMESTAMP
                 WHERE id=?
-                """, request.email().trim().toLowerCase(), request.fullName().trim(), request.active(), id);
+                """, request.email().trim().toLowerCase(), request.fullName().trim(), request.active(), request.doctorId(), id);
         } catch (DuplicateKeyException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A staff account with this email already exists.");
         }
@@ -130,6 +138,18 @@ public class AdminUserController {
         jdbc.update("UPDATE app_users SET password_hash=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
             passwordEncoder.encode(request.password()), id);
         return ResponseEntity.ok(Map.of("message", "Password updated successfully."));
+    }
+
+    private void validateDoctorLink(List<String> roles, UUID doctorId) {
+        if (roles.contains("Doctor") && doctorId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Select the doctor record linked to this Doctor staff account.");
+        }
+        if (doctorId != null) {
+            Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM doctors WHERE id=? AND active=TRUE", Integer.class, doctorId);
+            if (count == null || count == 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "The selected doctor record is not active.");
+        }
     }
 
     private List<String> validateRoles(List<String> roles) {
