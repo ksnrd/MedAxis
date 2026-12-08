@@ -40,7 +40,7 @@ public class DoctorWorkbenchController {
             JOIN doctors doc ON doc.id=a.doctor_id
             LEFT JOIN consultations c ON c.appointment_id=a.id
             WHERE a.doctor_id=? AND a.appointment_date=?
-              AND a.status IN ('Booked','Confirmed','Checked-in')
+              AND a.status IN ('Booked','Confirmed','Checked-in','Completed')
             ORDER BY CASE a.status WHEN 'Checked-in' THEN 0 WHEN 'Confirmed' THEN 1 ELSE 2 END,
                      a.appointment_time
             """, doctorId, queueDate);
