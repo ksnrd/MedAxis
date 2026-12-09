@@ -73,7 +73,33 @@ async function loadPatientInvoices(){
  catch(e){$("opbPreviousRows").innerHTML='<tr><td colspan="6">'+esc(e.message)+'</td></tr>';}
 }
 function newInvoice(){
- currentInvoice=null;items=[];renderItems();$("opbCurrentInvoice").classList.add("hidden");$("opbPayor").value="";$("opbRemarks").value="";$("opbDiscountType").value="PERCENT";$("opbDiscountValue").value="0";$("opbDiscountReason").value="";$("opbAuthorizedBy").value=window.medaxisCurrentUser?.fullName||"";clearAlert();
+ if(searchTimer){clearTimeout(searchTimer);searchTimer=null;}
+ selected=null;
+ currentInvoice=null;
+ items=[];
+ $("opbPatientSearch").value="";
+ $("opbPatientResults").innerHTML="";
+ $("opbSelectedPatient").textContent="No patient selected";
+ $("opbItems").innerHTML="";
+ $("opbPayor").value="";
+ $("opbRemarks").value="";
+ $("opbDiscountType").value="PERCENT";
+ $("opbDiscountValue").value="0";
+ $("opbDiscountReason").value="";
+ $("opbAuthorizedBy").value=window.medaxisCurrentUser?.fullName||"";
+ $("opbPaymentMode").selectedIndex=0;
+ $("opbPaymentAmount").value="";
+ $("opbPaymentRef").value="";
+ $("opbPreviousRows").innerHTML="";
+ $("opbPreviousEmpty").classList.remove("hidden");
+ $("opbCurrentInvoice").classList.add("hidden");
+ $("opbSavedLines").innerHTML="";
+ $("opbPaymentCollected").textContent=money(0);
+ $("opbPaymentBalance").textContent=money(0);
+ $("opbApprove").disabled=true;
+ $("opbPaymentPanel").classList.add("hidden");
+ updateTotals();
+ clearAlert();
 }
 function exportInvoice(){
  if(!currentInvoice)return;
