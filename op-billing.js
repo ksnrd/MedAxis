@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=n=>"INR "+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 let selected=null,items=[],currentInvoice=null,searchTimer=null;
 function alertBox(type,msg){const el=$("opbAlert");el.className="alert "+type;el.textContent=msg;el.style.display="block";}
 function clearAlert(){$("opbAlert").style.display="none";}
