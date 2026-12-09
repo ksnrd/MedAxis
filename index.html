@@ -555,6 +555,7 @@ function applyMedAxisRole(role){
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("hidden",!allowed.includes(b.dataset.view)));
  document.querySelectorAll("[data-admin-only]").forEach(el=>el.classList.toggle("hidden",medaxisCurrentRole!=="Administrator"));
  document.querySelectorAll("[data-pharmacy-only]").forEach(el=>el.classList.toggle("hidden",!["Administrator","Receptionist"].includes(medaxisCurrentRole)));
+  document.querySelectorAll("[data-billing-only]").forEach(el=>el.classList.toggle("hidden",!["Administrator","Receptionist"].includes(medaxisCurrentRole)));
 }
 let medaxisAuthToken=sessionStorage.getItem("medaxis_access_token")||null,medaxisCurrentUser=null;
 let medaxisAdminToken=null,medaxisAdminUser=null;
