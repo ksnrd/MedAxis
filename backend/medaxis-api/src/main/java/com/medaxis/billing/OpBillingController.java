@@ -15,6 +15,7 @@ import jakarta.validation.constraints.NotNull;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -104,7 +105,7 @@ public class OpBillingController {
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
             """, id, invoiceNumber, request.patientId(), request.payorName(), request.remarks(), discountType,
             discountValue, request.discountReason(), request.authorizedBy(), gross, discount, net,
-            "System User");
+            SecurityContextHolder.getContext().getAuthentication().getName());
         for (InvoiceItemRequest item : request.items()) {
             BigDecimal line = item.quantity().multiply(item.unitPrice()).setScale(2, RoundingMode.HALF_UP);
             jdbc.update("INSERT INTO op_invoice_items(invoice_id,description,quantity,unit_price,line_amount) VALUES (?,?,?,?,?)",
@@ -129,7 +130,7 @@ public class OpBillingController {
         BigDecimal balance = ((BigDecimal) invoice.get("net_amount")).subtract((BigDecimal) invoice.get("collected_amount"));
         if (request.amount().compareTo(balance) > 0) throw new IllegalArgumentException("Payment cannot exceed the outstanding invoice balance.");
         jdbc.update("INSERT INTO op_invoice_payments(invoice_id,payment_mode,amount,reference_number,received_by) VALUES (?,?,?,?,?)",
-            id, request.paymentMode(), request.amount(), request.referenceNumber(), "System User");
+            id, request.paymentMode(), request.amount(), request.referenceNumber(), SecurityContextHolder.getContext().getAuthentication().getName());
         jdbc.update("UPDATE op_invoices SET collected_amount=collected_amount+? WHERE id=?", request.amount(), id);
         return get(id);
     }
