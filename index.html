@@ -169,6 +169,8 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 <button class="nav-btn" data-view="circulars"><span class="nav-icon">📢</span>Manage Circulars</button>
 <button class="nav-btn" data-view="doctorschedule"><span class="nav-icon">◷</span>Doctor Slot Configuration</button>
 <button class="nav-btn" data-view="users"><span class="nav-icon">♙</span>User & Role Management</button>
+<button class="nav-btn" data-view="departments" data-admin-only="true"><span class="nav-icon">▦</span>Department Master</button>
+<button class="nav-btn" data-view="employees" data-admin-only="true"><span class="nav-icon">♟</span>Employee Master</button>
 <button class="nav-btn" data-view="pharmacy"><span class="nav-icon">💊</span>Pharmacy</button>
 </aside>
 <main>
@@ -448,6 +450,37 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
  </tbody></table></div></div>
 </section>
 
+<section id="departmentsView" class="hidden" data-admin-only="true">
+ <div class="page-head"><div><h1>Department Master</h1><p class="subtitle">Create and maintain hospital departments used in OP visits, appointments and doctor schedules.</p></div><span class="tag">MASTER DATA</span></div>
+ <div class="form-card">
+  <div class="panel-head"><h2>Create Department</h2></div><div id="departmentMasterAlert" class="alert"></div>
+  <form id="departmentMasterForm" novalidate><div class="grid">
+   <div class="field"><label for="masterDepartmentCode">Department Code *</label><input id="masterDepartmentCode" maxlength="20" required placeholder="e.g. NEURO"></div>
+   <div class="field"><label for="masterDepartmentName">Department Name *</label><input id="masterDepartmentName" maxlength="120" required placeholder="e.g. Neurology"></div>
+  </div><div class="actions"><button type="reset" class="btn btn-light">Clear</button><button type="submit" class="btn btn-primary" id="saveDepartmentMasterButton">Create Department</button></div></form>
+ </div>
+ <div class="panel" style="margin-top:18px"><div class="panel-head"><h2>Departments</h2><button class="btn btn-outline btn-small" type="button" onclick="loadDepartmentMaster()">Refresh</button></div>
+  <div class="toolbar"><input id="departmentMasterSearch" class="search" placeholder="Search code or department..." oninput="renderDepartmentMaster()"></div>
+  <div class="table-wrap"><table><thead><tr><th>Code</th><th>Department</th><th>Status</th><th>Action</th></tr></thead><tbody id="departmentMasterRows"></tbody></table></div><div id="departmentMasterEmpty" class="empty hidden">No departments found.</div>
+ </div>
+</section>
+<section id="employeesView" class="hidden" data-admin-only="true">
+ <div class="page-head"><div><h1>Employee / Doctor Master</h1><p class="subtitle">Create doctor profiles and link them to departments. New active doctors will appear in the Linked Doctor list when creating a staff account.</p></div><span class="tag">EMPLOYEE MASTER</span></div>
+ <div class="form-card">
+  <div class="panel-head"><h2>Create Employee / Doctor</h2></div><div id="employeeMasterAlert" class="alert"></div>
+  <form id="employeeMasterForm" novalidate><div class="grid">
+   <div class="field"><label for="masterEmployeeCode">Employee / Doctor Code *</label><input id="masterEmployeeCode" maxlength="20" required placeholder="e.g. DOC005"></div>
+   <div class="field"><label for="masterEmployeeName">Full Name *</label><input id="masterEmployeeName" maxlength="150" required placeholder="e.g. Dr. Meera Sharma"></div>
+   <div class="field"><label for="masterEmployeeDepartment">Department *</label><select id="masterEmployeeDepartment" required><option value="">-- Select Department --</option></select></div>
+   <div class="field"><label for="masterEmployeeSpecialization">Specialization</label><input id="masterEmployeeSpecialization" maxlength="120" placeholder="e.g. Neurologist"></div>
+  </div><div class="actions"><button type="reset" class="btn btn-light">Clear</button><button type="submit" class="btn btn-primary" id="saveEmployeeMasterButton">Create Employee / Doctor</button></div></form>
+ </div>
+ <div class="panel" style="margin-top:18px"><div class="panel-head"><h2>Employees / Doctors</h2><button class="btn btn-outline btn-small" type="button" onclick="loadEmployeeMaster()">Refresh</button></div>
+  <div class="toolbar"><input id="employeeMasterSearch" class="search" placeholder="Search code, name, department..." oninput="renderEmployeeMaster()"></div>
+  <div class="table-wrap"><table><thead><tr><th>Code</th><th>Employee / Doctor</th><th>Department</th><th>Specialization</th><th>Status</th><th>Action</th></tr></thead><tbody id="employeeMasterRows"></tbody></table></div><div id="employeeMasterEmpty" class="empty hidden">No employees found.</div>
+ </div>
+</section>
+
 <section id="doctorscheduleView" class="hidden">
  <div class="page-head"><div><h1>Doctor Slot Configuration</h1><p class="subtitle">Configure date-wise availability and appointment slot timings for each doctor.</p></div><span class="tag">DOCTOR SCHEDULE</span></div>
  <div class="form-card"><div class="panel-head"><h2>Configure Doctor Availability</h2></div><div id="doctorScheduleAlert" class="alert"></div>
@@ -544,7 +577,7 @@ let patientCache=[];
 function getPatients(){return patientCache}
 function savePatients(rows){patientCache=rows}
 const MEDAXIS_ROLE_VIEWS={
- Administrator:["home","dashboard","register","patients","details","opregister","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars","doctorschedule" ,"users","pharmacy"],
+ Administrator:["home","dashboard","register","patients","details","opregister","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars","doctorschedule","users","departments","employees","pharmacy"],
  Doctor:["home","dashboard","patients","opmanagement","appointments","doctorworkbench"],
  Receptionist:["home","dashboard","register","patients","opregister","opmanagement","opbilling","appointments","pharmacy"],
  Nurse:["home","dashboard","patients","opmanagement"]
@@ -672,6 +705,17 @@ document.getElementById("createStaffForm").addEventListener("submit",async funct
  finally{button.disabled=false;button.textContent="Create Staff Account";}
 });
 
+let departmentMasterCache=[],employeeMasterCache=[];
+function masterAlert(id,type,message){const el=document.getElementById(id);if(!el)return;el.className="alert "+type;el.textContent=message;el.style.display="block";}
+async function masterApiRequest(path,options={}){if(!medaxisAdminToken)throw new Error("Please verify your Administrator account in User & Role Management first.");const response=await fetch(MEDAXIS_API_BASE_URL+"/admin/masters"+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+medaxisAdminToken,...(options.headers||{})}});const body=await response.json().catch(()=>null);if(!response.ok)throw new Error(body?.message||body?.error||("HTTP "+response.status));return body;}
+async function loadDepartmentMaster(){try{departmentMasterCache=await masterApiRequest("/departments");renderDepartmentMaster();const select=document.getElementById("masterEmployeeDepartment");if(select){const current=select.value;select.innerHTML='<option value="">-- Select Department --</option>'+departmentMasterCache.filter(d=>d.active).map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");if(departmentMasterCache.some(d=>d.id===current&&d.active))select.value=current;}}catch(error){masterAlert("departmentMasterAlert","error",error.message);}}
+function renderDepartmentMaster(){const q=(document.getElementById("departmentMasterSearch")?.value||"").toLowerCase();const rows=departmentMasterCache.filter(d=>[d.code,d.name].join(" ").toLowerCase().includes(q));document.getElementById("departmentMasterRows").innerHTML=rows.map(d=>'<tr><td>'+esc(d.code)+'</td><td><strong>'+esc(d.name)+'</strong></td><td>'+(d.active?'<span class="badge">Active</span>':'Inactive')+'</td><td><button class="btn btn-outline btn-small" onclick="setDepartmentMasterStatus(\''+esc(d.id)+'\','+(!d.active)+')">'+(d.active?'Deactivate':'Activate')+'</button></td></tr>').join("");document.getElementById("departmentMasterEmpty").classList.toggle("hidden",rows.length>0);}
+async function setDepartmentMasterStatus(id,active){try{await masterApiRequest("/departments/"+encodeURIComponent(id)+"/status",{method:"PATCH",body:JSON.stringify({active})});masterAlert("departmentMasterAlert","success","Department status updated.");await loadDepartmentMaster();}catch(error){masterAlert("departmentMasterAlert","error",error.message);}}
+document.getElementById("departmentMasterForm").addEventListener("submit",async function(e){e.preventDefault();const button=document.getElementById("saveDepartmentMasterButton");button.disabled=true;try{await masterApiRequest("/departments",{method:"POST",body:JSON.stringify({code:document.getElementById("masterDepartmentCode").value.trim(),name:document.getElementById("masterDepartmentName").value.trim()})});this.reset();masterAlert("departmentMasterAlert","success","Department created successfully.");await loadDepartmentMaster();}catch(error){masterAlert("departmentMasterAlert","error",error.message);}finally{button.disabled=false;}});
+async function loadEmployeeMaster(){try{const results=await Promise.all([masterApiRequest("/employees"),masterApiRequest("/departments")]);employeeMasterCache=results[0];departmentMasterCache=results[1];renderEmployeeMaster();const select=document.getElementById("masterEmployeeDepartment");if(select){const current=select.value;select.innerHTML='<option value="">-- Select Department --</option>'+departmentMasterCache.filter(d=>d.active).map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");if(departmentMasterCache.some(d=>d.id===current&&d.active))select.value=current;}}catch(error){masterAlert("employeeMasterAlert","error",error.message);}}
+function renderEmployeeMaster(){const q=(document.getElementById("employeeMasterSearch")?.value||"").toLowerCase();const rows=employeeMasterCache.filter(d=>[d.employeeCode,d.fullName,d.department,d.specialization].join(" ").toLowerCase().includes(q));document.getElementById("employeeMasterRows").innerHTML=rows.map(d=>'<tr><td>'+esc(d.employeeCode)+'</td><td><strong>'+esc(d.fullName)+'</strong></td><td>'+esc(d.department)+'</td><td>'+esc(d.specialization||"—")+'</td><td>'+(d.active?'<span class="badge">Active</span>':'Inactive')+'</td><td><button class="btn btn-outline btn-small" onclick="setEmployeeMasterStatus(\''+esc(d.id)+'\','+(!d.active)+')">'+(d.active?'Deactivate':'Activate')+'</button></td></tr>').join("");document.getElementById("employeeMasterEmpty").classList.toggle("hidden",rows.length>0);}
+async function setEmployeeMasterStatus(id,active){try{await masterApiRequest("/employees/"+encodeURIComponent(id)+"/status",{method:"PATCH",body:JSON.stringify({active})});masterAlert("employeeMasterAlert","success","Employee status updated.");await loadEmployeeMaster();}catch(error){masterAlert("employeeMasterAlert","error",error.message);}}
+document.getElementById("employeeMasterForm").addEventListener("submit",async function(e){e.preventDefault();const button=document.getElementById("saveEmployeeMasterButton");button.disabled=true;try{await masterApiRequest("/employees",{method:"POST",body:JSON.stringify({employeeCode:document.getElementById("masterEmployeeCode").value.trim(),fullName:document.getElementById("masterEmployeeName").value.trim(),departmentId:document.getElementById("masterEmployeeDepartment").value,specialization:document.getElementById("masterEmployeeSpecialization").value.trim()||null})});this.reset();masterAlert("employeeMasterAlert","success","Employee / Doctor created successfully. It is now available for staff account linking.");await loadEmployeeMaster();}catch(error){masterAlert("employeeMasterAlert","error",error.message);}finally{button.disabled=false;}});
 let doctorWorkbenchQueue=[],doctorWorkbenchSelected=null,doctorWorkbenchAppointment=null;
 const dwFields={chiefComplaints:"dwChiefComplaints",historyPresentIllness:"dwHpi",bloodPressure:"dwBP",pulse:"dwPulse",temperature:"dwTemperature",respiratoryRate:"dwRR",spo2:"dwSpO2",height:"dwHeight",weight:"dwWeight",clinicalExamination:"dwExamination",diagnosis:"dwDiagnosis",treatmentPlan:"dwTreatment",medications:"dwMedications",investigations:"dwInvestigations",followUpDate:"dwFollowUpDate",followUpInstructions:"dwFollowUpInstructions",doctorRemarks:"dwRemarks"};
 async function loadDoctorWorkbench(){
@@ -783,7 +827,7 @@ async function saveDoctorConsultation(status){
 }
 function printDoctorConsultation(){window.print();}
 
-function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars" ,"doctorschedule","users","pharmacy"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="opbilling"&&window.loadOpBilling)window.loadOpBilling();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(view==="pharmacy"){renderPharmacyMedicines();renderPharmacyCart();renderPharmacyHistory();}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
+function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars","doctorschedule","users","departments","employees","pharmacy"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister")loadOPForm();if(view==="opmanagement")renderOPManagement();if(view==="opbilling"&&window.loadOpBilling)window.loadOpBilling();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="departments")loadDepartmentMaster();if(view==="employees")loadEmployeeMaster();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(view==="pharmacy"){renderPharmacyMedicines();renderPharmacyCart();renderPharmacyHistory();}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const sidebarToggle=document.getElementById("sidebarToggle"),mainLayout=document.querySelector(".layout");
 function setSidebarCollapsed(collapsed){
