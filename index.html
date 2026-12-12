@@ -538,7 +538,7 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 const STORAGE_KEY="medaxis_patients_v1";
 const MEDAXIS_API_BASE_URL=(window.MEDAXIS_API_BASE_URL||"http://localhost:8080/api").replace(/\/$/,"");
 let apiPatientCache=[],patientSearchRequest=0,editingPatientId=null;
-const fieldIds=["firstName","middleName","lastName","dob","gender","bloodGroup","maritalStatus","mobile","email","address","country","state","city","pinCode","postOffice","emergencyName","emergencyMobile","relationship"];
+const fieldIds=["firstName","middleName","lastName","dob","age","gender","bloodGroup","maritalStatus","mobile","email","address","country","state","city","pinCode","postOffice","emergencyName","emergencyMobile","relationship"];
 let editingMrn=null,selectedMrn=null;
 let patientCache=[];
 function getPatients(){return patientCache}
@@ -1126,7 +1126,7 @@ function downloadPatientRegistrationPdf(mrn){
 function openDetails(mrn){
  const p=apiPatientCache.find(x=>x.mrn===mrn);if(!p)return;selectedMrn=mrn;
  document.getElementById("detailName").textContent=patientName(p);document.getElementById("detailMrn").textContent=p.mrn;
- const items=[["Date of Birth",formatDate(p.dob)],["Gender",p.gender],["Blood Group",p.bloodGroup],["Marital Status",p.maritalStatus],["Mobile Number",p.mobile],["Email",p.email],["Address",p.address],["Country",p.country],["State",p.state],["City",p.city],["PIN Code",p.pinCode],["Post Office / Area",p.postOffice],["Emergency Contact",p.emergencyName],["Emergency Mobile",p.emergencyMobile],["Relationship",p.relationship],["Registered On",formatDate(p.registeredAt)]];
+ const items=[["Date of Birth",formatDate(p.dob)],["Age",p.age],["Gender",p.gender],["Blood Group",p.bloodGroup],["Marital Status",p.maritalStatus],["Mobile Number",p.mobile],["Email",p.email],["Address",p.address],["Country",p.country],["State",p.state],["City",p.city],["PIN Code",p.pinCode],["Post Office / Area",p.postOffice],["Emergency Contact",p.emergencyName],["Emergency Mobile",p.emergencyMobile],["Relationship",p.relationship],["Registered On",formatDate(p.registeredAt)]];
  document.getElementById("detailGrid").innerHTML=items.map(([k,v])=>'<div class="detail-item"><div class="detail-label">'+esc(k)+'</div><div class="detail-value">'+esc(v||"—")+'</div></div>').join("");
  document.getElementById("editPatientBtn").onclick=()=>editPatient(mrn);showView("details");
  document.getElementById("medicalHistoryForm").classList.remove("hidden");
