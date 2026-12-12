@@ -808,10 +808,10 @@ async function loadPatientsFromDatabase(){
  patientCache=apiPatientCache.slice();
 }
 function mapPatientFromApi(row){
- return {id:row.id,mrn:row.mrn,firstName:row.firstName||"",middleName:row.middleName||"",lastName:row.lastName||"",dob:row.dateOfBirth||"",gender:row.gender||"",bloodGroup:row.bloodGroup||"",maritalStatus:row.maritalStatus||"",mobile:row.mobile||"",email:row.email||"",address:row.address||"",city:row.city||"",state:row.state||"",country:row.country||"",pinCode:row.pinCode||"",postOffice:row.postOffice||"",emergencyName:row.emergencyContactName||"",emergencyMobile:row.emergencyContactMobile||"",relationship:row.emergencyContactRelationship||"",registeredAt:row.createdAt||""};
+ return {id:row.id,mrn:row.mrn,firstName:row.firstName||"",middleName:row.middleName||"",lastName:row.lastName||"",dob:row.dateOfBirth||"",age:row.age??"",gender:row.gender||"",bloodGroup:row.bloodGroup||"",maritalStatus:row.maritalStatus||"",mobile:row.mobile||"",email:row.email||"",address:row.address||"",city:row.city||"",state:row.state||"",country:row.country||"",pinCode:row.pinCode||"",postOffice:row.postOffice||"",emergencyName:row.emergencyContactName||"",emergencyMobile:row.emergencyContactMobile||"",relationship:row.emergencyContactRelationship||"",registeredAt:row.createdAt||""};
 }
 function patientApiPayload(p){
- return {firstName:p.firstName,middleName:p.middleName||null,lastName:p.lastName,dateOfBirth:p.dob,gender:p.gender,bloodGroup:p.bloodGroup||null,maritalStatus:p.maritalStatus||null,mobile:p.mobile,email:p.email||null,address:p.address,country:p.country||null,state:p.state||null,city:p.city||null,pinCode:p.pinCode||null,postOffice:p.postOffice||null,emergencyContactName:p.emergencyName||null,emergencyContactMobile:p.emergencyMobile||null,emergencyContactRelationship:p.relationship||null};
+ return {firstName:p.firstName,middleName:p.middleName||null,lastName:p.lastName,dateOfBirth:p.dob,age:p.age===""||p.age==null?null:Number(p.age),gender:p.gender,bloodGroup:p.bloodGroup||null,maritalStatus:p.maritalStatus||null,mobile:p.mobile,email:p.email||null,address:p.address,country:p.country||null,state:p.state||null,city:p.city||null,pinCode:p.pinCode||null,postOffice:p.postOffice||null,emergencyContactName:p.emergencyName||null,emergencyContactMobile:p.emergencyMobile||null,emergencyContactRelationship:p.relationship||null};
 }
 async function apiRequest(path,options={}){
  const response=await fetch(MEDAXIS_API_BASE_URL+path,{...options,headers:{"Content-Type":"application/json",...(medaxisAuthToken?{"Authorization":"Bearer "+medaxisAuthToken}:{}),...(options.headers||{})}});
@@ -936,14 +936,15 @@ function calculateRegistrationAge(){
  const [year,month,day]=parts,today=new Date();
  let age=today.getFullYear()-year;
  if(today.getMonth()+1<month||(today.getMonth()+1===month&&today.getDate()<day))age--;
- ageField.value=age>=0&&age<=150?String(age):"";
+ if(!ageField.dataset.manualEdit)ageField.value=age>=0&&age<=150?String(age):"";
 }
-document.getElementById("dob").addEventListener("change",calculateRegistrationAge);
-document.getElementById("dob").addEventListener("input",calculateRegistrationAge);
+document.getElementById("age").addEventListener("input",()=>{document.getElementById("age").dataset.manualEdit="true";});
+document.getElementById("dob").addEventListener("change",()=>{delete document.getElementById("age").dataset.manualEdit;calculateRegistrationAge();});
+document.getElementById("dob").addEventListener("input",()=>{delete document.getElementById("age").dataset.manualEdit;calculateRegistrationAge();});
 function patientName(p){return [p.firstName,p.middleName,p.lastName].filter(Boolean).join(" ")}
 function generateMrn(){let rows=getPatients(),n;do{n="MAX"+Math.floor(100000+Math.random()*900000)}while(rows.some(p=>p.mrn===n));return n}
 function readForm(){let p={};fieldIds.forEach(id=>p[id]=document.getElementById(id).value.trim());return p}
-function setForm(p){fieldIds.forEach(id=>{const el=document.getElementById(id);if(id==="postOffice"&&p[id]&&!Array.from(el.options).some(o=>o.value===p[id]))el.add(new Option(p[id],p[id]));el.value=p[id]||"";});calculateRegistrationAge();if(p.pinCode)lookupIndianPincode().then(()=>{if(p.postOffice)document.getElementById("postOffice").value=p.postOffice;});}
+function setForm(p){fieldIds.forEach(id=>{const el=document.getElementById(id);if(id==="postOffice"&&p[id]&&!Array.from(el.options).some(o=>o.value===p[id]))el.add(new Option(p[id],p[id]));el.value=p[id]||"";});delete document.getElementById("age").dataset.manualEdit;if(p.age!==undefined&&p.age!==null&&p.age!=="")document.getElementById("age").value=p.age;else calculateRegistrationAge();if(p.pinCode)lookupIndianPincode().then(()=>{if(p.postOffice)document.getElementById("postOffice").value=p.postOffice;});}
 function alertForm(type,msg){let el=document.getElementById("formAlert");el.className="alert "+type;el.textContent=msg;el.style.display="block"}
 function toggleRegistrationEncounter(){
  const enabled=document.getElementById("encounterRequired").checked;
@@ -962,7 +963,7 @@ function loadRegistrationDoctors(){
  select.innerHTML='<option value="">-- Select Doctor --</option>'+doctors.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
  if(doctors.some(d=>String(d.id)===String(selected)))select.value=selected;
 }
-function resetForm(){document.getElementById("patientForm").reset();registrationIdentityRecords=[];renderRegistrationIdentities();document.querySelectorAll(".reg-payment-mode").forEach(x=>x.checked=x.value==="Cash");renderRegistrationPaymentRows();document.getElementById("registrationEncounterFields").classList.add("hidden");document.getElementById("country").value="";document.getElementById("state").innerHTML='<option value="">-- Select State --</option>';document.getElementById("state").disabled=true;document.getElementById("city").innerHTML='<option value="">-- Select City --</option>';document.getElementById("city").disabled=true;document.getElementById("formAlert").style.display="none";editingMrn=null;editingPatientId=null;document.getElementById("formHeading").textContent="Patient Registration";document.getElementById("formTag").textContent="NEW REGISTRATION";document.getElementById("saveButton").textContent="Register Patient";document.getElementById("cancelEdit").classList.add("hidden")}
+function resetForm(){document.getElementById("patientForm").reset();registrationIdentityRecords=[];renderRegistrationIdentities();document.querySelectorAll(".reg-payment-mode").forEach(x=>x.checked=x.value==="Cash");renderRegistrationPaymentRows();document.getElementById("registrationEncounterFields").classList.add("hidden");document.getElementById("country").value="";document.getElementById("state").innerHTML='<option value="">-- Select State --</option>';document.getElementById("state").disabled=true;document.getElementById("city").innerHTML='<option value="">-- Select City --</option>';document.getElementById("city").disabled=true;document.getElementById("formAlert").style.display="none";editingMrn=null;editingPatientId=null;delete document.getElementById("age").dataset.manualEdit;document.getElementById("formHeading").textContent="Patient Registration";document.getElementById("formTag").textContent="NEW REGISTRATION";document.getElementById("saveButton").textContent="Register Patient";document.getElementById("cancelEdit").classList.add("hidden")}
 let registrationIdentityRecords=[];
 renderRegistrationPaymentRows();renderRegistrationIdentities();
 document.getElementById("patientForm").addEventListener("submit",async function(e){
