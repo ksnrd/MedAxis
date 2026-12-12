@@ -29,6 +29,7 @@ public class PatientService {
         patient.setMiddleName(clean(request.middleName()));
         patient.setLastName(request.lastName().trim());
         patient.setDateOfBirth(request.dateOfBirth());
+        patient.setAge(request.age());
         patient.setGender(request.gender());
         patient.setBloodGroup(clean(request.bloodGroup()));
         patient.setMaritalStatus(clean(request.maritalStatus()));

@@ -14,6 +14,7 @@ public record PatientCreateRequest(
     @Size(max = 100) String middleName,
     @NotBlank @Size(max = 100) String lastName,
     @NotNull @PastOrPresent LocalDate dateOfBirth,
+    @jakarta.validation.constraints.Min(0) @jakarta.validation.constraints.Max(150) Integer age,
     @NotBlank @Pattern(regexp = "Male|Female|Other") String gender,
     @Pattern(regexp = "A\\+|A-|B\\+|B-|AB\\+|AB-|O\\+|O-|Unknown") String bloodGroup,
     @Size(max = 20) String maritalStatus,

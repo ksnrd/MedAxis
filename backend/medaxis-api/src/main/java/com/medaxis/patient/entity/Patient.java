@@ -33,6 +33,9 @@ public class Patient {
     @Column(name = "date_of_birth", nullable = false)
     private LocalDate dateOfBirth;
 
+    @Column(name = "age")
+    private Integer age;
+
     @Column(name = "gender", nullable = false, length = 20)
     private String gender;
 
@@ -105,6 +108,8 @@ public class Patient {
     public void setLastName(String lastName) { this.lastName = lastName; }
     public LocalDate getDateOfBirth() { return dateOfBirth; }
     public void setDateOfBirth(LocalDate dateOfBirth) { this.dateOfBirth = dateOfBirth; }
+    public Integer getAge() { return age; }
+    public void setAge(Integer age) { this.age = age; }
     public String getGender() { return gender; }
     public void setGender(String gender) { this.gender = gender; }
     public String getBloodGroup() { return bloodGroup; }
