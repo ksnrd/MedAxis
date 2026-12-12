@@ -212,6 +212,7 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 <div class="field"><label for="middleName">Middle Name</label><input id="middleName"></div>
 <div class="field"><label for="lastName">Last Name <span class="required">*</span></label><input id="lastName" required></div>
 <div class="field"><label for="dob">Date of Birth <span class="required">*</span></label><input id="dob" type="date" required></div>
+<div class="field"><label for="age">Age</label><input id="age" type="number" min="0" max="150" step="1" inputmode="numeric" placeholder="Enter age (optional)"></div>
 <div class="field"><label for="gender">Gender <span class="required">*</span></label><select id="gender" required><option value="">-- Select --</option><option>Male</option><option>Female</option><option>Other</option></select></div>
 <div class="field"><label for="bloodGroup">Blood Group</label><select id="bloodGroup"><option value="">-- Select --</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option><option>Unknown</option></select></div>
 <div class="field"><label for="maritalStatus">Marital Status</label><select id="maritalStatus"><option value="">-- Select --</option><option>Single</option><option>Married</option><option>Divorced</option><option>Widowed</option></select></div>
@@ -926,10 +927,23 @@ async function lookupIndianPincode(){
   message.textContent=offices.length+" post office(s) found. Select the correct area.";
  }catch(error){console.error("PIN code lookup failed:",error);officeSelect.innerHTML='<option value="">-- Select Post Office --</option>';message.textContent="Unable to fetch post office details. You can continue entering the address manually.";}
 }
+function calculateRegistrationAge(){
+ const dobValue=document.getElementById("dob")?.value||"",ageField=document.getElementById("age");
+ if(!ageField)return;
+ if(!dobValue){ageField.value="";return;}
+ const parts=dobValue.split("-").map(Number);
+ if(parts.length!==3||parts.some(n=>!Number.isFinite(n))){ageField.value="";return;}
+ const [year,month,day]=parts,today=new Date();
+ let age=today.getFullYear()-year;
+ if(today.getMonth()+1<month||(today.getMonth()+1===month&&today.getDate()<day))age--;
+ ageField.value=age>=0&&age<=150?String(age):"";
+}
+document.getElementById("dob").addEventListener("change",calculateRegistrationAge);
+document.getElementById("dob").addEventListener("input",calculateRegistrationAge);
 function patientName(p){return [p.firstName,p.middleName,p.lastName].filter(Boolean).join(" ")}
 function generateMrn(){let rows=getPatients(),n;do{n="MAX"+Math.floor(100000+Math.random()*900000)}while(rows.some(p=>p.mrn===n));return n}
 function readForm(){let p={};fieldIds.forEach(id=>p[id]=document.getElementById(id).value.trim());return p}
-function setForm(p){fieldIds.forEach(id=>{const el=document.getElementById(id);if(id==="postOffice"&&p[id]&&!Array.from(el.options).some(o=>o.value===p[id]))el.add(new Option(p[id],p[id]));el.value=p[id]||"";});if(p.pinCode)lookupIndianPincode().then(()=>{if(p.postOffice)document.getElementById("postOffice").value=p.postOffice;});}
+function setForm(p){fieldIds.forEach(id=>{const el=document.getElementById(id);if(id==="postOffice"&&p[id]&&!Array.from(el.options).some(o=>o.value===p[id]))el.add(new Option(p[id],p[id]));el.value=p[id]||"";});calculateRegistrationAge();if(p.pinCode)lookupIndianPincode().then(()=>{if(p.postOffice)document.getElementById("postOffice").value=p.postOffice;});}
 function alertForm(type,msg){let el=document.getElementById("formAlert");el.className="alert "+type;el.textContent=msg;el.style.display="block"}
 function toggleRegistrationEncounter(){
  const enabled=document.getElementById("encounterRequired").checked;
