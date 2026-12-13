@@ -602,7 +602,7 @@ function openModule(key){
  document.getElementById("moduleLandingView").classList.remove("hidden");
  document.getElementById("moduleLandingTitle").textContent=config.title;
  document.getElementById("moduleLandingSubtitle").textContent=config.subtitle;
- document.getElementById("moduleSubmoduleGrid").innerHTML=config.items.filter(item=>allowed.includes(item.view)).map(item=>'<button class="module-card" onclick="showView(\\''+item.view+'\\')"><span class="module-icon">'+item.icon+'</span><strong>'+item.title+'</strong><span>'+item.description+'</span></button>').join("");
+ document.getElementById("moduleSubmoduleGrid").innerHTML=config.items.filter(item=>allowed.includes(item.view)).map(item=>'<button class="module-card" onclick="showView(\''+item.view+'\')"><span class="module-icon">'+item.icon+'</span><strong>'+item.title+'</strong><span>'+item.description+'</span></button>').join("");
  document.querySelectorAll(".nav-btn").forEach(button=>button.classList.remove("active"));
  document.querySelectorAll(".nav-module-group").forEach(group=>group.classList.toggle("expanded",group.dataset.navGroup===key));
  document.querySelectorAll(".nav-group-toggle").forEach(button=>button.classList.remove("active"));
