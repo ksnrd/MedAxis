@@ -99,10 +99,17 @@ async function dispense(){
   if(button){button.disabled=!cart.length||!selectedPatient;button.textContent="Dispense & Generate Bill";}
  }
 }
-function renderHistory(){
+async function renderHistory(){
  const rows=byId("pharmacyHistoryRows");if(!rows)return;
- rows.innerHTML=history.slice(0,20).map(b=>'<tr><td><strong>'+esc(b.id)+'</strong></td><td>'+new Date(b.date).toLocaleString()+'</td><td>'+esc(b.patient.name)+'</td><td>'+esc(b.patient.mrn)+'</td><td>'+b.items.length+'</td><td>'+money(b.total)+'</td></tr>').join("");
- byId("pharmacyHistoryEmpty").classList.toggle("hidden",history.length>0);
+ try{
+  const records=await window.apiRequest("/pharmacy/medications/dispenses?limit=20");
+  rows.innerHTML=(records||[]).map(b=>'<tr><td><strong>'+esc(b.id)+'</strong></td><td>'+new Date(b.date).toLocaleString()+'</td><td>'+esc(b.patient)+'</td><td>'+esc(b.mrn)+'</td><td>'+Number(b.items)+'</td><td>'+money(b.total)+'</td></tr>').join("");
+  byId("pharmacyHistoryEmpty").classList.toggle("hidden",(records||[]).length>0);
+  if(!(records||[]).length)byId("pharmacyHistoryEmpty").textContent="No dispensing transactions found.";
+ }catch(error){
+  rows.innerHTML='<tr><td colspan="6" class="empty">Unable to load dispensing history: '+esc(error.message)+'</td></tr>';
+  byId("pharmacyHistoryEmpty").classList.add("hidden");
+ }
 }
 function downloadBill(){
  if(!lastBill)return;
@@ -112,7 +119,7 @@ function downloadBill(){
  doc.setFontSize(10);doc.text("Bill No: "+b.id,14,38);doc.text("Date: "+new Date(b.date).toLocaleString(),14,44);doc.text("Patient: "+b.patient.name,14,52);doc.text("MRN: "+b.patient.mrn,14,58);
  let y=72;doc.setFont("helvetica","bold");doc.text("Medicine",14,y);doc.text("Batch",85,y);doc.text("Qty",125,y);doc.text("Rate",145,y);doc.text("Amount",175,y,{align:"right"});y+=7;doc.setFont("helvetica","normal");
  b.items.forEach(m=>{if(y>270){doc.addPage();y=20;}doc.text(m.name.slice(0,32),14,y);doc.text(m.batch,85,y);doc.text(String(m.qty),125,y);doc.text(pdfMoney(m.price),145,y);doc.text(pdfMoney(m.amount),175,y,{align:"right"});y+=8;});
- y+=8;doc.setFont("helvetica","bold");doc.text("Total: "+pdfMoney(b.total),175,y,{align:"right"});doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("Demo bill only - Not a tax invoice or proof of payment.",14,285);doc.save(b.id+".pdf");
+ y+=8;doc.setFont("helvetica","bold");doc.text("Total: "+pdfMoney(b.total),175,y,{align:"right"});doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("MedAxis pharmacy dispensing transaction.",14,285);doc.save(b.id+".pdf");
 }
 function printBill(){
  if(!lastBill)return;const w=window.open("","_blank","width=850,height=700");if(!w){alertBox("error","Please allow pop-ups to print the bill.");return;}
