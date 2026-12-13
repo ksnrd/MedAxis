@@ -160,7 +160,6 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 <button class="nav-btn" data-view="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
 <button class="nav-btn" data-view="register"><span class="nav-icon">＋</span>Patient Registration</button>
 <button class="nav-btn" data-view="patients"><span class="nav-icon">♙</span>Patient Search</button>
-<button class="nav-btn" data-view="opregister"><span class="nav-icon">＋</span>OP Registration</button>
 <button class="nav-btn" data-view="opmanagement"><span class="nav-icon">☷</span>OP Visit Management</button>
 <button class="nav-btn" data-view="opbilling"><span class="nav-icon">₹</span>OP Billing</button>
 <button class="nav-btn" data-view="appointments"><span class="nav-icon">▦</span>Appointment Management</button>
@@ -184,7 +183,6 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 <div class="module-grid">
  <button class="module-card" onclick="showView('register')"><span class="module-icon">＋</span><strong>Patient Registration</strong><span>Register a new patient and capture demographic details</span></button>
  <button class="module-card" onclick="showView('patients')"><span class="module-icon">♙</span><strong>Patient Search</strong><span>Search patients and view their details and medical history</span></button>
- <button class="module-card" onclick="showView('opregister')"><span class="module-icon">✚</span><strong>OP Registration</strong><span>Create an outpatient visit for a registered patient</span></button>
  <button class="module-card" onclick="showView('opmanagement')"><span class="module-icon">☷</span><strong>OP Visit Management</strong><span>Track and update outpatient visit status</span></button>
  <button class="module-card" data-billing-only="true" onclick="showView('opbilling')"><span class="module-icon">₹</span><strong>OP Billing</strong><span>Create, approve and manage outpatient invoices</span></button>
  <button class="module-card" onclick="showView('appointments')"><span class="module-icon">▦</span><strong>Appointment Management</strong><span>Book, confirm and manage appointments</span></button>
@@ -578,9 +576,9 @@ let patientCache=[];
 function getPatients(){return patientCache}
 function savePatients(rows){patientCache=rows}
 const MEDAXIS_ROLE_VIEWS={
- Administrator:["home","dashboard","register","patients","details","opregister","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars","doctorschedule","users","departments","employees","pharmacy"],
+ Administrator:["home","dashboard","register","patients","details","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars","doctorschedule","users","departments","employees","pharmacy"],
  Doctor:["home","dashboard","patients","opmanagement","appointments","doctorworkbench"],
- Receptionist:["home","dashboard","register","patients","opregister","opmanagement","opbilling","appointments","pharmacy"],
+ Receptionist:["home","dashboard","register","patients","opmanagement","opbilling","appointments","pharmacy"],
  Nurse:["home","dashboard","patients","opmanagement"]
 };
 let medaxisCurrentRole=null,medaxisStaffCache=[],medaxisDoctorRecords=[];
@@ -828,7 +826,7 @@ async function saveDoctorConsultation(status){
 }
 function printDoctorConsultation(){window.print();}
 
-function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opregister","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars","doctorschedule","users","departments","employees","pharmacy"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opregister"){loadOPReferenceData().then(loadOPForm).catch(error=>showOPAlert("error","Unable to load departments and doctors: "+error.message));}if(view==="opmanagement")renderOPManagement();if(view==="opbilling"&&window.loadOpBilling)window.loadOpBilling();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="departments")loadDepartmentMaster();if(view==="employees")loadEmployeeMaster();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(view==="pharmacy"){renderPharmacyMedicines();renderPharmacyCart();renderPharmacyHistory();}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
+function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}["home","dashboard","register","patients","details","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars","doctorschedule","users","departments","employees","pharmacy"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==view));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opmanagement")renderOPManagement();if(view==="opbilling"&&window.loadOpBilling)window.loadOpBilling();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="departments")loadDepartmentMaster();if(view==="employees")loadEmployeeMaster();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(view==="pharmacy"){renderPharmacyMedicines();renderPharmacyCart();renderPharmacyHistory();}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const sidebarToggle=document.getElementById("sidebarToggle"),mainLayout=document.querySelector(".layout");
 function setSidebarCollapsed(collapsed){
