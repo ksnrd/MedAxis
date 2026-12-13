@@ -10,3 +10,5 @@
 .pharmacy-bill-head{display:flex;justify-content:space-between;gap:15px;border-bottom:2px solid var(--primary);padding-bottom:12px;margin-bottom:14px}
 .pharmacy-bill table{min-width:0}
 @media(max-width:650px){.pharmacy-bill{padding:12px}.pharmacy-bill-head{flex-direction:column}}
+
+.pharmacy-master-grid{grid-template-columns:repeat(3,minmax(180px,1fr));gap:14px}.pharmacy-master-actions{grid-column:1/-1;display:flex;gap:8px;align-items:center;margin-top:2px}#pharmacyMedicationMaster .table-wrap{margin-top:18px}#pharmacyMasterRows td{vertical-align:middle}@media(max-width:800px){.pharmacy-master-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.pharmacy-master-grid{grid-template-columns:1fr}}

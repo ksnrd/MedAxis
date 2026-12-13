@@ -1,0 +1,1 @@
+CREATE SEQUENCE pharmacy_medicine_code_seq START WITH 1001 INCREMENT BY 1;

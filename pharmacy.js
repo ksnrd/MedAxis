@@ -90,6 +90,39 @@ function printBill(){
  if(!lastBill)return;const w=window.open("","_blank","width=850,height=700");if(!w){alertBox("error","Please allow pop-ups to print the bill.");return;}
  w.document.write('<html><head><title>MedAxis Pharmacy Bill</title><style>body{font-family:Arial;padding:24px;color:#1d2935}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd;font-size:12px}.pharmacy-bill-head{display:flex;justify-content:space-between;border-bottom:2px solid #176b87;padding-bottom:12px}.subtitle,.notice{color:#647484;font-size:11px}</style></head><body>'+byId("pharmacyBill").innerHTML+'</body></html>');w.document.close();w.focus();w.print();
 }
-window.renderPharmacyMedicines=renderMedicines;window.addPharmacyMedicine=addMedicine;window.renderPharmacyCart=renderCart;window.updatePharmacyQuantity=updateQty;window.removePharmacyMedicine=removeMedicine;window.clearPharmacyCart=clearCart;window.selectPharmacyPatient=selectPatient;window.dispensePharmacyCart=dispense;window.renderPharmacyHistory=renderHistory;window.downloadPharmacyBill=downloadBill;window.printPharmacyBill=printBill;
-document.addEventListener("DOMContentLoaded",()=>byId("pharmacyPatientSearch").addEventListener("input",searchPatients));
+
+let masterLoaded=false;
+let masterRows=[];
+function masterMessage(type,message){const el=byId("pharmacyMasterAlert");el.className="alert "+type;el.textContent=message;el.style.display="block";}
+function mapMasterMedicine(row){return {id:String(row.id),name:row.medicine,strength:row.strengthForm||"",category:"Medication",batch:row.batch,expiry:String(row.expiry).slice(0,10),stock:Number(row.available),price:Number(row.unitPrice)};}
+async function loadMedicationMaster(){
+ const body=byId("pharmacyMasterRows");if(!body)return;
+ try{
+  const rows=await window.apiRequest("/pharmacy/medications");
+  masterRows=rows||[];
+  byId("pharmacyMasterCount").textContent=masterRows.length+" medicines";
+  body.innerHTML=masterRows.map(m=>'<tr><td><strong>'+esc(m.medicine)+'</strong></td><td>'+esc(m.strengthForm||"")+'</td><td>'+esc(m.batch)+'</td><td>'+new Date(String(m.expiry).slice(0,10)+"T00:00:00").toLocaleDateString()+'</td><td><span class="badge">'+Number(m.available)+' units</span></td><td>'+money(m.unitPrice)+'</td></tr>').join("")||'<tr><td colspan="6" class="empty">No medicines added yet.</td></tr>';
+  const apiItems=masterRows.map(mapMasterMedicine);
+  inventory=apiItems;
+  renderMedicines();
+  masterLoaded=true;
+ }catch(error){body.innerHTML='<tr><td colspan="6" class="empty">Unable to load medication master: '+esc(error.message)+'</td></tr>';}
+}
+async function saveMasterMedicine(event){
+ event.preventDefault();
+ const button=byId("pharmacyMasterSave");
+ const payload={medicine:byId("masterMedicine").value.trim(),strengthForm:byId("masterStrengthForm").value.trim(),batch:byId("masterBatch").value.trim(),expiry:byId("masterExpiry").value,available:Number(byId("masterAvailable").value),unitPrice:Number(byId("masterUnitPrice").value)};
+ if(!payload.medicine||!payload.strengthForm||!payload.batch||!payload.expiry||!Number.isFinite(payload.available)||payload.available<=0||!Number.isFinite(payload.unitPrice)||payload.unitPrice<0){masterMessage("error","Enter valid values in all medication fields.");return;}
+ button.disabled=true;button.textContent="Saving...";
+ try{
+  await window.apiRequest("/pharmacy/medications",{method:"POST",body:JSON.stringify(payload)});
+  byId("pharmacyMedicationForm").reset();
+  masterMessage("success","Medicine and opening batch stock saved successfully.");
+  await loadMedicationMaster();
+ }catch(error){masterMessage("error",error.message||"Unable to save medicine.");}
+ finally{button.disabled=false;button.textContent="Add Medicine";}
+}
+
+window.renderPharmacyMedicines=()=>{renderMedicines();if(!masterLoaded)loadMedicationMaster();};window.addPharmacyMedicine=addMedicine;window.renderPharmacyCart=renderCart;window.updatePharmacyQuantity=updateQty;window.removePharmacyMedicine=removeMedicine;window.clearPharmacyCart=clearCart;window.selectPharmacyPatient=selectPatient;window.dispensePharmacyCart=dispense;window.renderPharmacyHistory=renderHistory;window.downloadPharmacyBill=downloadBill;window.printPharmacyBill=printBill;
+document.addEventListener("DOMContentLoaded",()=>{byId("pharmacyPatientSearch").addEventListener("input",searchPatients);byId("pharmacyMedicationForm")?.addEventListener("submit",saveMasterMedicine);});
 })();
