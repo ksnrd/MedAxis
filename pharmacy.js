@@ -7,6 +7,26 @@ const byId=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const patientName=p=>[p.firstName,p.middleName,p.lastName].filter(Boolean).join(" ");
 function alertBox(type,msg){const el=byId("pharmacyAlert");el.className="alert "+type;el.textContent=msg;el.style.display="block";}
+function resetDispensingSession(){
+ cart=[];
+ selectedPatient=null;
+ lastBill=null;
+ const patientSearch=byId("pharmacyPatientSearch");
+ if(patientSearch)patientSearch.value="";
+ const patientResults=byId("pharmacyPatientResults");
+ if(patientResults)patientResults.innerHTML="";
+ const selected=byId("pharmacySelectedPatient");
+ if(selected)selected.textContent="No patient selected";
+ const alert=byId("pharmacyAlert");
+ if(alert){alert.textContent="";alert.className="alert";alert.style.display="none";}
+ const billPanel=byId("pharmacyBillPanel");
+ if(billPanel)billPanel.classList.add("hidden");
+ const bill=byId("pharmacyBill");
+ if(bill)bill.innerHTML="";
+ const button=byId("pharmacyDispenseButton");
+ if(button){button.disabled=true;button.textContent="Dispense & Generate Bill";}
+ renderCart();
+}
 function renderMedicines(){
  const q=(byId("pharmacyMedicineSearch").value||"").toLowerCase();
  const rows=inventory.filter(m=>[m.name,m.strength,m.category,m.batch].join(" ").toLowerCase().includes(q));
@@ -150,6 +170,6 @@ async function saveMasterMedicine(event){
  finally{button.disabled=false;button.textContent="Add Medicine";}
 }
 
-window.renderPharmacyMedicines=()=>{renderMedicines();if(!masterLoaded)loadMedicationMaster();};window.addPharmacyMedicine=addMedicine;window.renderPharmacyCart=renderCart;window.updatePharmacyQuantity=updateQty;window.removePharmacyMedicine=removeMedicine;window.clearPharmacyCart=clearCart;window.selectPharmacyPatient=selectPatient;window.dispensePharmacyCart=dispense;window.renderPharmacyHistory=renderHistory;window.downloadPharmacyBill=downloadBill;window.printPharmacyBill=printBill;
+window.resetPharmacyDispensingSession=resetDispensingSession;window.renderPharmacyMedicines=()=>{renderMedicines();if(!masterLoaded)loadMedicationMaster();};window.addPharmacyMedicine=addMedicine;window.renderPharmacyCart=renderCart;window.updatePharmacyQuantity=updateQty;window.removePharmacyMedicine=removeMedicine;window.clearPharmacyCart=clearCart;window.selectPharmacyPatient=selectPatient;window.dispensePharmacyCart=dispense;window.renderPharmacyHistory=renderHistory;window.downloadPharmacyBill=downloadBill;window.printPharmacyBill=printBill;
 document.addEventListener("DOMContentLoaded",()=>{byId("pharmacyPatientSearch").addEventListener("input",searchPatients);byId("pharmacyMedicationForm")?.addEventListener("submit",saveMasterMedicine);});
 })();
