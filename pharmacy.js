@@ -1,17 +1,6 @@
 (function(){
-const seed=[
-{id:"MED001",name:"Paracetamol",strength:"500 mg · Tablet",category:"Analgesic",batch:"PCM24081",expiry:"2027-08-31",stock:240,price:2.5},
-{id:"MED002",name:"Amoxicillin",strength:"500 mg · Capsule",category:"Antibiotic",batch:"AMX24032",expiry:"2027-05-31",stock:96,price:8},
-{id:"MED003",name:"Cetirizine",strength:"10 mg · Tablet",category:"Antihistamine",batch:"CTZ24116",expiry:"2027-11-30",stock:180,price:3},
-{id:"MED004",name:"Omeprazole",strength:"20 mg · Capsule",category:"Antacid",batch:"OMP24019",expiry:"2027-06-30",stock:125,price:5.5},
-{id:"MED005",name:"Metformin",strength:"500 mg · Tablet",category:"Antidiabetic",batch:"MET24077",expiry:"2027-09-30",stock:210,price:4},
-{id:"MED006",name:"ORS",strength:"21 g · Sachet",category:"Electrolyte",batch:"ORS24045",expiry:"2027-04-30",stock:75,price:18},
-{id:"MED007",name:"Azithromycin",strength:"500 mg · Tablet",category:"Antibiotic",batch:"AZI24066",expiry:"2027-03-31",stock:64,price:14},
-{id:"MED008",name:"Vitamin D3",strength:"60,000 IU · Capsule",category:"Supplement",batch:"VTD24091",expiry:"2027-12-31",stock:110,price:12}
-];
-let inventory=JSON.parse(localStorage.getItem("medaxis_demo_pharmacy_inventory")||"null")||seed.map(x=>({...x}));
+let inventory=[];
 let cart=[],selectedPatient=null,lastBill=null;
-let history=JSON.parse(localStorage.getItem("medaxis_demo_pharmacy_bills")||"[]");
 const money=n=>"₹"+Number(n||0).toFixed(2);
 const pdfMoney=n=>"INR "+Number(n||0).toFixed(2);
 const byId=id=>document.getElementById(id);
@@ -58,23 +47,58 @@ function removeMedicine(id){cart=cart.filter(x=>x.id!==id);renderCart();}
 function clearCart(){cart=[];renderCart();}
 function showBill(b){
  byId("pharmacyBillPanel").classList.remove("hidden");byId("pharmacyBillMeta").textContent=b.id+" · "+new Date(b.date).toLocaleString();
- byId("pharmacyBill").innerHTML='<div class="pharmacy-bill-head"><div><h2 style="margin:0;color:#176b87">MedAxis</h2><div class="subtitle">Hospital Information Management System</div><strong>PHARMACY BILL</strong></div><div style="text-align:right;font-size:12px"><strong>'+esc(b.id)+'</strong><br>'+new Date(b.date).toLocaleString()+'</div></div><p><strong>Patient:</strong> '+esc(b.patient.name)+'<br><strong>MRN:</strong> '+esc(b.patient.mrn)+'<br><strong>Mobile:</strong> '+esc(b.patient.mobile||"—")+'</p><div class="table-wrap"><table><thead><tr><th>Medicine</th><th>Batch</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+b.items.map(m=>'<tr><td>'+esc(m.name)+'<br><span class="subtitle">'+esc(m.strength)+'</span></td><td>'+esc(m.batch)+'</td><td>'+m.qty+'</td><td>'+money(m.price)+'</td><td>'+money(m.amount)+'</td></tr>').join("")+'</tbody></table></div><div style="text-align:right;margin-top:16px;font-size:18px"><strong>Total: '+money(b.total)+'</strong></div><p class="notice">Demo bill only · Not a tax invoice or proof of payment.</p>';
+ byId("pharmacyBill").innerHTML='<div class="pharmacy-bill-head"><div><h2 style="margin:0;color:#176b87">MedAxis</h2><div class="subtitle">Hospital Information Management System</div><strong>PHARMACY BILL</strong></div><div style="text-align:right;font-size:12px"><strong>'+esc(b.id)+'</strong><br>'+new Date(b.date).toLocaleString()+'</div></div><p><strong>Patient:</strong> '+esc(b.patient.name)+'<br><strong>MRN:</strong> '+esc(b.patient.mrn)+'<br><strong>Mobile:</strong> '+esc(b.patient.mobile||"—")+'</p><div class="table-wrap"><table><thead><tr><th>Medicine</th><th>Batch</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+b.items.map(m=>'<tr><td>'+esc(m.name)+'<br><span class="subtitle">'+esc(m.strength)+'</span></td><td>'+esc(m.batch)+'</td><td>'+m.qty+'</td><td>'+money(m.price)+'</td><td>'+money(m.amount)+'</td></tr>').join("")+'</tbody></table></div><div style="text-align:right;margin-top:16px;font-size:18px"><strong>Total: '+money(b.total)+'</strong></div><p class="notice">Dispensing transaction saved in MedAxis. Tax amount: '+money(b.taxAmount||0)+'</p>';
 }
-function dispense(){
+async function dispense(){
  if(!selectedPatient){alertBox("error","Select a patient before dispensing.");return;}
  if(!cart.length){alertBox("error","Add at least one medicine.");return;}
- for(const item of cart){const m=inventory.find(x=>x.id===item.id);if(!m||item.qty>m.stock){alertBox("error","Insufficient demo stock for "+item.name+".");return;}}
- cart.forEach(item=>{inventory.find(x=>x.id===item.id).stock-=item.qty;});
- const total=cart.reduce((sum,m)=>sum+m.price*m.qty,0);
- const bill={id:"MED-BILL-"+Date.now(),date:new Date().toISOString(),patient:{name:patientName(selectedPatient),mrn:selectedPatient.mrn,mobile:selectedPatient.mobile||""},items:cart.map(m=>({name:m.name,strength:m.strength,batch:m.batch,price:m.price,qty:m.qty,amount:m.price*m.qty})),total};
- history.unshift(bill);localStorage.setItem("medaxis_demo_pharmacy_inventory",JSON.stringify(inventory));localStorage.setItem("medaxis_demo_pharmacy_bills",JSON.stringify(history));
- lastBill=bill;cart=[];renderMedicines();renderCart();renderHistory();showBill(bill);alertBox("success","Demo dispensing completed and bill generated. No real stock or payment was changed.");
- if(window.medaxisAuditLog)window.medaxisAuditLog("ACTION","Pharmacy","Generated demo dispensing bill "+bill.id);
+ const button=byId("pharmacyDispenseButton");
+ if(button){button.disabled=true;button.textContent="Processing...";}
+ try{
+  const result=await window.apiRequest("/pharmacy/medications/dispenses",{
+   method:"POST",
+   body:JSON.stringify({
+    patientId:selectedPatient.id,
+    items:cart.map(item=>({medicineId:item.id,quantity:item.qty}))
+   })
+  });
+  const bill={
+   id:result.invoiceNumber,
+   date:result.dispensedAt,
+   patient:result.patient,
+   items:(result.items||[]).map(item=>({
+    name:item.name,strength:item.strength,batch:item.batch,
+    qty:Number(item.qty),price:Number(item.price),amount:Number(item.amount)
+   })),
+   subtotal:Number(result.subtotal||0),
+   taxAmount:Number(result.taxAmount||0),
+   total:Number(result.totalAmount||0)
+  };
+  lastBill=bill;
+  cart=[];
+  await loadMedicationMaster();
+  renderCart();
+  renderHistory();
+  showBill(bill);
+  alertBox("success","Dispensing completed. Stock has been updated and invoice "+bill.id+" saved.");
+  if(window.medaxisAuditLog)window.medaxisAuditLog("ACTION","Pharmacy","Dispensed medicines under invoice "+bill.id);
+ }catch(error){
+  alertBox("error",error.message||"Unable to complete dispensing.");
+ }finally{
+  if(button){button.disabled=!cart.length||!selectedPatient;button.textContent="Dispense & Generate Bill";}
+ }
 }
-function renderHistory(){
+async function renderHistory(){
  const rows=byId("pharmacyHistoryRows");if(!rows)return;
- rows.innerHTML=history.slice(0,20).map(b=>'<tr><td><strong>'+esc(b.id)+'</strong></td><td>'+new Date(b.date).toLocaleString()+'</td><td>'+esc(b.patient.name)+'</td><td>'+esc(b.patient.mrn)+'</td><td>'+b.items.length+'</td><td>'+money(b.total)+'</td></tr>').join("");
- byId("pharmacyHistoryEmpty").classList.toggle("hidden",history.length>0);
+ try{
+  const records=await window.apiRequest("/pharmacy/medications/dispenses?limit=20");
+  rows.innerHTML=(records||[]).map(b=>'<tr><td><strong>'+esc(b.id)+'</strong></td><td>'+new Date(b.date).toLocaleString()+'</td><td>'+esc(b.patient)+'</td><td>'+esc(b.mrn)+'</td><td>'+Number(b.items)+'</td><td>'+money(b.total)+'</td></tr>').join("");
+  byId("pharmacyHistoryEmpty").classList.toggle("hidden",(records||[]).length>0);
+  if(!(records||[]).length)byId("pharmacyHistoryEmpty").textContent="No dispensing transactions found.";
+ }catch(error){
+  rows.innerHTML='<tr><td colspan="6" class="empty">Unable to load dispensing history: '+esc(error.message)+'</td></tr>';
+  byId("pharmacyHistoryEmpty").classList.add("hidden");
+ }
 }
 function downloadBill(){
  if(!lastBill)return;
@@ -84,7 +108,7 @@ function downloadBill(){
  doc.setFontSize(10);doc.text("Bill No: "+b.id,14,38);doc.text("Date: "+new Date(b.date).toLocaleString(),14,44);doc.text("Patient: "+b.patient.name,14,52);doc.text("MRN: "+b.patient.mrn,14,58);
  let y=72;doc.setFont("helvetica","bold");doc.text("Medicine",14,y);doc.text("Batch",85,y);doc.text("Qty",125,y);doc.text("Rate",145,y);doc.text("Amount",175,y,{align:"right"});y+=7;doc.setFont("helvetica","normal");
  b.items.forEach(m=>{if(y>270){doc.addPage();y=20;}doc.text(m.name.slice(0,32),14,y);doc.text(m.batch,85,y);doc.text(String(m.qty),125,y);doc.text(pdfMoney(m.price),145,y);doc.text(pdfMoney(m.amount),175,y,{align:"right"});y+=8;});
- y+=8;doc.setFont("helvetica","bold");doc.text("Total: "+pdfMoney(b.total),175,y,{align:"right"});doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("Demo bill only - Not a tax invoice or proof of payment.",14,285);doc.save(b.id+".pdf");
+ y+=8;doc.setFont("helvetica","bold");doc.text("Total: "+pdfMoney(b.total),175,y,{align:"right"});doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("MedAxis pharmacy dispensing transaction.",14,285);doc.save(b.id+".pdf");
 }
 function printBill(){
  if(!lastBill)return;const w=window.open("","_blank","width=850,height=700");if(!w){alertBox("error","Please allow pop-ups to print the bill.");return;}
