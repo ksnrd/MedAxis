@@ -1,7 +1,6 @@
 (function(){
 let inventory=[];
 let cart=[],selectedPatient=null,lastBill=null;
-let history=JSON.parse(localStorage.getItem("medaxis_demo_pharmacy_bills")||"[]");
 const money=n=>"₹"+Number(n||0).toFixed(2);
 const pdfMoney=n=>"INR "+Number(n||0).toFixed(2);
 const byId=id=>document.getElementById(id);
