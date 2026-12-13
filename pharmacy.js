@@ -103,8 +103,7 @@ async function loadMedicationMaster(){
   byId("pharmacyMasterCount").textContent=masterRows.length+" medicines";
   body.innerHTML=masterRows.map(m=>'<tr><td><strong>'+esc(m.medicine)+'</strong></td><td>'+esc(m.strengthForm||"")+'</td><td>'+esc(m.batch)+'</td><td>'+new Date(String(m.expiry).slice(0,10)+"T00:00:00").toLocaleDateString()+'</td><td><span class="badge">'+Number(m.available)+' units</span></td><td>'+money(m.unitPrice)+'</td></tr>').join("")||'<tr><td colspan="6" class="empty">No medicines added yet.</td></tr>';
   const apiItems=masterRows.map(mapMasterMedicine);
-  const retained=inventory.filter(item=>String(item.id).startsWith("MED00"));
-  inventory=[...retained,...apiItems];
+  inventory=apiItems;
   renderMedicines();
   masterLoaded=true;
  }catch(error){body.innerHTML='<tr><td colspan="6" class="empty">Unable to load medication master: '+esc(error.message)+'</td></tr>';}
