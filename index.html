@@ -593,7 +593,7 @@ const MEDAXIS_MODULES={
   {view:"employees",title:"Employee Master",description:"Manage employee and doctor records",icon:"♟"}
  ]}
 };
-function moduleAllowed(key){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];return (MEDAXIS_MODULES[key]?.items||[]).some(item=>allowed.includes(item.view));}
+function moduleAllowed(key){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(key==="audit")return allowed.includes("audit");return (MEDAXIS_MODULES[key]?.items||[]).some(item=>allowed.includes(item.view));}
 function toggleNavGroup(key){const group=document.querySelector('[data-nav-group="'+key+'"]');if(!group||group.classList.contains("hidden"))return;group.classList.toggle("expanded");}
 function openModule(key){
  const config=MEDAXIS_MODULES[key];if(!config||!moduleAllowed(key)){alert("Your assigned role does not have access to this module.");return;}
