@@ -162,7 +162,8 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 <div class="nav-module-group" data-nav-group="accounts"><button type="button" class="nav-group-toggle" onclick="toggleNavGroup('accounts')"><span class="nav-icon">₹</span><span>Hospital Accounts</span><span class="nav-chevron">›</span></button><div class="nav-submenu"><button class="nav-btn" data-view="opbilling"><span class="nav-icon">₹</span>OP Billing</button></div></div>
 <div class="nav-module-group" data-nav-group="pharmacy"><button type="button" class="nav-group-toggle" onclick="toggleNavGroup('pharmacy')"><span class="nav-icon">💊</span><span>Pharmacy</span><span class="nav-chevron">›</span></button><div class="nav-submenu"><button class="nav-btn" data-view="pharmacy"><span class="nav-icon">💊</span>Pharmacy</button></div></div>
 <div class="nav-module-group" data-nav-group="admin"><button type="button" class="nav-group-toggle" onclick="toggleNavGroup('admin')"><span class="nav-icon">⚙</span><span>Admin</span><span class="nav-chevron">›</span></button><div class="nav-submenu">
-<button class="nav-btn" data-view="circulars"><span class="nav-icon">📢</span>Manage Circulars</button><button class="nav-btn" data-view="users"><span class="nav-icon">♙</span>User & Role Management</button><button class="nav-btn" data-view="dashboard"><span class="nav-icon">▦</span>Dashboard</button><button class="nav-btn" data-view="doctorschedule"><span class="nav-icon">◷</span>Doctor Slot Configuration</button><button class="nav-btn" data-view="departments" data-admin-only="true"><span class="nav-icon">▦</span>Department Master</button><button class="nav-btn" data-view="employees" data-admin-only="true"><span class="nav-icon">♟</span>Employee Master</button></div></div>
+<button class="nav-btn" data-view="circulars"><span class="nav-icon">📢</span>Manage Circulars</button><button class="nav-btn" data-view="users"><span class="nav-icon">♙</span>User & Role Management</button><button class="nav-btn" data-view="doctorschedule"><span class="nav-icon">◷</span>Doctor Slot Configuration</button><button class="nav-btn" data-view="departments" data-admin-only="true"><span class="nav-icon">▦</span>Department Master</button><button class="nav-btn" data-view="employees" data-admin-only="true"><span class="nav-icon">♟</span>Employee Master</button></div></div>
+<button class="nav-btn" data-view="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
 <button class="nav-btn" data-view="audit"><span class="nav-icon">◷</span>Audit Log</button>
 </aside>
 <main>
@@ -177,7 +178,8 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 <button class="module-card" data-module-card="ambulatory" onclick="openModule('ambulatory')"><span class="module-icon">✚</span><strong>Ambulatory Care</strong><span>Patient registration, search, OP visits and appointments</span></button>
 <button class="module-card" data-module-card="accounts" onclick="openModule('accounts')"><span class="module-icon">₹</span><strong>Hospital Accounts</strong><span>OP billing and outpatient account activities</span></button>
 <button class="module-card" data-module-card="pharmacy" onclick="openModule('pharmacy')"><span class="module-icon">💊</span><strong>Pharmacy</strong><span>Dispense medicines and manage pharmacy bills</span></button>
-<button class="module-card" data-module-card="admin" onclick="openModule('admin')"><span class="module-icon">⚙</span><strong>Admin</strong><span>Dashboard, circulars, users, roles and configuration</span></button>
+<button class="module-card" data-module-card="admin" onclick="openModule('admin')"><span class="module-icon">⚙</span><strong>Admin</strong><span>Circulars, users, roles and configuration</span></button>
+<button class="module-card" data-module-card="dashboard" onclick="showView('dashboard')"><span class="module-icon">▦</span><strong>Dashboard</strong><span>View patient statistics and recent registrations</span></button>
 <button class="module-card" data-module-card="audit" onclick="showView('audit')"><span class="module-icon">◷</span><strong>Audit Log</strong><span>Review sign-ins, module access and recorded activity</span></button>
 </div>
 </section>
@@ -587,13 +589,12 @@ const MEDAXIS_MODULES={
  admin:{title:"Admin",subtitle:"Manage hospital administration, users, roles and configuration.",icon:"⚙",items:[
   {view:"circulars",title:"Manage Circulars",description:"Publish notices and optionally attach an image",icon:"📢"},
   {view:"users",title:"User & Role Management",description:"Manage staff roles and module access",icon:"♙"},
-  {view:"dashboard",title:"Dashboard",description:"View patient statistics and recent registrations",icon:"▦"},
   {view:"doctorschedule",title:"Doctor Slot Configuration",description:"Configure doctor availability and appointment slots",icon:"◷"},
   {view:"departments",title:"Department Master",description:"Manage hospital departments",icon:"▦"},
   {view:"employees",title:"Employee Master",description:"Manage employee and doctor records",icon:"♟"}
  ]}
 };
-function moduleAllowed(key){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(key==="audit")return allowed.includes("audit");return (MEDAXIS_MODULES[key]?.items||[]).some(item=>allowed.includes(item.view));}
+function moduleAllowed(key){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(key==="audit")return allowed.includes("audit");if(key==="dashboard")return allowed.includes("dashboard");return (MEDAXIS_MODULES[key]?.items||[]).some(item=>allowed.includes(item.view));}
 function toggleNavGroup(key){openModule(key);}
 function openModule(key){
  const config=MEDAXIS_MODULES[key];if(!config||!moduleAllowed(key)){alert("Your assigned role does not have access to this module.");return;}
