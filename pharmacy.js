@@ -96,17 +96,20 @@ let masterRows=[];
 function masterMessage(type,message){const el=byId("pharmacyMasterAlert");el.className="alert "+type;el.textContent=message;el.style.display="block";}
 function mapMasterMedicine(row){return {id:String(row.id),name:row.medicine,strength:row.strengthForm||"",category:"Medication",batch:row.batch,expiry:String(row.expiry).slice(0,10),stock:Number(row.available),price:Number(row.unitPrice)};}
 async function loadMedicationMaster(){
- const body=byId("pharmacyMasterRows");if(!body)return;
+ const body=byId("pharmacyMasterRows");
  try{
   const rows=await window.apiRequest("/pharmacy/medications");
   masterRows=rows||[];
-  byId("pharmacyMasterCount").textContent=masterRows.length+" medicines";
-  body.innerHTML=masterRows.map(m=>'<tr><td><strong>'+esc(m.medicine)+'</strong></td><td>'+esc(m.strengthForm||"")+'</td><td>'+esc(m.batch)+'</td><td>'+new Date(String(m.expiry).slice(0,10)+"T00:00:00").toLocaleDateString()+'</td><td><span class="badge">'+Number(m.available)+' units</span></td><td>'+money(m.unitPrice)+'</td></tr>').join("")||'<tr><td colspan="6" class="empty">No medicines added yet.</td></tr>';
-  const apiItems=masterRows.map(mapMasterMedicine);
-  inventory=apiItems;
+  const count=byId("pharmacyMasterCount");
+  if(count)count.textContent=masterRows.length+" medicines";
+  if(body)body.innerHTML=masterRows.map(m=>'<tr><td><strong>'+esc(m.medicine)+'</strong></td><td>'+esc(m.strengthForm||"")+'</td><td>'+esc(m.batch)+'</td><td>'+new Date(String(m.expiry).slice(0,10)+"T00:00:00").toLocaleDateString()+'</td><td><span class="badge">'+Number(m.available)+' units</span></td><td>'+money(m.unitPrice)+'</td></tr>').join("")||'<tr><td colspan="6" class="empty">No medicines added yet.</td></tr>';
+  inventory=masterRows.map(mapMasterMedicine);
   renderMedicines();
   masterLoaded=true;
- }catch(error){body.innerHTML='<tr><td colspan="6" class="empty">Unable to load medication master: '+esc(error.message)+'</td></tr>';}
+ }catch(error){
+  if(body)body.innerHTML='<tr><td colspan="6" class="empty">Unable to load medication master: '+esc(error.message)+'</td></tr>';
+  else console.error("Unable to load medication master:",error);
+ }
 }
 async function saveMasterMedicine(event){
  event.preventDefault();
