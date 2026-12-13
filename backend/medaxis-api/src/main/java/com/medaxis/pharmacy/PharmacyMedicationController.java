@@ -100,6 +100,24 @@ public class PharmacyMedicationController {
                                 BigDecimal unitRate, BigDecimal gstRate,
                                 BigDecimal taxAmount, BigDecimal lineTotal) {}
 
+    @GetMapping("/dispenses")
+    public List<Map<String,Object>> recentDispenses(
+        @RequestParam(defaultValue="20") int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 100));
+        return jdbc.queryForList("""
+            SELECT d.invoice_number AS id, d.dispensed_at AS date,
+                   TRIM(CONCAT_WS(' ',p.first_name,p.middle_name,p.last_name)) AS patient,
+                   p.mrn, COUNT(di.id) AS items, d.total_amount AS total
+            FROM pharmacy_dispenses d
+            JOIN patients p ON p.id=d.patient_id
+            LEFT JOIN pharmacy_dispense_items di ON di.dispense_id=d.id
+            GROUP BY d.id, d.invoice_number, d.dispensed_at,
+                     p.first_name, p.middle_name, p.last_name, p.mrn, d.total_amount
+            ORDER BY d.dispensed_at DESC
+            LIMIT ?
+            """, safeLimit);
+    }
+
     @PostMapping("/dispenses")
     @Transactional
     public Map<String,Object> dispense(@Valid @RequestBody DispenseRequest request) {
