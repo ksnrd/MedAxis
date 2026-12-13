@@ -181,7 +181,7 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 <button class="module-card" data-module-card="audit" onclick="showView('audit')"><span class="module-icon">◷</span><strong>Audit Log</strong><span>Review sign-ins, module access and recorded activity</span></button>
 </div>
 </section>
- document.getElementById("moduleSubmoduleGrid").innerHTML=config.items.filter(item=>allowed.includes(item.view)).map(item=>`<button class="module-card" onclick="showView('${item.view}')"><span class="module-icon">${item.icon}</span><strong>${item.title}</strong><span>${item.description}</span></button>`).join("");
+<section id="moduleLandingView" class="hidden"><div class="page-head"><div><h1 id="moduleLandingTitle">Module</h1><p class="subtitle" id="moduleLandingSubtitle">Choose a function to continue.</p></div><span class="tag">MODULE WORKSPACE</span></div><div class="module-grid" id="moduleSubmoduleGrid"></div></section>
 <section id="dashboardView">
 <div class="page-head"><div><h1>Dashboard</h1><p class="subtitle">Patient management overview</p></div><button class="btn btn-primary" onclick="showView('register')">＋ Register Patient</button></div>
 <div class="cards">
