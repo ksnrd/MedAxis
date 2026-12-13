@@ -1,15 +1,5 @@
 (function(){
-const seed=[
-{id:"MED001",name:"Paracetamol",strength:"500 mg · Tablet",category:"Analgesic",batch:"PCM24081",expiry:"2027-08-31",stock:240,price:2.5},
-{id:"MED002",name:"Amoxicillin",strength:"500 mg · Capsule",category:"Antibiotic",batch:"AMX24032",expiry:"2027-05-31",stock:96,price:8},
-{id:"MED003",name:"Cetirizine",strength:"10 mg · Tablet",category:"Antihistamine",batch:"CTZ24116",expiry:"2027-11-30",stock:180,price:3},
-{id:"MED004",name:"Omeprazole",strength:"20 mg · Capsule",category:"Antacid",batch:"OMP24019",expiry:"2027-06-30",stock:125,price:5.5},
-{id:"MED005",name:"Metformin",strength:"500 mg · Tablet",category:"Antidiabetic",batch:"MET24077",expiry:"2027-09-30",stock:210,price:4},
-{id:"MED006",name:"ORS",strength:"21 g · Sachet",category:"Electrolyte",batch:"ORS24045",expiry:"2027-04-30",stock:75,price:18},
-{id:"MED007",name:"Azithromycin",strength:"500 mg · Tablet",category:"Antibiotic",batch:"AZI24066",expiry:"2027-03-31",stock:64,price:14},
-{id:"MED008",name:"Vitamin D3",strength:"60,000 IU · Capsule",category:"Supplement",batch:"VTD24091",expiry:"2027-12-31",stock:110,price:12}
-];
-let inventory=JSON.parse(localStorage.getItem("medaxis_demo_pharmacy_inventory")||"null")||seed.map(x=>({...x}));
+let inventory=[];
 let cart=[],selectedPatient=null,lastBill=null;
 let history=JSON.parse(localStorage.getItem("medaxis_demo_pharmacy_bills")||"[]");
 const money=n=>"₹"+Number(n||0).toFixed(2);
