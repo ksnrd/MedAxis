@@ -58,18 +58,46 @@ function removeMedicine(id){cart=cart.filter(x=>x.id!==id);renderCart();}
 function clearCart(){cart=[];renderCart();}
 function showBill(b){
  byId("pharmacyBillPanel").classList.remove("hidden");byId("pharmacyBillMeta").textContent=b.id+" · "+new Date(b.date).toLocaleString();
- byId("pharmacyBill").innerHTML='<div class="pharmacy-bill-head"><div><h2 style="margin:0;color:#176b87">MedAxis</h2><div class="subtitle">Hospital Information Management System</div><strong>PHARMACY BILL</strong></div><div style="text-align:right;font-size:12px"><strong>'+esc(b.id)+'</strong><br>'+new Date(b.date).toLocaleString()+'</div></div><p><strong>Patient:</strong> '+esc(b.patient.name)+'<br><strong>MRN:</strong> '+esc(b.patient.mrn)+'<br><strong>Mobile:</strong> '+esc(b.patient.mobile||"—")+'</p><div class="table-wrap"><table><thead><tr><th>Medicine</th><th>Batch</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+b.items.map(m=>'<tr><td>'+esc(m.name)+'<br><span class="subtitle">'+esc(m.strength)+'</span></td><td>'+esc(m.batch)+'</td><td>'+m.qty+'</td><td>'+money(m.price)+'</td><td>'+money(m.amount)+'</td></tr>').join("")+'</tbody></table></div><div style="text-align:right;margin-top:16px;font-size:18px"><strong>Total: '+money(b.total)+'</strong></div><p class="notice">Demo bill only · Not a tax invoice or proof of payment.</p>';
+ byId("pharmacyBill").innerHTML='<div class="pharmacy-bill-head"><div><h2 style="margin:0;color:#176b87">MedAxis</h2><div class="subtitle">Hospital Information Management System</div><strong>PHARMACY BILL</strong></div><div style="text-align:right;font-size:12px"><strong>'+esc(b.id)+'</strong><br>'+new Date(b.date).toLocaleString()+'</div></div><p><strong>Patient:</strong> '+esc(b.patient.name)+'<br><strong>MRN:</strong> '+esc(b.patient.mrn)+'<br><strong>Mobile:</strong> '+esc(b.patient.mobile||"—")+'</p><div class="table-wrap"><table><thead><tr><th>Medicine</th><th>Batch</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+b.items.map(m=>'<tr><td>'+esc(m.name)+'<br><span class="subtitle">'+esc(m.strength)+'</span></td><td>'+esc(m.batch)+'</td><td>'+m.qty+'</td><td>'+money(m.price)+'</td><td>'+money(m.amount)+'</td></tr>').join("")+'</tbody></table></div><div style="text-align:right;margin-top:16px;font-size:18px"><strong>Total: '+money(b.total)+'</strong></div><p class="notice">Dispensing transaction saved in MedAxis. Tax amount: '+money(b.taxAmount||0)+'</p>';
 }
-function dispense(){
+async function dispense(){
  if(!selectedPatient){alertBox("error","Select a patient before dispensing.");return;}
  if(!cart.length){alertBox("error","Add at least one medicine.");return;}
- for(const item of cart){const m=inventory.find(x=>x.id===item.id);if(!m||item.qty>m.stock){alertBox("error","Insufficient demo stock for "+item.name+".");return;}}
- cart.forEach(item=>{inventory.find(x=>x.id===item.id).stock-=item.qty;});
- const total=cart.reduce((sum,m)=>sum+m.price*m.qty,0);
- const bill={id:"MED-BILL-"+Date.now(),date:new Date().toISOString(),patient:{name:patientName(selectedPatient),mrn:selectedPatient.mrn,mobile:selectedPatient.mobile||""},items:cart.map(m=>({name:m.name,strength:m.strength,batch:m.batch,price:m.price,qty:m.qty,amount:m.price*m.qty})),total};
- history.unshift(bill);localStorage.setItem("medaxis_demo_pharmacy_inventory",JSON.stringify(inventory));localStorage.setItem("medaxis_demo_pharmacy_bills",JSON.stringify(history));
- lastBill=bill;cart=[];renderMedicines();renderCart();renderHistory();showBill(bill);alertBox("success","Demo dispensing completed and bill generated. No real stock or payment was changed.");
- if(window.medaxisAuditLog)window.medaxisAuditLog("ACTION","Pharmacy","Generated demo dispensing bill "+bill.id);
+ const button=byId("pharmacyDispenseButton");
+ if(button){button.disabled=true;button.textContent="Processing...";}
+ try{
+  const result=await window.apiRequest("/pharmacy/medications/dispenses",{
+   method:"POST",
+   body:JSON.stringify({
+    patientId:selectedPatient.id,
+    items:cart.map(item=>({medicineId:item.id,quantity:item.qty}))
+   })
+  });
+  const bill={
+   id:result.invoiceNumber,
+   date:result.dispensedAt,
+   patient:result.patient,
+   items:(result.items||[]).map(item=>({
+    name:item.name,strength:item.strength,batch:item.batch,
+    qty:Number(item.qty),price:Number(item.price),amount:Number(item.amount)
+   })),
+   subtotal:Number(result.subtotal||0),
+   taxAmount:Number(result.taxAmount||0),
+   total:Number(result.totalAmount||0)
+  };
+  lastBill=bill;
+  cart=[];
+  await loadMedicationMaster();
+  renderCart();
+  renderHistory();
+  showBill(bill);
+  alertBox("success","Dispensing completed. Stock has been updated and invoice "+bill.id+" saved.");
+  if(window.medaxisAuditLog)window.medaxisAuditLog("ACTION","Pharmacy","Dispensed medicines under invoice "+bill.id);
+ }catch(error){
+  alertBox("error",error.message||"Unable to complete dispensing.");
+ }finally{
+  if(button){button.disabled=!cart.length||!selectedPatient;button.textContent="Dispense & Generate Bill";}
+ }
 }
 function renderHistory(){
  const rows=byId("pharmacyHistoryRows");if(!rows)return;
