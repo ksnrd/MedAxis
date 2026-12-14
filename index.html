@@ -177,7 +177,7 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 <div class="nav-module-group" data-nav-group="accounts"><button type="button" class="nav-group-toggle" onclick="toggleNavGroup('accounts')"><span class="nav-icon">₹</span><span>Hospital Accounts</span><span class="nav-chevron">›</span></button><div class="nav-submenu"><button class="nav-btn" data-view="opbilling"><span class="nav-icon">₹</span>OP Billing</button></div></div>
 <div class="nav-module-group" data-nav-group="pharmacy"><button type="button" class="nav-group-toggle" onclick="toggleNavGroup('pharmacy')"><span class="nav-icon">💊</span><span>Pharmacy</span><span class="nav-chevron">›</span></button><div class="nav-submenu"><button class="nav-btn" data-view="pharmacy"><span class="nav-icon">🧾</span>Dispensing &amp; Billing</button><button class="nav-btn" data-view="medicationMaster"><span class="nav-icon">📦</span>Medication Master</button></div></div>
 <div class="nav-module-group" data-nav-group="admin"><button type="button" class="nav-group-toggle" onclick="toggleNavGroup('admin')"><span class="nav-icon">⚙</span><span>Admin</span><span class="nav-chevron">›</span></button><div class="nav-submenu">
-<button class="nav-btn" data-view="circulars"><span class="nav-icon">📢</span>Manage Circulars</button><button class="nav-btn" data-view="users"><span class="nav-icon">♙</span>User & Role Management</button><button class="nav-btn" data-view="doctorschedule"><span class="nav-icon">◷</span>Doctor Slot Configuration</button><button class="nav-btn" data-view="departments" data-admin-only="true"><span class="nav-icon">▦</span>Department Master</button><button class="nav-btn" data-view="employees" data-admin-only="true"><span class="nav-icon">♟</span>Employee Master</button></div></div>
+<button class="nav-btn" data-view="circulars"><span class="nav-icon">📢</span>Manage Circulars</button><button class="nav-btn" data-view="users"><span class="nav-icon">♙</span>User & Role Management</button><button class="nav-btn" data-view="doctorschedule"><span class="nav-icon">◷</span>Doctor Slot Configuration</button><button class="nav-btn" data-view="departments" data-admin-only="true"><span class="nav-icon">▦</span>Department Master</button><button class="nav-btn" data-view="employees" data-admin-only="true"><span class="nav-icon">♟</span>Employee Master</button><button class="nav-btn" data-view="services" data-admin-only="true"><span class="nav-icon">₹</span>Service Master</button></div></div>
 <button class="nav-btn" data-view="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
 <button class="nav-btn" data-view="audit"><span class="nav-icon">◷</span>Audit Log</button>
 </aside>
@@ -514,6 +514,19 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
  </div>
 </section>
 
+<section id="servicesView" class="hidden" data-admin-only="true">
+<div class="page-head"><div><h1>Service Master</h1><p class="subtitle">Maintain billable hospital services, departments, standard rates and GST.</p></div><span class="tag">MASTER DATA</span></div>
+<div class="form-card"><div class="panel-head"><h2>Create Service</h2></div><div id="serviceMasterAlert" class="alert"></div>
+<form id="serviceMasterForm" novalidate><div class="grid">
+<div class="field"><label for="serviceCode">Service Code *</label><input id="serviceCode" maxlength="30" required placeholder="e.g. CONS001"></div>
+<div class="field"><label for="serviceName">Service Name *</label><input id="serviceName" maxlength="180" required placeholder="e.g. General Consultation"></div>
+<div class="field"><label for="serviceCategory">Category *</label><select id="serviceCategory" required><option value="">Select category</option><option>Consultation</option><option>Procedure</option><option>Investigation</option><option>Laboratory</option><option>Radiology</option><option>Other</option></select></div>
+<div class="field"><label for="serviceDepartment">Department</label><select id="serviceDepartment"><option value="">All / Not specific</option></select></div>
+<div class="field"><label for="serviceRate">Default Rate (₹) *</label><input id="serviceRate" type="number" min="0" step="0.01" value="0" required></div>
+<div class="field"><label for="serviceGst">GST (%) *</label><input id="serviceGst" type="number" min="0" max="100" step="0.01" value="0" required></div>
+</div><div class="actions"><button type="reset" class="btn btn-light">Clear</button><button type="submit" class="btn btn-primary" id="saveServiceButton">Create Service</button></div></form></div>
+<div class="panel" style="margin-top:18px"><div class="panel-head"><h2>Services</h2><button class="btn btn-outline btn-small" type="button" onclick="loadServiceMaster()">Refresh</button></div><div class="toolbar"><input id="serviceMasterSearch" class="search" placeholder="Search code, name, category or department..." oninput="renderServiceMaster()"></div><div class="table-wrap"><table><thead><tr><th>Code</th><th>Service</th><th>Category</th><th>Department</th><th>Rate</th><th>GST</th><th>Status</th><th>Action</th></tr></thead><tbody id="serviceMasterRows"></tbody></table></div><div id="serviceMasterEmpty" class="empty hidden">No services found.</div></div>
+</section>
 <section id="doctorscheduleView" class="hidden">
  <div class="page-head"><div><h1>Doctor Slot Configuration</h1><p class="subtitle">Configure date-wise availability and appointment slot timings for each doctor.</p></div><span class="tag">DOCTOR SCHEDULE</span></div>
  <div class="form-card"><div class="panel-head"><h2>Configure Doctor Availability</h2></div><div id="doctorScheduleAlert" class="alert"></div>
@@ -627,7 +640,7 @@ let patientCache=[];
 function getPatients(){return patientCache}
 function savePatients(rows){patientCache=rows}
 const MEDAXIS_ROLE_VIEWS={
- Administrator:["home","dashboard","register","patients","details","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars","doctorschedule","users","departments","employees","pharmacy","medicationMaster"],
+ Administrator:["home","dashboard","register","patients","details","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars","doctorschedule","users","departments","employees","services","pharmacy","medicationMaster"],
  Doctor:["home","dashboard","patients","opmanagement","appointments","doctorworkbench"],
  Receptionist:["home","dashboard","register","patients","opmanagement","opbilling","appointments","pharmacy","medicationMaster"],
  Nurse:["home","dashboard","patients","opmanagement"]
@@ -652,7 +665,8 @@ const MEDAXIS_MODULES={
   {view:"users",title:"User & Role Management",description:"Manage staff roles and module access",icon:"♙"},
   {view:"doctorschedule",title:"Doctor Slot Configuration",description:"Configure doctor availability and appointment slots",icon:"◷"},
   {view:"departments",title:"Department Master",description:"Manage hospital departments",icon:"▦"},
-  {view:"employees",title:"Employee Master",description:"Manage employee and doctor records",icon:"♟"}
+  {view:"employees",title:"Employee Master",description:"Manage employee and doctor records",icon:"♟"},
+  {view:"services",title:"Service Master",description:"Maintain billable services, departments, rates and GST",icon:"₹"}
  ]}
 };
 function moduleAllowed(key){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(key==="audit")return allowed.includes("audit");if(key==="dashboard")return allowed.includes("dashboard");return (MEDAXIS_MODULES[key]?.items||[]).some(item=>allowed.includes(item.view));}
@@ -918,7 +932,34 @@ async function saveDoctorConsultation(status){
 }
 function printDoctorConsultation(){window.print();}
 
-function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}if(view!=="home"&&typeof setSidebarCollapsed==="function")setSidebarCollapsed(false);["home","moduleLanding","dashboard","register","patients","details","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars","doctorschedule","users","departments","employees","pharmacy","medicationMaster"].forEach(v=>{const el=document.getElementById(v+"View");if(el)el.classList.toggle("hidden",v!==view);});document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));document.querySelectorAll(".nav-module-group").forEach(group=>{const active=!!group.querySelector('.nav-btn[data-view="'+view+'"]');group.classList.toggle("module-context-hidden",view==="home"||view==="audit"?true:!active);group.classList.toggle("expanded",active);});document.querySelectorAll(".nav-group-toggle").forEach(b=>b.classList.remove("active"));const activeGroup=document.querySelector(".nav-module-group.expanded .nav-btn.active");activeGroup?.closest(".nav-module-group")?.querySelector(".nav-group-toggle")?.classList.add("active");if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")loadDashboard();if(view==="patients")renderPatients();if(view==="opmanagement")renderOPManagement();if(view==="opbilling"&&window.loadOpBilling)window.loadOpBilling();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="departments")loadDepartmentMaster();if(view==="employees")loadEmployeeMaster();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(view==="medicationMaster"){loadMedicationMaster();}if(view==="pharmacy"){if(window.resetPharmacyDispensingSession)window.resetPharmacyDispensingSession();renderPharmacyMedicines();renderPharmacyHistory();}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
+
+let serviceMasterCache=[];
+async function loadServiceMaster(){
+ try{
+  const [services,depts]=await Promise.all([masterApiRequest("/services"),masterApiRequest("/departments")]);
+  serviceMasterCache=services;
+  const sel=document.getElementById("serviceDepartment"),current=sel.value;
+  sel.innerHTML='<option value="">All / Not specific</option>'+depts.filter(d=>d.active).map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
+  sel.value=current;renderServiceMaster();
+ }catch(e){masterAlert("serviceMasterAlert","error",e.message);}
+}
+function renderServiceMaster(){
+ const q=(document.getElementById("serviceMasterSearch")?.value||"").toLowerCase();
+ const rows=serviceMasterCache.filter(x=>[x.serviceCode,x.serviceName,x.category,x.department].join(" ").toLowerCase().includes(q));
+ document.getElementById("serviceMasterRows").innerHTML=rows.map(x=>'<tr><td>'+esc(x.serviceCode)+'</td><td><strong>'+esc(x.serviceName)+'</strong></td><td>'+esc(x.category)+'</td><td>'+esc(x.department||"—")+'</td><td>₹'+Number(x.defaultRate).toFixed(2)+'</td><td>'+Number(x.gstRate).toFixed(2)+'%</td><td>'+(x.active?'<span class="badge">Active</span>':'Inactive')+'</td><td><button class="btn btn-outline btn-small" onclick="setServiceMasterStatus(\''+esc(x.id)+'\','+(!x.active)+')">'+(x.active?'Deactivate':'Activate')+'</button></td></tr>').join("");
+ document.getElementById("serviceMasterEmpty").classList.toggle("hidden",rows.length>0);
+}
+async function setServiceMasterStatus(id,active){
+ try{await masterApiRequest("/services/"+encodeURIComponent(id)+"/status",{method:"PATCH",body:JSON.stringify({active})});masterAlert("serviceMasterAlert","success","Service status updated.");await loadServiceMaster();}
+ catch(e){masterAlert("serviceMasterAlert","error",e.message);}
+}
+document.getElementById("serviceMasterForm").addEventListener("submit",async function(e){
+ e.preventDefault();const b=document.getElementById("saveServiceButton");b.disabled=true;
+ try{await masterApiRequest("/services",{method:"POST",body:JSON.stringify({serviceCode:serviceCode.value.trim(),serviceName:serviceName.value.trim(),category:serviceCategory.value,departmentId:serviceDepartment.value||null,defaultRate:Number(serviceRate.value),gstRate:Number(serviceGst.value)})});this.reset();serviceRate.value="0";serviceGst.value="0";masterAlert("serviceMasterAlert","success","Service created successfully.");await loadServiceMaster();}
+ catch(error){masterAlert("serviceMasterAlert","error",error.message);}finally{b.disabled=false;}
+});
+
+function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}if(view!=="home"&&typeof setSidebarCollapsed==="function")setSidebarCollapsed(false);["home","moduleLanding","dashboard","register","patients","details","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars","doctorschedule","users","departments","employees","services","pharmacy","medicationMaster"].forEach(v=>{const el=document.getElementById(v+"View");if(el)el.classList.toggle("hidden",v!==view);});document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));document.querySelectorAll(".nav-module-group").forEach(group=>{const active=!!group.querySelector('.nav-btn[data-view="'+view+'"]');group.classList.toggle("module-context-hidden",view==="home"||view==="audit"?true:!active);group.classList.toggle("expanded",active);});document.querySelectorAll(".nav-group-toggle").forEach(b=>b.classList.remove("active"));const activeGroup=document.querySelector(".nav-module-group.expanded .nav-btn.active");activeGroup?.closest(".nav-module-group")?.querySelector(".nav-group-toggle")?.classList.add("active");if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")loadDashboard();if(view==="patients")renderPatients();if(view==="opmanagement")renderOPManagement();if(view==="opbilling"&&window.loadOpBilling)window.loadOpBilling();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="departments")loadDepartmentMaster();if(view==="employees")loadEmployeeMaster();if(view==="services")loadServiceMaster();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(view==="medicationMaster"){loadMedicationMaster();}if(view==="pharmacy"){if(window.resetPharmacyDispensingSession)window.resetPharmacyDispensingSession();renderPharmacyMedicines();renderPharmacyHistory();}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const sidebarToggle=document.getElementById("sidebarToggle"),mainLayout=document.querySelector(".layout");
 function setSidebarCollapsed(collapsed){
