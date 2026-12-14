@@ -137,7 +137,20 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
   #dwConsultationPanel textarea, #dwConsultationPanel input { border: 0 !important; resize: none !important; }
   #dwConsultationPanel .panel { break-inside: avoid; }
 }
-.nav-module-group{margin:4px 0}.nav-group-toggle{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:11px 12px;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:13px;font-weight:750;cursor:pointer}.nav-group-toggle:hover,.nav-module-group.expanded>.nav-group-toggle{background:#edf6f8;color:#087b9e}.nav-chevron{margin-left:auto;transition:transform .15s}.nav-module-group.expanded .nav-chevron{transform:rotate(90deg)}.nav-submenu{display:none;padding-left:13px}.nav-module-group.expanded .nav-submenu{display:block}.nav-submenu .nav-btn{font-size:12px;padding:9px 10px}.nav-module-group.hidden{display:none}.layout.sidebar-collapsed .nav-group-toggle{justify-content:center;font-size:0;padding:12px 8px}.layout.sidebar-collapsed .nav-group-toggle .nav-icon{font-size:16px}.layout.sidebar-collapsed .nav-group-toggle .nav-chevron{display:none}.layout.sidebar-collapsed .nav-module-group .nav-submenu{display:none!important}.module-card.hidden{display:none}.nav-module-group.module-context-hidden{display:none!important}</style>
+.nav-module-group{margin:4px 0}.nav-group-toggle{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:11px 12px;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:13px;font-weight:750;cursor:pointer}.nav-group-toggle:hover,.nav-module-group.expanded>.nav-group-toggle{background:#edf6f8;color:#087b9e}.nav-chevron{margin-left:auto;transition:transform .15s}.nav-module-group.expanded .nav-chevron{transform:rotate(90deg)}.nav-submenu{display:none;padding-left:13px}.nav-module-group.expanded .nav-submenu{display:block}.nav-submenu .nav-btn{font-size:12px;padding:9px 10px}.nav-module-group.hidden{display:none}.layout.sidebar-collapsed .nav-group-toggle{justify-content:center;font-size:0;padding:12px 8px}.layout.sidebar-collapsed .nav-group-toggle .nav-icon{font-size:16px}.layout.sidebar-collapsed .nav-group-toggle .nav-chevron{display:none}.layout.sidebar-collapsed .nav-module-group .nav-submenu{display:none!important}.module-card.hidden{display:none}.nav-module-group.module-context-hidden{display:none!important}
+.dashboard-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.dashboard-tab{border:1px solid var(--border);background:#fff;color:var(--text);padding:9px 14px;border-radius:8px;font-weight:650;cursor:pointer}
+.dashboard-tab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.dashboard-filter{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.dashboard-filter .field{min-width:170px;margin:0}
+.dashboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.dashboard-table{width:100%;border-collapse:collapse}
+.dashboard-table th,.dashboard-table td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
+.dashboard-table th{color:var(--muted);font-weight:700;background:#f7fafc}
+.dashboard-section[hidden]{display:none!important}
+.dashboard-loading{padding:22px;text-align:center;color:var(--muted)}
+
+</style>
 </head>
 <body>
 <div id="authScreen" class="auth-screen">
@@ -186,15 +199,44 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 </div>
 </section>
 <section id="moduleLandingView" class="hidden"><div class="page-head"><div><h1 id="moduleLandingTitle">Module</h1><p class="subtitle" id="moduleLandingSubtitle">Choose a function to continue.</p></div><span class="tag">MODULE WORKSPACE</span></div><div class="module-grid" id="moduleSubmoduleGrid"></div></section>
-<section id="dashboardView">
-<div class="page-head"><div><h1>Dashboard</h1><p class="subtitle">Patient management overview</p></div><button class="btn btn-primary" onclick="showView('register')">＋ Register Patient</button></div>
-<div class="cards">
-<div class="stat"><span class="stat-icon">♙</span><div class="stat-label">Total Registered Patients</div><div class="stat-value" id="totalPatients">0</div></div>
-<div class="stat"><span class="stat-icon">♂</span><div class="stat-label">Male Patients</div><div class="stat-value" id="malePatients">0</div></div>
-<div class="stat"><span class="stat-icon">♀</span><div class="stat-label">Female Patients</div><div class="stat-value" id="femalePatients">0</div></div>
+<section id="dashboardView" class="hidden">
+<div class="page-head"><div><h1>Dashboard</h1><p class="subtitle">Hospital-wide operational statistics and activity.</p></div><div class="dashboard-filter"><div class="field"><label for="dashboardFrom">From</label><input type="date" id="dashboardFrom"></div><div class="field"><label for="dashboardTo">To</label><input type="date" id="dashboardTo"></div><button class="btn btn-primary" type="button" onclick="loadDashboard()">Apply</button></div></div>
+<div class="dashboard-tabs" role="tablist" aria-label="Dashboard sections">
+<button class="dashboard-tab active" data-dashboard-tab="overview" onclick="showDashboardSection('overview')">Overview</button>
+<button class="dashboard-tab" data-dashboard-tab="registrations" onclick="showDashboardSection('registrations')">Patient Registrations</button>
+<button class="dashboard-tab" data-dashboard-tab="appointments" onclick="showDashboardSection('appointments')">Appointments</button>
+<button class="dashboard-tab" data-dashboard-tab="encounters" onclick="showDashboardSection('encounters')">Encounters</button>
+<button class="dashboard-tab" data-dashboard-tab="doctors" onclick="showDashboardSection('doctors')">Doctor-wise Statistics</button>
+<button class="dashboard-tab" data-dashboard-tab="departments" onclick="showDashboardSection('departments')">Department-wise Statistics</button>
 </div>
-<div class="panel"><div class="panel-head"><h2>Recently Registered Patients</h2><button class="btn btn-outline btn-small" onclick="showView('patients')">View All Patients</button></div><div class="table-wrap"><table><thead><tr><th>MRN</th><th>Patient Name</th><th>Gender</th><th>Mobile</th><th>Registered On</th><th>Action</th></tr></thead><tbody id="recentPatients"></tbody></table></div><div id="recentEmpty" class="empty">No patients registered yet. Start by registering a patient.</div></div>
-<div class="notice">Demo data is stored only in this browser using local storage. It is not shared with other users or devices.</div>
+<div id="dashboardAlert" class="alert"></div><div id="dashboardLoading" class="dashboard-loading">Loading hospital statistics...</div>
+<div class="dashboard-section" data-dashboard-section="overview">
+<div class="cards">
+<div class="stat"><div class="stat-label">Total Registered Patients</div><div class="stat-value" id="dashTotalPatients">—</div></div>
+<div class="stat"><div class="stat-label">New Registrations (period)</div><div class="stat-value" id="dashRegistrations">—</div></div>
+<div class="stat"><div class="stat-label">Appointments (period)</div><div class="stat-value" id="dashAppointments">—</div></div>
+<div class="stat"><div class="stat-label">OP Encounters (period)</div><div class="stat-value" id="dashEncounters">—</div></div>
+<div class="stat"><div class="stat-label">Completed Consultations</div><div class="stat-value" id="dashCompleted">—</div></div>
+</div>
+<div class="panel"><div class="panel-head"><h2>Recent Patient Registrations</h2><button class="btn btn-outline btn-small" onclick="showView('patients')">Open Patient Search</button></div><div class="table-wrap"><table class="dashboard-table"><thead><tr><th>MRN</th><th>Patient Name</th><th>Gender</th><th>Mobile</th><th>Registered On</th></tr></thead><tbody id="dashRecentPatients"></tbody></table></div><div id="dashRecentEmpty" class="empty hidden">No registrations found for this period.</div></div>
+</div>
+<div class="dashboard-section" data-dashboard-section="registrations" hidden>
+<div class="panel"><div class="panel-head"><h2>Patient Registration Trend</h2><span class="tag">DAILY</span></div><div class="table-wrap"><table class="dashboard-table"><thead><tr><th>Date</th><th>Registrations</th></tr></thead><tbody id="dashRegistrationTrend"></tbody></table></div><div id="dashRegistrationEmpty" class="empty hidden">No registrations found for this period.</div></div>
+</div>
+<div class="dashboard-section" data-dashboard-section="appointments" hidden>
+<div class="panel"><div class="panel-head"><h2>Appointment Status</h2></div><div class="table-wrap"><table class="dashboard-table"><thead><tr><th>Status</th><th>Appointments</th></tr></thead><tbody id="dashAppointmentStatuses"></tbody></table></div><div id="dashAppointmentEmpty" class="empty hidden">No appointments found for this period.</div></div>
+</div>
+<div class="dashboard-section" data-dashboard-section="encounters" hidden>
+<div class="dashboard-grid"><div class="panel"><div class="panel-head"><h2>OP Visit Status</h2></div><div class="table-wrap"><table class="dashboard-table"><thead><tr><th>Status</th><th>Visits</th></tr></thead><tbody id="dashEncounterStatuses"></tbody></table></div><div id="dashEncounterEmpty" class="empty hidden">No OP visits found for this period.</div></div>
+<div class="panel"><div class="panel-head"><h2>Consultation Status</h2></div><div class="table-wrap"><table class="dashboard-table"><thead><tr><th>Status</th><th>Consultations</th></tr></thead><tbody id="dashConsultationStatuses"></tbody></table></div><div id="dashConsultationEmpty" class="empty hidden">No consultations found for this period.</div></div></div>
+</div>
+<div class="dashboard-section" data-dashboard-section="doctors" hidden>
+<div class="panel"><div class="panel-head"><h2>Doctor-wise Workload</h2></div><div class="table-wrap"><table class="dashboard-table"><thead><tr><th>Doctor</th><th>Department</th><th>Appointments</th><th>OP Encounters</th><th>Completed Consultations</th></tr></thead><tbody id="dashDoctorStats"></tbody></table></div><div id="dashDoctorEmpty" class="empty hidden">No doctor activity found for this period.</div></div>
+</div>
+<div class="dashboard-section" data-dashboard-section="departments" hidden>
+<div class="panel"><div class="panel-head"><h2>Department-wise Activity</h2></div><div class="table-wrap"><table class="dashboard-table"><thead><tr><th>Department</th><th>Appointments</th><th>OP Encounters</th><th>Patients Seen</th></tr></thead><tbody id="dashDepartmentStats"></tbody></table></div><div id="dashDepartmentEmpty" class="empty hidden">No department activity found for this period.</div></div>
+</div>
+<div class="notice">Dashboard statistics are shared across staff roles and are calculated from MedAxis database records. Access to patient records and clinical details remains controlled by existing module permissions.</div>
 </section>
 <section id="registerView" class="hidden">
 <div class="page-head"><div><h1 id="formHeading">Patient Registration</h1><p class="subtitle">Capture patient demographic and contact information.</p></div><span class="tag" id="formTag">NEW REGISTRATION</span></div>
@@ -876,7 +918,7 @@ async function saveDoctorConsultation(status){
 }
 function printDoctorConsultation(){window.print();}
 
-function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}if(view!=="home"&&typeof setSidebarCollapsed==="function")setSidebarCollapsed(false);["home","moduleLanding","dashboard","register","patients","details","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars","doctorschedule","users","departments","employees","pharmacy","medicationMaster"].forEach(v=>{const el=document.getElementById(v+"View");if(el)el.classList.toggle("hidden",v!==view);});document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));document.querySelectorAll(".nav-module-group").forEach(group=>{const active=!!group.querySelector('.nav-btn[data-view="'+view+'"]');group.classList.toggle("module-context-hidden",view==="home"||view==="audit"?true:!active);group.classList.toggle("expanded",active);});document.querySelectorAll(".nav-group-toggle").forEach(b=>b.classList.remove("active"));const activeGroup=document.querySelector(".nav-module-group.expanded .nav-btn.active");activeGroup?.closest(".nav-module-group")?.querySelector(".nav-group-toggle")?.classList.add("active");if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")renderDashboard();if(view==="patients")renderPatients();if(view==="opmanagement")renderOPManagement();if(view==="opbilling"&&window.loadOpBilling)window.loadOpBilling();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="departments")loadDepartmentMaster();if(view==="employees")loadEmployeeMaster();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(view==="medicationMaster"){loadMedicationMaster();}if(view==="pharmacy"){if(window.resetPharmacyDispensingSession)window.resetPharmacyDispensingSession();renderPharmacyMedicines();renderPharmacyHistory();}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
+function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}if(view!=="home"&&typeof setSidebarCollapsed==="function")setSidebarCollapsed(false);["home","moduleLanding","dashboard","register","patients","details","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars","doctorschedule","users","departments","employees","pharmacy","medicationMaster"].forEach(v=>{const el=document.getElementById(v+"View");if(el)el.classList.toggle("hidden",v!==view);});document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));document.querySelectorAll(".nav-module-group").forEach(group=>{const active=!!group.querySelector('.nav-btn[data-view="'+view+'"]');group.classList.toggle("module-context-hidden",view==="home"||view==="audit"?true:!active);group.classList.toggle("expanded",active);});document.querySelectorAll(".nav-group-toggle").forEach(b=>b.classList.remove("active"));const activeGroup=document.querySelector(".nav-module-group.expanded .nav-btn.active");activeGroup?.closest(".nav-module-group")?.querySelector(".nav-group-toggle")?.classList.add("active");if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")loadDashboard();if(view==="patients")renderPatients();if(view==="opmanagement")renderOPManagement();if(view==="opbilling"&&window.loadOpBilling)window.loadOpBilling();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="departments")loadDepartmentMaster();if(view==="employees")loadEmployeeMaster();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(view==="medicationMaster"){loadMedicationMaster();}if(view==="pharmacy"){if(window.resetPharmacyDispensingSession)window.resetPharmacyDispensingSession();renderPharmacyMedicines();renderPharmacyHistory();}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const sidebarToggle=document.getElementById("sidebarToggle"),mainLayout=document.querySelector(".layout");
 function setSidebarCollapsed(collapsed){
@@ -1154,12 +1196,46 @@ function saveRegistrationPaymentLocally(mrn,payment){
  localStorage.setItem(key,JSON.stringify(records));
 }
 
-function renderDashboard(){
- const rows=apiPatientCache;
- document.getElementById("totalPatients").textContent=rows.length;document.getElementById("malePatients").textContent=rows.filter(p=>p.gender==="Male").length;document.getElementById("femalePatients").textContent=rows.filter(p=>p.gender==="Female").length;
- document.getElementById("recentPatients").innerHTML=rows.slice(0,5).map(p=>'<tr><td><strong>'+esc(p.mrn)+'</strong></td><td>'+esc(patientName(p))+'</td><td>'+esc(p.gender)+'</td><td>'+esc(p.mobile)+'</td><td>'+formatDate(p.registeredAt)+'</td><td><button class="link-btn" onclick="openDetails(\''+p.mrn+'\')">View</button></td></tr>').join("");
- document.getElementById("recentEmpty").classList.toggle("hidden",rows.length>0);
+
+function showDashboardSection(section){
+ document.querySelectorAll("[data-dashboard-tab]").forEach(button=>button.classList.toggle("active",button.dataset.dashboardTab===section));
+ document.querySelectorAll("[data-dashboard-section]").forEach(panel=>panel.hidden=panel.dataset.dashboardSection!==section);
 }
+function dashboardDateDefaults(){
+ const to=new Date(),from=new Date(to.getFullYear(),to.getMonth(),1),iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+ const fromEl=document.getElementById("dashboardFrom"),toEl=document.getElementById("dashboardTo");
+ if(!fromEl.value)fromEl.value=iso(from);if(!toEl.value)toEl.value=iso(to);
+}
+function dashboardRows(id,rows,columns){
+ const body=document.getElementById(id);body.innerHTML=(rows||[]).map(row=>"<tr>"+columns.map(col=>"<td>"+esc(row[col]===null||row[col]===undefined?"—":String(row[col]))+"</td>").join("")+"</tr>").join("");
+}
+function dashboardEmpty(id,rows){const el=document.getElementById(id);if(el)el.classList.toggle("hidden",!!(rows&&rows.length));}
+async function loadDashboard(){
+ const loading=document.getElementById("dashboardLoading"),alertEl=document.getElementById("dashboardAlert");
+ dashboardDateDefaults();loading.classList.remove("hidden");alertEl.style.display="none";
+ try{
+  const from=document.getElementById("dashboardFrom").value,to=document.getElementById("dashboardTo").value;
+  if(!from||!to||from>to)throw new Error("Please select a valid date range.");
+  const data=await apiRequest("/dashboard/summary?from="+encodeURIComponent(from)+"&to="+encodeURIComponent(to));
+  const s=data.summary||{};
+  document.getElementById("dashTotalPatients").textContent=s.totalPatients??0;
+  document.getElementById("dashRegistrations").textContent=s.registrations??0;
+  document.getElementById("dashAppointments").textContent=s.appointments??0;
+  document.getElementById("dashEncounters").textContent=s.encounters??0;
+  document.getElementById("dashCompleted").textContent=s.completedConsultations??0;
+  dashboardRows("dashRecentPatients",data.recentRegistrations,["mrn","patientName","gender","mobile","registeredOn"]);dashboardEmpty("dashRecentEmpty",data.recentRegistrations);
+  dashboardRows("dashRegistrationTrend",data.registrationTrend,["date","registrations"]);dashboardEmpty("dashRegistrationEmpty",data.registrationTrend);
+  dashboardRows("dashAppointmentStatuses",data.appointmentStatuses,["status","count"]);dashboardEmpty("dashAppointmentEmpty",data.appointmentStatuses);
+  dashboardRows("dashEncounterStatuses",data.encounterStatuses,["status","count"]);dashboardEmpty("dashEncounterEmpty",data.encounterStatuses);
+  dashboardRows("dashConsultationStatuses",data.consultationStatuses,["status","count"]);dashboardEmpty("dashConsultationEmpty",data.consultationStatuses);
+  dashboardRows("dashDoctorStats",data.doctorStats,["doctorName","departmentName","appointments","encounters","completedConsultations"]);dashboardEmpty("dashDoctorEmpty",data.doctorStats);
+  dashboardRows("dashDepartmentStats",data.departmentStats,["departmentName","appointments","encounters","patientsSeen"]);dashboardEmpty("dashDepartmentEmpty",data.departmentStats);
+ }catch(error){alertEl.className="alert error";alertEl.textContent="Unable to load dashboard statistics: "+error.message;alertEl.style.display="block";}
+ finally{loading.classList.add("hidden");}
+}
+
+function renderDashboard(){loadDashboard();}
+
 function renderPatientRows(rows){
  document.getElementById("patientCount").textContent=rows.length+" PATIENTS";
  document.getElementById("patientRows").innerHTML=rows.map(p=>'<tr><td><strong>'+esc(p.mrn)+'</strong></td><td>'+esc(patientName(p))+'</td><td>'+esc(p.gender)+'</td><td>'+formatDate(p.dob)+'</td><td>'+esc(p.mobile)+'</td><td><button class="link-btn" onclick="openDetails(\''+p.mrn+'\')">View</button> <button class="link-btn" onclick="editPatient(\''+p.mrn+'\')">Edit</button></td></tr>').join("");
