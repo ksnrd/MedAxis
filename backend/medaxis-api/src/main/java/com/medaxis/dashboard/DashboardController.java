@@ -133,7 +133,7 @@ public class DashboardController {
             SELECT dep.name AS "departmentName",
                    COALESCE(ap.appointments, 0) AS appointments,
                    COALESCE(ev.encounters, 0) AS encounters,
-                   COALESCE(ev.patientsSeen, 0) AS "patientsSeen"
+                   COALESCE(ev."patientsSeen", 0) AS "patientsSeen"
             FROM departments dep
             LEFT JOIN (
                 SELECT department_id, COUNT(*) AS appointments
