@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#176b87">
 <style>
 :root{--primary:#176b87;--primary-dark:#10536b;--bg:#f3f7fa;--surface:#fff;--text:#1d2935;--muted:#647484;--border:#dce5eb;--success:#16834a;--danger:#b42318}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text)}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg) url("./assets/medaxis-home-background.svg?v=2") center top/cover fixed no-repeat;color:var(--text)}
 .topbar{height:70px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 4%;position:sticky;top:0;z-index:5}
 .topbar-circulars{flex:1;min-width:0;margin:0 28px}
 .topbar .ticker-announcement{margin:0;min-height:42px;max-width:100%;background:#fff;border:1px solid var(--border);border-left:4px solid var(--primary)}
@@ -48,16 +48,14 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 .auth-actions{display:flex;gap:10px;align-items:center}.auth-actions .btn{width:100%}
 .logout-btn{border:1px solid var(--border);background:#fff;color:var(--muted);border-radius:8px;padding:8px 11px;font-size:12px;font-weight:700}
 
-/* MedAxis homepage healthcare background */
+/* Shared MedAxis workspace background */
 #homeView{
   position:relative;
   isolation:isolate;
   padding:20px;
   margin:-10px -12px 0;
   border-radius:18px;
-  background:
-    linear-gradient(90deg,rgba(244,250,255,.80) 0%,rgba(244,250,255,.70) 48%,rgba(235,247,252,.48) 100%),
-    url("./assets/medaxis-home-background.svg?v=2") center/cover no-repeat;
+  background:rgba(247,251,253,.18);
 }
 #homeView .home-welcome{
   background:linear-gradient(120deg,rgba(16,83,107,.94),rgba(23,107,135,.86));
@@ -70,7 +68,7 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 }
 #homeView .ticker-announcement{background:rgba(255,250,240,.95)}
 @media(max-width:600px){
-  #homeView{padding:13px;margin:0;border-radius:12px;background-position:center}
+  #homeView{padding:13px;margin:0;border-radius:12px;background:rgba(247,251,253,.18)}
 }
 
 .home-welcome{background:linear-gradient(120deg,#10536b,#176b87);color:#fff;border-radius:16px;padding:26px 28px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;gap:18px}
