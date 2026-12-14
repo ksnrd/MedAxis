@@ -234,7 +234,7 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 <div class="panel"><div class="panel-head"><h2>Doctor-wise Workload</h2></div><div class="table-wrap"><table class="dashboard-table"><thead><tr><th>Doctor</th><th>Department</th><th>Appointments</th><th>OP Encounters</th><th>Completed Consultations</th></tr></thead><tbody id="dashDoctorStats"></tbody></table></div><div id="dashDoctorEmpty" class="empty hidden">No doctor activity found for this period.</div></div>
 </div>
 <div class="dashboard-section" data-dashboard-section="departments" hidden>
-<div class="panel"><div class="panel-head"><h2>Department-wise Activity</h2></div><div class="table-wrap"><table class="dashboard-table"><thead><tr><th>Department</th><th>Appointments</th><th>OP Encounters</th><th>Registered Patients</th></tr></thead><tbody id="dashDepartmentStats"></tbody></table></div><div id="dashDepartmentEmpty" class="empty hidden">No department activity found for this period.</div></div>
+<div class="panel"><div class="panel-head"><h2>Department-wise Activity</h2></div><div class="table-wrap"><table class="dashboard-table"><thead><tr><th>Department</th><th>Appointments</th><th>OP Encounters</th><th>Patients Seen</th></tr></thead><tbody id="dashDepartmentStats"></tbody></table></div><div id="dashDepartmentEmpty" class="empty hidden">No department activity found for this period.</div></div>
 </div>
 <div class="notice">Dashboard statistics are shared across staff roles and are calculated from MedAxis database records. Access to patient records and clinical details remains controlled by existing module permissions.</div>
 </section>
@@ -1229,10 +1229,12 @@ async function loadDashboard(){
   dashboardRows("dashEncounterStatuses",data.encounterStatuses,["status","count"]);dashboardEmpty("dashEncounterEmpty",data.encounterStatuses);
   dashboardRows("dashConsultationStatuses",data.consultationStatuses,["status","count"]);dashboardEmpty("dashConsultationEmpty",data.consultationStatuses);
   dashboardRows("dashDoctorStats",data.doctorStats,["doctorName","departmentName","appointments","encounters","completedConsultations"]);dashboardEmpty("dashDoctorEmpty",data.doctorStats);
-  dashboardRows("dashDepartmentStats",data.departmentStats,["departmentName","appointments","encounters","registrations"]);dashboardEmpty("dashDepartmentEmpty",data.departmentStats);
+  dashboardRows("dashDepartmentStats",data.departmentStats,["departmentName","appointments","encounters","patientsSeen"]);dashboardEmpty("dashDepartmentEmpty",data.departmentStats);
  }catch(error){alertEl.className="alert error";alertEl.textContent="Unable to load dashboard statistics: "+error.message;alertEl.style.display="block";}
  finally{loading.classList.add("hidden");}
 }
+
+function renderDashboard(){loadDashboard();}
 
 function renderPatientRows(rows){
  document.getElementById("patientCount").textContent=rows.length+" PATIENTS";
