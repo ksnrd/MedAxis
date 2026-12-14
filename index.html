@@ -1691,8 +1691,11 @@ window.initializeMedAxisData=async function(){
   medaxisAdminUser=medaxisCurrentUser.roles.includes("Administrator")?medaxisCurrentUser:null;
   applyMedAxisRole(medaxisCurrentUser.roles[0]);
   document.getElementById("signedInUser").textContent=medaxisCurrentUser.fullName||medaxisCurrentUser.email;
-  document.body.classList.add("medaxis-authenticated");screen.classList.add("hidden");logoutButton.classList.remove("hidden");
+  // Keep the application shell hidden until role and initial data loading finish.
+  logoutButton.classList.remove("hidden");
   await window.initializeMedAxisData();
+  document.body.classList.add("medaxis-authenticated");
+  screen.classList.add("hidden");
   if(window.medaxisAuditLog)window.medaxisAuditLog("LOGIN","Authentication","User signed in");
  }
  async function login(email,password){
