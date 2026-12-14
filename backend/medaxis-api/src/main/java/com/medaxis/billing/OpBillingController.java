@@ -31,6 +31,7 @@ public class OpBillingController {
     }
 
     public record InvoiceItemRequest(
+        UUID serviceId,
         @NotBlank String description,
         @NotNull @DecimalMin("0.01") BigDecimal quantity,
         @NotNull @DecimalMin("0.00") BigDecimal unitPrice
@@ -84,9 +85,32 @@ public class OpBillingController {
         if (request.items().size() > 100) throw new IllegalArgumentException("An invoice can contain at most 100 line items.");
         String discountType = request.discountType() == null ? "PERCENT" : request.discountType().toUpperCase();
         if (!List.of("PERCENT","AMOUNT").contains(discountType)) throw new IllegalArgumentException("Discount must be PERCENT or AMOUNT.");
-        BigDecimal gross = request.items().stream()
-            .map(i -> i.quantity().multiply(i.unitPrice()).setScale(2, RoundingMode.HALF_UP))
-            .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
+        List<Map<String,Object>> resolvedItems = new java.util.ArrayList<>();
+        BigDecimal gross = BigDecimal.ZERO;
+        for (InvoiceItemRequest item : request.items()) {
+            String description = item.description().trim();
+            BigDecimal rate = item.unitPrice();
+            BigDecimal gstRate = BigDecimal.ZERO;
+            if (item.serviceId() != null) {
+                Map<String,Object> service = jdbc.queryForMap(
+                    "SELECT service_name,default_rate,gst_rate FROM service_master WHERE id=? AND active=TRUE",
+                    item.serviceId());
+                description = (String) service.get("service_name");
+                rate = (BigDecimal) service.get("default_rate");
+                gstRate = (BigDecimal) service.get("gst_rate");
+            }
+            BigDecimal base = item.quantity().multiply(rate).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal tax = base.multiply(gstRate).divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
+            BigDecimal total = base.add(tax);
+            gross = gross.add(total);
+            Map<String,Object> resolved = new java.util.HashMap<>();
+            resolved.put("serviceId", item.serviceId()); resolved.put("description", description);
+            resolved.put("quantity", item.quantity()); resolved.put("unitPrice", rate);
+            resolved.put("base", base); resolved.put("gstRate", gstRate);
+            resolved.put("tax", tax); resolved.put("total", total);
+            resolvedItems.add(resolved);
+        }
+        gross = gross.setScale(2, RoundingMode.HALF_UP);
         BigDecimal discountValue = request.discountValue().setScale(2, RoundingMode.HALF_UP);
         if ("PERCENT".equals(discountType) && discountValue.compareTo(new BigDecimal("100")) > 0) {
             throw new IllegalArgumentException("Percentage discount cannot exceed 100.");
@@ -106,10 +130,12 @@ public class OpBillingController {
             """, id, invoiceNumber, request.patientId(), request.payorName(), request.remarks(), discountType,
             discountValue, request.discountReason(), request.authorizedBy(), gross, discount, net,
             SecurityContextHolder.getContext().getAuthentication().getName());
-        for (InvoiceItemRequest item : request.items()) {
-            BigDecimal line = item.quantity().multiply(item.unitPrice()).setScale(2, RoundingMode.HALF_UP);
-            jdbc.update("INSERT INTO op_invoice_items(invoice_id,description,quantity,unit_price,line_amount) VALUES (?,?,?,?,?)",
-                id, item.description().trim(), item.quantity(), item.unitPrice(), line);
+        for (Map<String,Object> item : resolvedItems) {
+            jdbc.update("""
+                INSERT INTO op_invoice_items(invoice_id,service_id,description,quantity,unit_price,line_amount,gst_rate,tax_amount,line_total)
+                VALUES (?,?,?,?,?,?,?,?,?)
+                """, id, item.get("serviceId"), item.get("description"), item.get("quantity"),
+                item.get("unitPrice"), item.get("base"), item.get("gstRate"), item.get("tax"), item.get("total"));
         }
         return get(id);
     }

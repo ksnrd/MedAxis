@@ -2,7 +2,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const money=n=>"INR "+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
-let selected=null,items=[],currentInvoice=null,searchTimer=null;
+let selected=null,items=[],currentInvoice=null,searchTimer=null,serviceMasterCache=[];
 function alertBox(type,msg){const el=$("opbAlert");el.className="alert "+type;el.textContent=msg;el.style.display="block";}
 function clearAlert(){$("opbAlert").style.display="none";}
 function patientName(p){return [p.firstName,p.middleName,p.lastName].filter(Boolean).join(" ");}
@@ -15,18 +15,24 @@ async function searchPatients(){
  box.querySelectorAll("[data-patient]").forEach(b=>b.addEventListener("click",()=>{const p=rows.find(x=>x.id===b.dataset.patient);if(p)selectPatient(p);}));
  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
 }
+async function loadServiceMaster(){
+ try{serviceMasterCache=(await apiRequest("/admin/masters/services")||[]).filter(s=>s.active);}
+ catch(e){serviceMasterCache=[];alertBox("error","Unable to load Service Master: "+e.message);}
+}
 function addItem(description="",qty=1,price=0){
- items.push({description,quantity:qty,unitPrice:price});
+ items.push({serviceId:null,description,quantity:qty,unitPrice:price,gstRate:0});
  renderItems();
 }
 function renderItems(){
- $("opbItems").innerHTML=items.map((it,i)=>'<tr><td><input aria-label="Service description" maxlength="250" value="'+esc(it.description)+'" data-i="'+i+'" data-k="description" placeholder="Consultation / service"></td><td><input type="number" min="0.01" step="0.01" value="'+it.quantity+'" data-i="'+i+'" data-k="quantity"></td><td><input type="number" min="0" step="0.01" value="'+it.unitPrice+'" data-i="'+i+'" data-k="unitPrice"></td><td>'+money(Number(it.quantity||0)*Number(it.unitPrice||0))+'</td><td><button type="button" class="link-btn" data-remove="'+i+'">Remove</button></td></tr>').join("");
+ const options='<option value="">Custom / select service</option>'+serviceMasterCache.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.serviceCode+" - "+s.serviceName)+'</option>').join("");
+ $("opbItems").innerHTML=items.map((it,i)=>'<tr><td><select aria-label="Select service" data-i="'+i+'" data-k="serviceId">'+options+'</select><input aria-label="Service description" maxlength="250" value="'+esc(it.description)+'" data-i="'+i+'" data-k="description" placeholder="Description"></td><td><input type="number" min="0.01" step="0.01" value="'+it.quantity+'" data-i="'+i+'" data-k="quantity"></td><td><input type="number" min="0" step="0.01" value="'+it.unitPrice+'" data-i="'+i+'" data-k="unitPrice"></td><td>'+money(Number(it.quantity||0)*Number(it.unitPrice||0)*(1+Number(it.gstRate||0)/100))+'</td><td><button type="button" class="link-btn" data-remove="'+i+'">Remove</button></td></tr>').join("");
+ $("opbItems").querySelectorAll("select[data-k=serviceId]").forEach(el=>{const i=Number(el.dataset.i);el.value=items[i].serviceId||"";el.addEventListener("change",()=>{const service=serviceMasterCache.find(s=>String(s.id)===el.value);items[i].serviceId=service?.id||null;items[i].description=service?.serviceName||"";items[i].unitPrice=service?Number(service.defaultRate):0;items[i].gstRate=service?Number(service.gstRate):0;renderItems();});});
  $("opbItems").querySelectorAll("input").forEach(el=>el.addEventListener("input",()=>{const i=Number(el.dataset.i),k=el.dataset.k;items[i][k]=k==="description"?el.value:Number(el.value);updateTotals();}));
  $("opbItems").querySelectorAll("[data-remove]").forEach(el=>el.addEventListener("click",()=>{items.splice(Number(el.dataset.remove),1);renderItems();}));
  updateTotals();
 }
 function calculate(){
- const gross=items.reduce((s,x)=>s+Math.max(0,Number(x.quantity)||0)*Math.max(0,Number(x.unitPrice)||0),0);
+ const gross=items.reduce((s,x)=>{const base=Math.max(0,Number(x.quantity)||0)*Math.max(0,Number(x.unitPrice)||0);return s+base+base*Math.max(0,Number(x.gstRate)||0)/100;},0);
  const val=Math.max(0,Number($("opbDiscountValue").value)||0);
  const discount=$("opbDiscountType").value==="PERCENT"?gross*Math.min(100,val)/100:Math.min(gross,val);
  return {gross,discount,net:Math.max(0,gross-discount)};
@@ -38,7 +44,7 @@ async function saveInvoice(){
  clearAlert();
  if(!selected){alertBox("error","Select a patient first.");return;}
  if(!items.length||items.some(x=>!x.description.trim()||!(Number(x.quantity)>0)||Number(x.unitPrice)<0)){alertBox("error","Enter a valid description, quantity and rate for every line item.");return;}
- const payload={patientId:selected.id,payorName:$("opbPayor").value.trim()||null,remarks:$("opbRemarks").value.trim()||null,discountType:$("opbDiscountType").value,discountValue:Number($("opbDiscountValue").value||0),discountReason:$("opbDiscountReason").value.trim()||null,authorizedBy:$("opbAuthorizedBy").value.trim()||null,items:items.map(x=>({description:x.description.trim(),quantity:Number(x.quantity),unitPrice:Number(x.unitPrice)}))};
+ const payload={patientId:selected.id,payorName:$("opbPayor").value.trim()||null,remarks:$("opbRemarks").value.trim()||null,discountType:$("opbDiscountType").value,discountValue:Number($("opbDiscountValue").value||0),discountReason:$("opbDiscountReason").value.trim()||null,authorizedBy:$("opbAuthorizedBy").value.trim()||null,items:items.map(x=>({serviceId:x.serviceId||null,description:x.description.trim(),quantity:Number(x.quantity),unitPrice:Number(x.unitPrice)}))};
  const btn=$("opbSave");btn.disabled=true;btn.textContent="Saving...";
  try{currentInvoice=await apiRequest("/op-billing/invoices",{method:"POST",body:JSON.stringify(payload)});alertBox("success","Draft invoice "+currentInvoice.invoice_number+" saved to PostgreSQL.");renderCurrentInvoice();await loadPatientInvoices();}
  catch(e){alertBox("error",e.message||"Unable to save invoice.");}
@@ -121,5 +127,5 @@ function init(){
  $("opbNew").addEventListener("click",newInvoice);$("opbExport").addEventListener("click",exportInvoice);
 }
 document.addEventListener("DOMContentLoaded",init);
-window.loadOpBilling=()=>{newInvoice();};
+window.loadOpBilling=async()=>{await loadServiceMaster();newInvoice();};
 })();
