@@ -9,6 +9,10 @@
 :root{--primary:#176b87;--primary-dark:#10536b;--bg:#f3f7fa;--surface:#fff;--text:#1d2935;--muted:#647484;--border:#dce5eb;--success:#16834a;--danger:#b42318}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text)}
 .topbar{height:70px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 4%;position:sticky;top:0;z-index:5}
+.topbar-circulars{flex:1;min-width:0;margin:0 28px}
+.topbar .ticker-announcement{margin:0;min-height:42px;max-width:100%}
+.topbar .ticker-label{padding:0 12px}
+.topbar .ticker-item{padding:0 20px}
 .brand{display:flex;align-items:center;gap:11px}.brand-home{border:0;background:transparent;color:inherit;padding:0;text-align:left;font:inherit;cursor:pointer}.brand-home:focus-visible{outline:2px solid var(--primary);outline-offset:5px;border-radius:6px}.logo{width:44px;height:44px;object-fit:contain;display:block;flex:0 0 auto}.login-logo{width:54px;height:54px}.brand-title{font-weight:750;font-size:18px}.brand-subtitle{color:var(--muted);font-size:11px;margin-top:3px}.user-chip{background:#eaf2f6;color:var(--primary-dark);border-radius:20px;padding:8px 12px;font-size:12px;font-weight:700}
 .layout{display:flex;min-height:calc(100vh - 70px)}.sidebar{width:230px;background:#fff;border-right:1px solid var(--border);padding:22px 14px;flex-shrink:0}.nav-label{font-size:10px;letter-spacing:1px;color:#91a0ad;font-weight:800;padding:0 12px;margin:7px 0 10px}.nav-btn{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:11px 12px;border:0;border-radius:8px;background:transparent;color:#526271;font-size:13px;font-weight:650;margin:3px 0}.nav-btn:hover,.nav-btn.active{background:#eaf4f7;color:var(--primary-dark)}.nav-icon{width:20px;text-align:center;font-size:16px}
 .sidebar-toggle{width:100%;display:flex;align-items:center;justify-content:flex-end;gap:9px;padding:8px 11px;margin-bottom:14px;border:1px solid var(--border);border-radius:8px;background:#f8fafb;color:#526271;font-size:12px;font-weight:700}
@@ -33,6 +37,7 @@ input,select,textarea{width:100%;border:1px solid #cbd7df;border-radius:8px;padd
 .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px}.search{max-width:420px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #edf1f4;font-size:12px}th{color:#687987;font-size:11px;background:#f8fafb;font-weight:800}td strong{font-size:12px}.link-btn{border:0;background:transparent;color:var(--primary);font-weight:750;padding:4px 6px}.empty{text-align:center;padding:32px 12px;color:var(--muted);font-size:13px}.badge{display:inline-block;padding:5px 8px;border-radius:20px;background:#edf6f1;color:#24764a;font-size:10px;font-weight:800}
 .detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.detail-item{padding:12px;background:#f8fafb;border-radius:8px}.detail-label{font-size:10px;color:var(--muted);margin-bottom:5px}.detail-value{font-size:13px;font-weight:650;overflow-wrap:anywhere}.hidden{display:none!important}.notice{font-size:11px;color:var(--muted);line-height:1.5;margin-top:14px}
 @media(max-width:800px){.sidebar{width:190px}main{padding:24px 18px}.cards{grid-template-columns:1fr 1fr}.detail-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.topbar{padding:0 15px}.topbar-circulars{margin:0 10px}.topbar .ticker-label{display:none}.topbar .ticker-item{padding:0 10px;font-size:10px}}
 @media(max-width:600px){.layout{display:block}.sidebar{width:100%;display:flex;gap:5px;padding:9px;border-right:0;border-bottom:1px solid var(--border);overflow-x:auto}.nav-label{display:none}.nav-btn{width:auto;white-space:nowrap;padding:9px 10px}.topbar{padding:0 15px}.user-chip{display:none}main{padding:22px 13px}.page-head{align-items:flex-start;flex-direction:column}.cards{grid-template-columns:1fr}.grid,.detail-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.form-card,.panel{padding:16px}.actions{flex-direction:column-reverse}.actions .btn{width:100%}}
 
 body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .layout{display:none!important}
@@ -171,7 +176,10 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
     </form>
   </div>
 </div>
-<header class="topbar"><button type="button" class="brand brand-home" aria-label="Go to MedAxis Home" title="Go to Home" onclick="showView('home')"><img class="logo" src="assets/medaxis-medical-icon.svg" alt=""><span><span class="brand-title">MedAxis</span></span></button><div style="display:flex;align-items:center;gap:10px"><div class="user-chip" id="signedInUser">PATIENT MANAGEMENT</div><button class="logout-btn" id="logoutButton" type="button">Sign out</button></div></header>
+<header class="topbar"><button type="button" class="brand brand-home" aria-label="Go to MedAxis Home" title="Go to Home" onclick="showView('home')"><img class="logo" src="assets/medaxis-medical-icon.svg" alt=""><span><span class="brand-title">MedAxis</span></span></button><div class="topbar-circulars"><div class="announcement ticker-announcement" id="homeCirculars" aria-label="Scrolling circulars and notices">
+ <div class="ticker-label"><span>📢</span> Circulars & Notices</div>
+ <div class="ticker-window"><div id="homeCircularList" class="ticker-track"><span class="ticker-item">Loading notices...</span></div></div>
+</div></div><div style="display:flex;align-items:center;gap:10px"><div class="user-chip" id="signedInUser">PATIENT MANAGEMENT</div><button class="logout-btn" id="logoutButton" type="button">Sign out</button></div></header>
 <div class="layout">
 <aside class="sidebar" id="mainSidebar">
 <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Collapse navigation" title="Collapse navigation" aria-expanded="true"><span id="sidebarToggleIcon">‹</span><span class="sidebar-toggle-label">Collapse menu</span></button>
@@ -188,10 +196,6 @@ body:not(.medaxis-authenticated) > header,body:not(.medaxis-authenticated) > .la
 </aside>
 <main>
 <section id="homeView" class="hidden">
-<div class="announcement ticker-announcement" id="homeCirculars" aria-label="Scrolling circulars and notices">
- <div class="ticker-label"><span>📢</span> Circulars & Notices</div>
- <div class="ticker-window"><div id="homeCircularList" class="ticker-track"><span class="ticker-item">Loading notices...</span></div></div>
-</div>
 <div class="home-welcome"><div><h1>Welcome to MedAxis</h1><p>Your hospital workspace — access your modules and stay informed.</p></div><div class="home-date" id="homeDate"></div></div>
 <div class="home-section-title"><h2>Modules</h2><span class="tag">WORKSPACE</span></div>
 <div class="module-grid">
