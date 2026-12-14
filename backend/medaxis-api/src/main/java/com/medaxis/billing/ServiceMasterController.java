@@ -13,7 +13,7 @@ import jakarta.validation.constraints.*;
 
 @RestController
 @RequestMapping("/api/admin/masters/services")
-@PreAuthorize("hasRole('ADMINISTRATOR')")
+@PreAuthorize("hasAnyRole('ADMINISTRATOR','RECEPTIONIST')")
 @CrossOrigin(origins={"https://ksnrd.github.io","http://localhost:5500","http://127.0.0.1:5500"})
 public class ServiceMasterController {
  private final JdbcTemplate jdbc;
@@ -29,7 +29,7 @@ public class ServiceMasterController {
   FROM service_master s LEFT JOIN departments d ON d.id=s.department_id
   ORDER BY s.active DESC,LOWER(s.service_name)
   """);}
- @PostMapping @Transactional public Map<String,Object> create(@Valid @RequestBody ServiceRequest r){
+ @PostMapping @PreAuthorize("hasRole('ADMINISTRATOR')") @Transactional public Map<String,Object> create(@Valid @RequestBody ServiceRequest r){
   String code=r.serviceCode().trim().toUpperCase(Locale.ROOT);
   if(r.departmentId()!=null && jdbc.queryForObject("SELECT COUNT(*) FROM departments WHERE id=? AND active=TRUE",Integer.class,r.departmentId())==0)
    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Select an active department.");
@@ -39,7 +39,7 @@ public class ServiceMasterController {
   catch(org.springframework.dao.DuplicateKeyException e){throw new ResponseStatusException(HttpStatus.CONFLICT,"Service code or name already exists.");}
   return jdbc.queryForMap("SELECT s.id,s.service_code AS \"serviceCode\",s.service_name AS \"serviceName\",s.category,s.department_id AS \"departmentId\",d.name AS department,s.default_rate AS \"defaultRate\",s.gst_rate AS \"gstRate\",s.active FROM service_master s LEFT JOIN departments d ON d.id=s.department_id WHERE s.id=?",id);
  }
- @PatchMapping("/{id}/status") @Transactional public Map<String,Object> status(@PathVariable UUID id,@RequestBody Map<String,Boolean> body){
+ @PatchMapping("/{id}/status") @PreAuthorize("hasRole('ADMINISTRATOR')") @Transactional public Map<String,Object> status(@PathVariable UUID id,@RequestBody Map<String,Boolean> body){
   Boolean active=body.get("active");if(active==null)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"active is required.");
   int n=jdbc.update("UPDATE service_master SET active=? WHERE id=?",active,id);
   if(n==0)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Service not found.");
