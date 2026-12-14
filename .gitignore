@@ -1,3 +1,8 @@
 
 # Environment-specific frontend configuration
 /config.js
+
+# React / Vite
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
