@@ -139,7 +139,7 @@ public class PublicBookingService {
     @Transactional
     public Map<String,Object> bookAfterVerifiedPayment(PublicBookingRequest request, UUID otpId){
         Integer valid=jdbc.queryForObject(
-            "SELECT count(*) FROM public_booking_otp WHERE id=? AND verified_at IS NOT NULL AND expires_at>CURRENT_TIMESTAMP",
+            "SELECT count(*) FROM public_booking_otp WHERE id=? AND verified_at IS NOT NULL AND verification_token_hash IS NOT NULL",
             Integer.class,otpId);
         if(valid==null||valid==0) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Mobile verification expired. Please start booking again.");
         return createBookingFromVerifiedOtp(request,otpId);
