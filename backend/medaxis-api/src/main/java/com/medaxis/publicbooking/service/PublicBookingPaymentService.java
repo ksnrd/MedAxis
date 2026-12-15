@@ -200,11 +200,14 @@ public class PublicBookingPaymentService {
         if (!"captured".equalsIgnoreCase(gatewayStatus) || !captured ||
                 paidAmount.compareTo((BigDecimal)row.get("payable_amount")) != 0 ||
                 !orderId.equals(String.valueOf(gatewayPayment.get("order_id")))) {
+            String pendingStatus = "failed".equalsIgnoreCase(gatewayStatus) ? "FAILED" : "PENDING";
             jdbc.update("UPDATE public_booking_payments SET status=?,gateway_payment_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
-                "failed".equalsIgnoreCase(gatewayStatus) ? "FAILED" : "PENDING",
-                paymentId, row.get("payment_record_id"));
-            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED,
-                "The gateway has not confirmed a successful full payment. No appointment has been booked.");
+                pendingStatus, paymentId, row.get("payment_record_id"));
+            Map<String,Object> pending = new LinkedHashMap<>();
+            pending.put("paymentStatus", pendingStatus);
+            pending.put("message", "The gateway has not confirmed a successful full payment. No appointment has been booked.");
+            pending.put("paymentId", row.get("payment_record_id"));
+            return pending;
         }
 
         try {
@@ -215,7 +218,6 @@ public class PublicBookingPaymentService {
                 WHERE id=?
                 """, row.get("hold_id"));
             JsonNode node = mapper.readTree(String.valueOf(row.get("booking_payload")));
-            ((ObjectNode)node).put("verificationToken","verified-by-payment-service");
             PublicBookingRequest booking = mapper.treeToValue(node,PublicBookingRequest.class);
             Map<String,Object> appointment = bookings.bookAfterVerifiedPayment(
                 booking,(UUID)row.get("verification_otp_id"));
@@ -265,11 +267,11 @@ public class PublicBookingPaymentService {
             if(inserted==0) return Map.of("received",true,"duplicate",true);
             if(internalPaymentId!=null && !gatewayPaymentId.isBlank()) {
                 if("payment.captured".equals(event) || "order.paid".equals(event)) {
-                    jdbc.update("""
-                        UPDATE public_booking_payments SET status='AUTHORIZED',gateway_payment_id=?,
-                            updated_at=CURRENT_TIMESTAMP
-                        WHERE id=? AND status IN ('CREATED','PENDING','AUTHORIZED')
-                        """,gatewayPaymentId,internalPaymentId);
+                    // The signed webhook is sufficient to trigger the same server-side
+                    // gateway status/amount checks and appointment completion as the
+                    // browser callback. If completion fails, this transaction rolls
+                    // back the event insert so the gateway can retry.
+                    verify(orderId,gatewayPaymentId,hmacHex(orderId + "|" + gatewayPaymentId,keySecret));
                 } else if("payment.failed".equals(event)) {
                     jdbc.update("""
                         UPDATE public_booking_payments SET status='FAILED',gateway_payment_id=?,
