@@ -177,6 +177,7 @@ public class PublicBookingService {
         jdbc.update("UPDATE public_booking_config SET enabled=?,updated_at=CURRENT_TIMESTAMP WHERE id=1",enabled);return qrConfig();
     }
     public void requireBookingToken(String token){ensureConfig();Integer count=jdbc.queryForObject("SELECT count(*) FROM public_booking_config WHERE id=1 AND enabled=true AND public_token=?",Integer.class,token);if(count==null||count==0)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"This hospital booking QR is inactive or invalid.");}
+    public UUID findVerifiedOtpId(String token){ return findVerifiedOtp(token); }
     private UUID findVerifiedOtp(String token){
         List<UUID> ids=jdbc.query("SELECT id FROM public_booking_otp WHERE verified_at IS NOT NULL AND verification_token_hash IS NOT NULL AND expires_at>CURRENT_TIMESTAMP AND created_at>CURRENT_TIMESTAMP - INTERVAL '15 minutes' ORDER BY verified_at DESC LIMIT 200",(rs,n)->rs.getObject(1,UUID.class));
         for(UUID id:ids){String hash=jdbc.queryForObject("SELECT verification_token_hash FROM public_booking_otp WHERE id=?",String.class,id);if(encoder.matches(token,hash))return id;}
