@@ -9,6 +9,8 @@ on:
   pull_request:
     paths:
       - "backend/medaxis-api/**"
+      - "booking.html"
+      - ".github/workflows/backend-build.yml"
 
 jobs:
   build:
@@ -27,6 +29,10 @@ jobs:
         run: |
           node -e "const fs=require('fs'); const html=fs.readFileSync('index.html','utf8'); const scripts=[...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(m=>m[1]).filter(s=>s.trim()); fs.writeFileSync('/tmp/medaxis-inline.js',scripts.join('\\n'));"
           node --check /tmp/medaxis-inline.js
+      - name: Check QR booking page JavaScript
+        run: |
+          node -e "const fs=require('fs'); const html=fs.readFileSync('booking.html','utf8'); const scripts=[...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(m=>m[1]).filter(s=>s.trim()); fs.writeFileSync('/tmp/medaxis-booking.js',scripts.join('\\n'));"
+          node --check /tmp/medaxis-booking.js
       - name: Build MedAxis API
         working-directory: backend/medaxis-api
         run: mvn -B -DskipTests package
