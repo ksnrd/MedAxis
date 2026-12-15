@@ -24,4 +24,5 @@ public class PublicBookingController {
     @PostMapping public Map<String,Object> book(@Valid @RequestBody PublicBookingRequest request){return service.book(request);}
     @PostMapping("/payment/initiate") public Map<String,Object> initiatePayment(@Valid @RequestBody PublicBookingPaymentRequest request){return payments.initiate(request);}
     @PostMapping("/payment/verify") public Map<String,Object> verifyPayment(@Valid @RequestBody PublicBookingPaymentVerifyRequest request){return payments.verify(request.orderId(),request.paymentId(),request.signature());}
+    @PostMapping("/payment/webhook") public Map<String,Object> paymentWebhook(@RequestBody String rawBody,@RequestHeader("X-Razorpay-Signature") String signature,@RequestHeader(value="X-Razorpay-Event-Id",required=false) String eventId){return payments.receiveWebhook(rawBody,signature,eventId==null?java.util.UUID.randomUUID().toString():eventId);}
 }
