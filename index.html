@@ -326,6 +326,46 @@ button:focus-visible,.nav-btn:focus-visible,.module-card:focus-visible{
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 
+
+/* Dashboard — enterprise overview */
+.dashboard-tabs{gap:7px;margin:20px 0 18px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.dashboard-tab{padding:9px 13px;border:1px solid transparent;border-radius:8px;background:transparent;color:#526675;font-size:12px;font-weight:700}
+.dashboard-tab:hover{background:#f0f6f9;color:var(--primary)}
+.dashboard-tab.active{background:#eaf3f7;border-color:#d9e8ef;color:var(--primary-dark);box-shadow:inset 0 -2px 0 var(--primary)}
+.dashboard-filter{padding:12px 14px;background:#fff;border:1px solid var(--border);border-radius:11px;box-shadow:var(--shadow-sm)}
+.dashboard-filter .field{min-width:145px}
+.dashboard-filter input{min-height:37px}
+#dashboardView>.page-head{align-items:center}
+#dashboardView .cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;margin:20px 0}
+#dashboardView .stat{position:relative;overflow:hidden;min-height:108px;padding:17px}
+#dashboardView .stat:after{content:"";position:absolute;right:-18px;bottom:-30px;width:82px;height:82px;border-radius:50%;background:#edf5f8;opacity:.8}
+#dashboardView .stat-label{position:relative;z-index:1;max-width:145px;line-height:1.4}
+#dashboardView .stat-value{position:relative;z-index:1;margin-top:12px;font-size:27px;color:var(--primary-dark)}
+.dashboard-chart-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,1fr);gap:16px;margin-bottom:18px}
+.dashboard-chart-panel{min-width:0;margin-bottom:0;min-height:270px}
+.dashboard-chart-panel .panel-head{align-items:flex-start}
+.dashboard-chart-panel .panel-head h2{margin-bottom:3px}
+.dashboard-bar-chart{display:flex;align-items:flex-end;gap:9px;min-height:158px;padding:18px 4px 0;border-bottom:1px solid #e8eef2;overflow-x:auto}
+.dashboard-bar-item{display:flex;flex:1 0 26px;min-width:26px;max-width:56px;height:145px;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px}
+.dashboard-bar-value{font-size:10px;font-weight:750;color:#506777;min-height:13px}
+.dashboard-bar-track{height:105px;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.dashboard-bar-fill{width:min(26px,78%);min-height:3px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#4c9ab4,#145b78);transition:height .25s ease}
+.dashboard-bar-label{font-size:9px;color:#718391;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.dashboard-chart-empty{width:100%;align-self:center;text-align:center;padding:24px 10px;color:#80909c;font-size:12px}
+.dashboard-status-chart{display:flex;flex-direction:column;gap:13px;padding:8px 2px}
+.dashboard-status-row{display:grid;grid-template-columns:minmax(85px,1fr) minmax(90px,2fr) 35px;align-items:center;gap:10px}
+.dashboard-status-name{font-size:11px;color:#526675;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dashboard-status-track{height:9px;border-radius:10px;background:#edf2f5;overflow:hidden}
+.dashboard-status-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#6baec2,#145b78)}
+.dashboard-status-count{font-size:11px;font-weight:750;text-align:right;color:#344b5b}
+.dashboard-table th{letter-spacing:.3px}
+.dashboard-section .panel{margin-bottom:16px}
+.dashboard-section .dashboard-grid{align-items:start}
+#dashboardView .notice{margin-top:18px;padding:12px 14px;background:#f7fafc;border:1px solid #e8eef2;border-radius:9px}
+@media(max-width:1100px){#dashboardView .cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:800px){.dashboard-chart-grid{grid-template-columns:1fr}#dashboardView>.page-head{align-items:flex-start;flex-direction:column}.dashboard-filter{width:100%}}
+@media(max-width:600px){#dashboardView .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#dashboardView .stat{min-height:95px;padding:13px}.dashboard-tab{padding:8px 10px}.dashboard-status-row{grid-template-columns:85px minmax(60px,1fr) 28px;gap:7px}}
+
 </style>
 </head>
 <body>
@@ -392,6 +432,16 @@ button:focus-visible,.nav-btn:focus-visible,.module-card:focus-visible{
 <div class="stat"><div class="stat-label">Appointments (period)</div><div class="stat-value" id="dashAppointments">—</div></div>
 <div class="stat"><div class="stat-label">OP Encounters (period)</div><div class="stat-value" id="dashEncounters">—</div></div>
 <div class="stat"><div class="stat-label">Completed Consultations</div><div class="stat-value" id="dashCompleted">—</div></div>
+</div>
+<div class="dashboard-chart-grid">
+ <div class="panel dashboard-chart-panel">
+  <div class="panel-head"><div><h2>Patient Registration Trend</h2><p class="subtitle">Daily registrations in the selected period</p></div><span class="tag">TREND</span></div>
+  <div id="dashRegistrationChart" class="dashboard-bar-chart" aria-label="Patient registration trend chart"><div class="dashboard-chart-empty">Chart will appear when statistics load.</div></div>
+ </div>
+ <div class="panel dashboard-chart-panel">
+  <div class="panel-head"><div><h2>Appointment Status</h2><p class="subtitle">Appointments grouped by current status</p></div><span class="tag">STATUS</span></div>
+  <div id="dashAppointmentChart" class="dashboard-status-chart" aria-label="Appointment status chart"><div class="dashboard-chart-empty">Chart will appear when statistics load.</div></div>
+ </div>
 </div>
 <div class="panel"><div class="panel-head"><h2>Recent Patient Registrations</h2><button class="btn btn-outline btn-small" onclick="showView('patients')">Open Patient Search</button></div><div class="table-wrap"><table class="dashboard-table"><thead><tr><th>MRN</th><th>Patient Name</th><th>Gender</th><th>Mobile</th><th>Registered On</th></tr></thead><tbody id="dashRecentPatients"></tbody></table></div><div id="dashRecentEmpty" class="empty hidden">No registrations found for this period.</div></div>
 </div>
@@ -1426,6 +1476,33 @@ function dashboardRows(id,rows,columns){
  const body=document.getElementById(id);body.innerHTML=(rows||[]).map(row=>"<tr>"+columns.map(col=>"<td>"+esc(row[col]===null||row[col]===undefined?"—":String(row[col]))+"</td>").join("")+"</tr>").join("");
 }
 function dashboardEmpty(id,rows){const el=document.getElementById(id);if(el)el.classList.toggle("hidden",!!(rows&&rows.length));}
+function renderDashboardCharts(registrationTrend,appointmentStatuses){
+ const trend=document.getElementById("dashRegistrationChart");
+ const points=Array.isArray(registrationTrend)?registrationTrend:[];
+ if(trend){
+  if(!points.length)trend.innerHTML='<div class="dashboard-chart-empty">No registration activity for this period.</div>';
+  else{
+   const max=Math.max(1,...points.map(x=>Number(x.registrations)||0));
+   trend.innerHTML=points.slice(-14).map(x=>{
+    const count=Math.max(0,Number(x.registrations)||0),height=count?Math.max(5,Math.round(count/max*100)):2;
+    const label=String(x.date||"").slice(5)||String(x.date||"");
+    return '<div class="dashboard-bar-item" title="'+esc(String(x.date||""))+': '+count+'"><div class="dashboard-bar-value">'+count+'</div><div class="dashboard-bar-track"><div class="dashboard-bar-fill" style="height:'+height+'%"></div></div><div class="dashboard-bar-label">'+esc(label)+'</div></div>';
+   }).join("");
+  }
+ }
+ const status=document.getElementById("dashAppointmentChart");
+ const rows=Array.isArray(appointmentStatuses)?appointmentStatuses:[];
+ if(status){
+  if(!rows.length)status.innerHTML='<div class="dashboard-chart-empty">No appointments for this period.</div>';
+  else{
+   const max=Math.max(1,...rows.map(x=>Number(x.count)||0));
+   status.innerHTML=rows.map(x=>{
+    const count=Math.max(0,Number(x.count)||0),width=Math.round(count/max*100);
+    return '<div class="dashboard-status-row"><div class="dashboard-status-name" title="'+esc(String(x.status||""))+'">'+esc(String(x.status||"—"))+'</div><div class="dashboard-status-track"><div class="dashboard-status-fill" style="width:'+width+'%"></div></div><div class="dashboard-status-count">'+count+'</div></div>';
+   }).join("");
+  }
+ }
+}
 async function loadDashboard(){
  const loading=document.getElementById("dashboardLoading"),alertEl=document.getElementById("dashboardAlert");
  dashboardDateDefaults();loading.classList.remove("hidden");alertEl.style.display="none";
@@ -1441,7 +1518,7 @@ async function loadDashboard(){
   document.getElementById("dashCompleted").textContent=s.completedConsultations??0;
   dashboardRows("dashRecentPatients",data.recentRegistrations,["mrn","patientName","gender","mobile","registeredOn"]);dashboardEmpty("dashRecentEmpty",data.recentRegistrations);
   dashboardRows("dashRegistrationTrend",data.registrationTrend,["date","registrations"]);dashboardEmpty("dashRegistrationEmpty",data.registrationTrend);
-  dashboardRows("dashAppointmentStatuses",data.appointmentStatuses,["status","count"]);dashboardEmpty("dashAppointmentEmpty",data.appointmentStatuses);
+  dashboardRows("dashAppointmentStatuses",data.appointmentStatuses,["status","count"]);dashboardEmpty("dashAppointmentEmpty",data.appointmentStatuses);renderDashboardCharts(data.registrationTrend,data.appointmentStatuses);
   dashboardRows("dashEncounterStatuses",data.encounterStatuses,["status","count"]);dashboardEmpty("dashEncounterEmpty",data.encounterStatuses);
   dashboardRows("dashConsultationStatuses",data.consultationStatuses,["status","count"]);dashboardEmpty("dashConsultationEmpty",data.consultationStatuses);
   dashboardRows("dashDoctorStats",data.doctorStats,["doctorName","departmentName","appointments","encounters","completedConsultations"]);dashboardEmpty("dashDoctorEmpty",data.doctorStats);
