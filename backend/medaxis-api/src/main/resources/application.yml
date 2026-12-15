@@ -61,3 +61,4 @@ medaxis:
       base-url: ${MEDAXIS_SANDPAY_BASE_URL:http://127.0.0.1:4010/v1}
       key-id: ${MEDAXIS_SANDPAY_KEY_ID:}
       key-secret: ${MEDAXIS_SANDPAY_KEY_SECRET:}
+      webhook-secret: ${MEDAXIS_SANDPAY_WEBHOOK_SECRET:}
