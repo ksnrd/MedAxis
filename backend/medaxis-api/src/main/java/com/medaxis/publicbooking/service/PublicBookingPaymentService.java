@@ -319,8 +319,24 @@ public class PublicBookingPaymentService {
 
     private Map<String,Object> paymentResult(Object id, boolean alreadyPaid) {
         Map<String,Object> result = new LinkedHashMap<>();
+        Map<String,Object> payment = jdbc.queryForMap("""
+            SELECT payable_amount,appointment_id FROM public_booking_payments WHERE id=?
+            """,id);
+        Map<String,Object> appointment = jdbc.queryForMap("""
+            SELECT a.id,a.appointment_number AS "appointmentNumber",a.patient_id AS "patientId",
+                   p.mrn,concat_ws(' ',p.first_name,p.middle_name,p.last_name) AS "patientName",
+                   a.department_id AS "departmentId",d.name AS department,
+                   a.doctor_id AS "doctorId",doc.name AS doctor,
+                   a.appointment_date AS "appointmentDate",a.appointment_time AS "appointmentTime",
+                   a.reason,a.status,a.created_at AS "createdAt",a.linked_op_number AS "linkedOpNumber"
+            FROM appointments a JOIN patients p ON p.id=a.patient_id
+            JOIN departments d ON d.id=a.department_id JOIN doctors doc ON doc.id=a.doctor_id
+            WHERE a.id=?
+            """,payment.get("appointment_id"));
         result.put("paymentStatus","PAID");
-        result.put("paymentId",id);
+        result.put("appointment",appointment);
+        result.put("amount",payment.get("payable_amount"));
+        result.put("currency",CURRENCY);
         result.put("alreadyPaid",alreadyPaid);
         return result;
     }
