@@ -51,3 +51,6 @@ medaxis:
       language: ${MEDAXIS_WHATSAPP_LANGUAGE:en_US}
   public-booking:
     otp-expiry-minutes: ${MEDAXIS_PUBLIC_OTP_EXPIRY_MINUTES:5}
+    # EC2 testing only: disabled by default and restricted to one test mobile number.
+    ec2-test-otp-enabled: ${MEDAXIS_PUBLIC_EC2_TEST_OTP_ENABLED:false}
+    ec2-test-otp-mobile: ${MEDAXIS_PUBLIC_EC2_TEST_OTP_MOBILE:}
