@@ -203,6 +203,10 @@ public class PublicBookingPaymentService {
             String pendingStatus = "failed".equalsIgnoreCase(gatewayStatus) ? "FAILED" : "PENDING";
             jdbc.update("UPDATE public_booking_payments SET status=?,gateway_payment_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
                 pendingStatus, paymentId, row.get("payment_record_id"));
+            if ("FAILED".equals(pendingStatus)) {
+                jdbc.update("UPDATE public_booking_slot_holds SET status='RELEASED',updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                    row.get("hold_id"));
+            }
             Map<String,Object> pending = new LinkedHashMap<>();
             pending.put("paymentStatus", pendingStatus);
             pending.put("message", "The gateway has not confirmed a successful full payment. No appointment has been booked.");
@@ -278,6 +282,11 @@ public class PublicBookingPaymentService {
                             failure_reason=?,updated_at=CURRENT_TIMESTAMP
                         WHERE id=? AND status IN ('CREATED','PENDING')
                         """,gatewayPaymentId,payment.path("error_description").asText("Payment failed"),internalPaymentId);
+                    jdbc.update("""
+                        UPDATE public_booking_slot_holds SET status='RELEASED',updated_at=CURRENT_TIMESTAMP
+                        WHERE id=(SELECT slot_hold_id FROM public_booking_payments WHERE id=?)
+                          AND status='HELD'
+                        """,internalPaymentId);
                 }
             }
             return Map.of("received",true,"duplicate",false);
@@ -307,15 +316,7 @@ public class PublicBookingPaymentService {
     }
 
     private UUID findVerifiedOtp(String token) {
-        java.util.List<UUID> ids = jdbc.query("""
-            SELECT id FROM public_booking_otp WHERE verified_at IS NOT NULL
-              AND verification_token_hash IS NOT NULL AND expires_at>CURRENT_TIMESTAMP
-              AND created_at>CURRENT_TIMESTAMP - INTERVAL '15 minutes'
-            ORDER BY verified_at DESC LIMIT 200
-            """,(rs,n)->rs.getObject(1,UUID.class));
-        // The verification token is BCrypt encoded by PublicBookingService. Reuse its
-        // verification endpoint rather than attempting to compare hashes here.
-        // A small package-level lookup is exposed below for payment initiation.
+        // PublicBookingService validates the BCrypt-backed verification token.
         return bookings.findVerifiedOtpId(token);
     }
 
