@@ -119,10 +119,12 @@ public class PublicBookingService {
     public List<Map<String,Object>> doctors(UUID departmentId){return jdbc.queryForList("SELECT id,name,specialization FROM doctors WHERE active=true AND department_id=? ORDER BY name",departmentId);}
     @Transactional(readOnly=true)
     public List<Map<String,Object>> slots(UUID doctorId,LocalDate date){return jdbc.queryForList("""
-        SELECT to_char(slot_time,'HH24:MI') AS time, EXISTS(SELECT 1 FROM appointments a WHERE a.doctor_id=? AND a.appointment_date=? AND a.appointment_time=slot_time::time AND a.status<>'Cancelled') AS booked
+        SELECT to_char(slot_time,'HH24:MI') AS time,
+               (EXISTS(SELECT 1 FROM appointments a WHERE a.doctor_id=? AND a.appointment_date=? AND a.appointment_time=slot_time::time AND a.status<>'Cancelled')
+                OR EXISTS(SELECT 1 FROM public_booking_slot_holds h WHERE h.doctor_id=? AND h.appointment_date=? AND h.appointment_time=slot_time::time AND h.status='HELD' AND h.expires_at>CURRENT_TIMESTAMP)) AS booked
         FROM doctor_schedules s CROSS JOIN LATERAL generate_series((s.schedule_date+s.start_time),(s.schedule_date+s.end_time)-make_interval(mins=>s.slot_duration_minutes),make_interval(mins=>s.slot_duration_minutes)) slot_time
         WHERE s.doctor_id=? AND s.schedule_date=? AND s.is_active=true ORDER BY slot_time
-        """,doctorId,date,doctorId,date);}
+        """,doctorId,date,doctorId,date,doctorId,date);}
 
     @Transactional
     public Map<String,Object> book(PublicBookingRequest request){
