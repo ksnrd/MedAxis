@@ -128,6 +128,24 @@ public class PublicBookingService {
     public Map<String,Object> book(PublicBookingRequest request){
         requireBookingToken(request.bookingToken());
         UUID otpId=findVerifiedOtp(request.verificationToken());
+        return createBookingFromVerifiedOtp(request,otpId);
+    }
+
+    /**
+     * Completes an online booking only after the payment service has verified
+     * the gateway payment. The OTP id is taken from the server-side slot hold,
+     * never from browser input.
+     */
+    @Transactional
+    public Map<String,Object> bookAfterVerifiedPayment(PublicBookingRequest request, UUID otpId){
+        Integer valid=jdbc.queryForObject(
+            "SELECT count(*) FROM public_booking_otp WHERE id=? AND verified_at IS NOT NULL AND expires_at>CURRENT_TIMESTAMP",
+            Integer.class,otpId);
+        if(valid==null||valid==0) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Mobile verification expired. Please start booking again.");
+        return createBookingFromVerifiedOtp(request,otpId);
+    }
+
+    private Map<String,Object> createBookingFromVerifiedOtp(PublicBookingRequest request,UUID otpId){
         Map<String,Object> otp=jdbc.queryForMap("SELECT mobile,patient_mrn FROM public_booking_otp WHERE id=?",otpId);
         String mobile=(String)otp.get("mobile"); String verifiedMrn=(String)otp.get("patient_mrn");
         UUID patientId;
@@ -143,8 +161,6 @@ public class PublicBookingService {
             int age=Period.between(dob,LocalDate.now()).getYears();
             PatientCreateRequest create=new PatientCreateRequest(request.firstName().trim(),blankToNull(request.middleName()),request.lastName().trim(),dob,age,request.gender(),null,null,mobile,null,request.address()==null?"":request.address().trim(),"India",null,null,null,null,null,null,null);
             Patient created=patientService.create(create);
-            // PatientService persists through JPA, while AppointmentService inserts through JDBC.
-            // Flush the JPA insert before the JDBC appointment insert so the patient FK exists.
             patients.flush();
             patientId=created.getId();
         }
