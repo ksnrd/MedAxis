@@ -39,3 +39,15 @@ medaxis:
 
   storage:
     circulars-dir: ${MEDAXIS_CIRCULARS_DIR:./uploads/circulars}
+
+  messaging:
+    whatsapp:
+      enabled: ${MEDAXIS_WHATSAPP_ENABLED:false}
+      base-url: ${MEDAXIS_WHATSAPP_BASE_URL:https://graph.facebook.com}
+      api-version: ${MEDAXIS_WHATSAPP_API_VERSION:v23.0}
+      phone-number-id: ${MEDAXIS_WHATSAPP_PHONE_NUMBER_ID:}
+      access-token: ${MEDAXIS_WHATSAPP_ACCESS_TOKEN:}
+      template-name: ${MEDAXIS_WHATSAPP_TEMPLATE_NAME:medaxis_otp}
+      language: ${MEDAXIS_WHATSAPP_LANGUAGE:en_US}
+  public-booking:
+    otp-expiry-minutes: ${MEDAXIS_PUBLIC_OTP_EXPIRY_MINUTES:5}
