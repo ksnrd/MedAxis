@@ -36,6 +36,8 @@ public class PublicBookingPaymentService {
     private String keyId;
     @Value("${medaxis.payment.sandpay.key-secret:}")
     private String keySecret;
+    @Value("${medaxis.payment.sandpay.webhook-secret:}")
+    private String webhookSecret;
     @Value("${medaxis.payment.slot-hold-minutes:12}")
     private int holdMinutes;
 
@@ -229,6 +231,55 @@ public class PublicBookingPaymentService {
         catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                 "Payment was received, but appointment confirmation needs hospital assistance. Keep your payment reference.");
+        }
+    }
+
+    @Transactional
+    public Map<String,Object> receiveWebhook(String rawBody,String signature,String eventId) {
+        if (webhookSecret.isBlank()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Payment webhook is not configured.");
+        if (!constantTimeEquals(hmacHex(rawBody,webhookSecret),signature)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid payment webhook signature.");
+        }
+        try {
+            JsonNode root=mapper.readTree(rawBody);
+            String event=root.path("payload").path("event").asText(root.path("name").asText("unknown"));
+            JsonNode payment=root.path("payload").path("payload").path("payment").path("entity");
+            String gatewayPaymentId=payment.path("id").asText("");
+            String orderId=payment.path("order_id").asText("");
+            UUID internalPaymentId=null;
+            if(!orderId.isBlank()) {
+                java.util.List<UUID> ids=jdbc.query("SELECT id FROM public_booking_payments WHERE gateway_order_id=?",
+                    (rs,n)->rs.getObject(1,UUID.class),orderId);
+                if(!ids.isEmpty()) internalPaymentId=ids.get(0);
+            }
+            String payloadHash=java.util.HexFormat.of().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(rawBody.getBytes(StandardCharsets.UTF_8)));
+            int inserted=jdbc.update("""
+                INSERT INTO public_booking_payment_events
+                    (id,gateway_event_id,payment_id,event_type,payload_hash,signature_valid,processed_at)
+                VALUES (?,?,?,?,?,TRUE,CURRENT_TIMESTAMP)
+                ON CONFLICT (gateway_event_id) WHERE gateway_event_id IS NOT NULL DO NOTHING
+                """,UUID.randomUUID(),eventId,internalPaymentId,event,payloadHash);
+            if(inserted==0) return Map.of("received",true,"duplicate",true);
+            if(internalPaymentId!=null && !gatewayPaymentId.isBlank()) {
+                if("payment.captured".equals(event) || "order.paid".equals(event)) {
+                    jdbc.update("""
+                        UPDATE public_booking_payments SET status='AUTHORIZED',gateway_payment_id=?,
+                            updated_at=CURRENT_TIMESTAMP
+                        WHERE id=? AND status IN ('CREATED','PENDING','AUTHORIZED')
+                        """,gatewayPaymentId,internalPaymentId);
+                } else if("payment.failed".equals(event)) {
+                    jdbc.update("""
+                        UPDATE public_booking_payments SET status='FAILED',gateway_payment_id=?,
+                            failure_reason=?,updated_at=CURRENT_TIMESTAMP
+                        WHERE id=? AND status IN ('CREATED','PENDING')
+                        """,gatewayPaymentId,payment.path("error_description").asText("Payment failed"),internalPaymentId);
+                }
+            }
+            return Map.of("received",true,"duplicate",false);
+        } catch (ResponseStatusException ex) { throw ex; }
+        catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid payment webhook payload.");
         }
     }
 
