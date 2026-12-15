@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -28,13 +30,15 @@ public class PublicBookingService {
     private final PatientRepository patients;
     private final PatientService patientService;
     private final AppointmentService appointments;
+    private final Environment environment;
     private final SecureRandom random = new SecureRandom();
     @Value("${medaxis.public-booking.otp-expiry-minutes:5}") private int otpExpiryMinutes;
 
     public PublicBookingService(JdbcTemplate jdbc, PasswordEncoder encoder, MessageProvider messages,
-            PatientRepository patients, PatientService patientService, AppointmentService appointments) {
+            PatientRepository patients, PatientService patientService, AppointmentService appointments,
+            Environment environment) {
         this.jdbc=jdbc; this.encoder=encoder; this.messages=messages; this.patients=patients;
-        this.patientService=patientService; this.appointments=appointments;
+        this.patientService=patientService; this.appointments=appointments; this.environment=environment;
     }
 
     @Transactional
@@ -55,8 +59,17 @@ public class PublicBookingService {
         jdbc.update("INSERT INTO public_booking_otp(id,mobile,patient_mrn,otp_hash,expires_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP + (? * INTERVAL '1 minute'))",
             id,mobile,blankToNull(request.mrn()),encoder.encode(otp),otpExpiryMinutes);
         try { messages.sendAuthenticationCode(mobile,otp); }
-        catch(RuntimeException ex) { jdbc.update("DELETE FROM public_booking_otp WHERE id=?",id); throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"WhatsApp OTP delivery is currently unavailable. Please contact hospital reception."); }
-        return Map.of("message","If the details are valid, an OTP has been sent to your WhatsApp number.","expiresInSeconds",otpExpiryMinutes*60);
+        catch(RuntimeException ex) { jdbc.update("DELETE FROM public_booking_otp WHERE id=?",id); throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Verification code delivery is currently unavailable. Please contact hospital reception."); }
+        Map<String,Object> result=new LinkedHashMap<>();
+        result.put("message","If the details are valid, a verification code has been sent.");
+        result.put("expiresInSeconds",otpExpiryMinutes*60);
+        // The development provider exists only under the explicit local Spring profile.
+        // Never return OTP values from any other profile.
+        if(environment.acceptsProfiles(Profiles.of("local"))) {
+            result.put("devOtp",otp);
+            result.put("deliveryMode","LOCAL_TEST");
+        }
+        return result;
     }
 
     @Transactional
