@@ -142,7 +142,11 @@ public class PublicBookingService {
             LocalDate dob=request.dateOfBirth(); if(dob.isAfter(LocalDate.now()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Date of birth cannot be in the future.");
             int age=Period.between(dob,LocalDate.now()).getYears();
             PatientCreateRequest create=new PatientCreateRequest(request.firstName().trim(),blankToNull(request.middleName()),request.lastName().trim(),dob,age,request.gender(),null,null,mobile,null,request.address()==null?"":request.address().trim(),"India",null,null,null,null,null,null,null);
-            Patient created=patientService.create(create); patientId=created.getId();
+            Patient created=patientService.create(create);
+            // PatientService persists through JPA, while AppointmentService inserts through JDBC.
+            // Flush the JPA insert before the JDBC appointment insert so the patient FK exists.
+            patients.flush();
+            patientId=created.getId();
         }
         Map<String,Object> result=appointments.create(new AppointmentCreateRequest(patientId,request.departmentId(),request.doctorId(),request.appointmentDate(),request.appointmentTime(),request.reason()));
         jdbc.update("UPDATE public_booking_otp SET verification_token_hash=NULL WHERE id=?",otpId);
