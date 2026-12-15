@@ -33,6 +33,8 @@ public class PublicBookingService {
     private final Environment environment;
     private final SecureRandom random = new SecureRandom();
     @Value("${medaxis.public-booking.otp-expiry-minutes:5}") private int otpExpiryMinutes;
+    @Value("${medaxis.public-booking.ec2-test-otp-enabled:false}") private boolean ec2TestOtpEnabled;
+    @Value("${medaxis.public-booking.ec2-test-otp-mobile:}") private String ec2TestOtpMobile;
 
     public PublicBookingService(JdbcTemplate jdbc, PasswordEncoder encoder, MessageProvider messages,
             PatientRepository patients, PatientService patientService, AppointmentService appointments,
@@ -58,18 +60,34 @@ public class PublicBookingService {
         UUID id=UUID.randomUUID();
         jdbc.update("INSERT INTO public_booking_otp(id,mobile,patient_mrn,otp_hash,expires_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP + (? * INTERVAL '1 minute'))",
             id,mobile,blankToNull(request.mrn()),encoder.encode(otp),otpExpiryMinutes);
-        try { messages.sendAuthenticationCode(mobile,otp); }
-        catch(RuntimeException ex) { jdbc.update("DELETE FROM public_booking_otp WHERE id=?",id); throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Verification code delivery is currently unavailable. Please contact hospital reception."); }
+        boolean ec2TestDelivery=isEc2TestOtpMobile(mobile);
+        boolean localTestDelivery=environment.acceptsProfiles(Profiles.of("local"));
+        try {
+            // EC2 test mode is restricted to one explicitly configured test mobile.
+            // All other numbers continue through the normal WhatsApp provider.
+            if (!ec2TestDelivery && !localTestDelivery) messages.sendAuthenticationCode(mobile,otp);
+        }
+        catch(RuntimeException ex) {
+            jdbc.update("DELETE FROM public_booking_otp WHERE id=?",id);
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Verification code delivery is currently unavailable. Please contact hospital reception.");
+        }
         Map<String,Object> result=new LinkedHashMap<>();
         result.put("message","If the details are valid, a verification code has been sent.");
         result.put("expiresInSeconds",otpExpiryMinutes*60);
-        // The development provider exists only under the explicit local Spring profile.
-        // Never return OTP values from any other profile.
-        if(environment.acceptsProfiles(Profiles.of("local"))) {
+        if(localTestDelivery) {
             result.put("devOtp",otp);
             result.put("deliveryMode","LOCAL_TEST");
+        } else if(ec2TestDelivery) {
+            result.put("devOtp",otp);
+            result.put("deliveryMode","EC2_TEST");
         }
         return result;
+    }
+
+    private boolean isEc2TestOtpMobile(String mobile) {
+        return ec2TestOtpEnabled && ec2TestOtpMobile != null
+                && !ec2TestOtpMobile.isBlank()
+                && mobile.equals(digits(ec2TestOtpMobile));
     }
 
     @Transactional
