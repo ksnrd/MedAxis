@@ -140,7 +140,7 @@ public class PublicBookingPaymentService {
         result.put("currency", CURRENCY);
         result.put("serviceName", service.get("service_name"));
         result.put("expiresInSeconds", holdMinutes * 60);
-        result.put("gatewayCheckoutScript", gatewayBaseUrl.replaceAll("/+$", "") + "/checkout.js");
+        result.put("gatewayCheckoutScript", "/v1/checkout.js");
         result.put("message", "Complete payment before the slot hold expires.");
         return result;
     }
