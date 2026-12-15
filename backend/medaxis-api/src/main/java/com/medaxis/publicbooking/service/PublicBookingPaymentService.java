@@ -208,6 +208,12 @@ public class PublicBookingPaymentService {
         }
 
         try {
+            // Release this hold inside the same transaction so AppointmentService's
+            // global hold check does not block the payment that owns this slot.
+            jdbc.update("""
+                UPDATE public_booking_slot_holds SET status='CONSUMED',updated_at=CURRENT_TIMESTAMP
+                WHERE id=?
+                """, row.get("hold_id"));
             JsonNode node = mapper.readTree(String.valueOf(row.get("booking_payload")));
             ((ObjectNode)node).put("verificationToken","verified-by-payment-service");
             PublicBookingRequest booking = mapper.treeToValue(node,PublicBookingRequest.class);
@@ -217,10 +223,6 @@ public class PublicBookingPaymentService {
                 UPDATE public_booking_payments SET status='PAID',gateway_payment_id=?,
                     appointment_id=?,paid_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=?
                 """, paymentId, appointment.get("id"), row.get("payment_record_id"));
-            jdbc.update("""
-                UPDATE public_booking_slot_holds SET status='CONSUMED',updated_at=CURRENT_TIMESTAMP
-                WHERE id=?
-                """, row.get("hold_id"));
             Map<String,Object> result = new LinkedHashMap<>();
             result.put("paymentStatus","PAID");
             result.put("appointment",appointment);
