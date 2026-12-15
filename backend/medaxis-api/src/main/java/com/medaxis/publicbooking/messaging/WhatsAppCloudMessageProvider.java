@@ -23,12 +23,20 @@ public class WhatsAppCloudMessageProvider implements MessageProvider {
         if (!enabled || phoneNumberId.isBlank() || accessToken.isBlank())
             throw new IllegalStateException("WhatsApp OTP delivery is not configured.");
         Map<String,Object> body = Map.of(
-            "messaging_product", "whatsapp", "recipient_type", "individual", "to", mobile,
-            "type", "template", "template", Map.of(
-                "name", templateName, "language", Map.of("code", language),
-                "components", List.of(Map.of("type", "body", "parameters", List.of(
-                    Map.of("type", "text", "text", code)
-                )))
+            "messaging_product", "whatsapp",
+            "recipient_type", "individual",
+            "to", mobile,
+            "type", "template",
+            "template", Map.of(
+                "name", templateName,
+                "language", Map.of("code", language),
+                "components", List.of(
+                    Map.of("type", "body", "parameters", List.of(
+                        Map.of("type", "text", "text", code)
+                    )),
+                    Map.of("type", "button", "sub_type", "url", "index", "0",
+                        "parameters", List.of(Map.of("type", "text", "text", code)))
+                )
             )
         );
         client.post().uri(baseUrl + "/" + apiVersion + "/" + phoneNumberId + "/messages")
