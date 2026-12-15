@@ -57,6 +57,10 @@ public class PublicBookingPaymentService {
         }
 
         UUID otpId = findVerifiedOtp(booking.verificationToken());
+        if (booking.appointmentDate().isBefore(java.time.LocalDate.now()) ||
+                (booking.appointmentDate().equals(java.time.LocalDate.now()) && booking.appointmentTime().isBefore(java.time.LocalTime.now()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Appointment date and time cannot be in the past.");
+        }
         validateAvailableSlot(booking);
 
         // Release timed-out holds before attempting to reserve this slot.
@@ -146,7 +150,7 @@ public class PublicBookingPaymentService {
             row = jdbc.queryForMap("""
                 SELECT p.id AS payment_record_id,p.status AS payment_status,p.payable_amount,
                        p.gateway_order_id,h.id AS hold_id,h.verification_otp_id,
-                       h.booking_payload,h.status AS hold_status,h.expires_at
+                       h.booking_payload,h.status AS hold_status,(h.expires_at>CURRENT_TIMESTAMP) AS hold_valid
                 FROM public_booking_payments p
                 JOIN public_booking_slot_holds h ON h.id=p.slot_hold_id
                 WHERE p.gateway_order_id=?
@@ -161,8 +165,7 @@ public class PublicBookingPaymentService {
                     String.class,row.get("payment_record_id")))) {
             return paymentResult(row.get("payment_record_id"), true);
         }
-        if (!"HELD".equals(row.get("hold_status")) ||
-                ((java.time.OffsetDateTime) row.get("expires_at")).isBefore(java.time.OffsetDateTime.now())) {
+        if (!"HELD".equals(row.get("hold_status")) || !Boolean.TRUE.equals(row.get("hold_valid"))) {
             throw new ResponseStatusException(HttpStatus.GONE,"The appointment slot hold has expired. Please start booking again.");
         }
 
