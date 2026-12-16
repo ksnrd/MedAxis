@@ -42,7 +42,7 @@ public class SecurityConfig {
             .authenticationProvider(provider)
             // Transitional: existing frontend is migrated to Java JWT before API enforcement is enabled.
             .authorizeHttpRequests(a -> a.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers("/api/health/**", "/api/auth/login", "/api/public/booking/**").permitAll()
+                .requestMatchers("/api/health/**", "/api/auth/login", "/api/public/booking/**", "/public/booking/**").permitAll()
                 .anyRequest().authenticated())
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
@@ -54,7 +54,8 @@ CorsConfigurationSource corsConfigurationSource() {
 
     config.setAllowedOrigins(List.of(
         "http://localhost:8000",
-        "https://ksnrd.github.io"
+        "https://ksnrd.github.io",
+        "http://32.236.226.167"
     ));
 
     config.setAllowedMethods(List.of(
