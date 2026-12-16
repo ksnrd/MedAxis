@@ -99,6 +99,13 @@ public class AppointmentService {
             request.appointmentTime());
         if (validSlot == null || validSlot == 0)
             throw new IllegalArgumentException("The selected time is not available in the doctor's schedule.");
+        Integer held = jdbc.queryForObject("""
+            SELECT count(*) FROM public_booking_slot_holds
+            WHERE doctor_id=? AND appointment_date=? AND appointment_time=?
+              AND status='HELD' AND expires_at>CURRENT_TIMESTAMP
+            """, Integer.class, request.doctorId(), request.appointmentDate(), request.appointmentTime());
+        if (held != null && held > 0)
+            throw new IllegalArgumentException("This doctor slot is temporarily reserved for an online payment. Please select another time.");
         long seq = jdbc.queryForObject("SELECT nextval('appointment_number_seq')", Long.class);
         String number = "APT" + request.appointmentDate().toString().replace("-", "")
             + String.format("%06d", seq);

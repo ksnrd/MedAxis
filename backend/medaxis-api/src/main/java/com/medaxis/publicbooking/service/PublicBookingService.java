@@ -119,15 +119,35 @@ public class PublicBookingService {
     public List<Map<String,Object>> doctors(UUID departmentId){return jdbc.queryForList("SELECT id,name,specialization FROM doctors WHERE active=true AND department_id=? ORDER BY name",departmentId);}
     @Transactional(readOnly=true)
     public List<Map<String,Object>> slots(UUID doctorId,LocalDate date){return jdbc.queryForList("""
-        SELECT to_char(slot_time,'HH24:MI') AS time, EXISTS(SELECT 1 FROM appointments a WHERE a.doctor_id=? AND a.appointment_date=? AND a.appointment_time=slot_time::time AND a.status<>'Cancelled') AS booked
+        SELECT to_char(slot_time,'HH24:MI') AS time,
+               (EXISTS(SELECT 1 FROM appointments a WHERE a.doctor_id=? AND a.appointment_date=? AND a.appointment_time=slot_time::time AND a.status<>'Cancelled')
+                OR EXISTS(SELECT 1 FROM public_booking_slot_holds h WHERE h.doctor_id=? AND h.appointment_date=? AND h.appointment_time=slot_time::time AND h.status='HELD' AND h.expires_at>CURRENT_TIMESTAMP)) AS booked
         FROM doctor_schedules s CROSS JOIN LATERAL generate_series((s.schedule_date+s.start_time),(s.schedule_date+s.end_time)-make_interval(mins=>s.slot_duration_minutes),make_interval(mins=>s.slot_duration_minutes)) slot_time
         WHERE s.doctor_id=? AND s.schedule_date=? AND s.is_active=true ORDER BY slot_time
-        """,doctorId,date,doctorId,date);}
+        """,doctorId,date,doctorId,date,doctorId,date);}
 
     @Transactional
     public Map<String,Object> book(PublicBookingRequest request){
         requireBookingToken(request.bookingToken());
         UUID otpId=findVerifiedOtp(request.verificationToken());
+        return createBookingFromVerifiedOtp(request,otpId);
+    }
+
+    /**
+     * Completes an online booking only after the payment service has verified
+     * the gateway payment. The OTP id is taken from the server-side slot hold,
+     * never from browser input.
+     */
+    @Transactional
+    public Map<String,Object> bookAfterVerifiedPayment(PublicBookingRequest request, UUID otpId){
+        Integer valid=jdbc.queryForObject(
+            "SELECT count(*) FROM public_booking_otp WHERE id=? AND verified_at IS NOT NULL AND verification_token_hash IS NOT NULL",
+            Integer.class,otpId);
+        if(valid==null||valid==0) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Mobile verification expired. Please start booking again.");
+        return createBookingFromVerifiedOtp(request,otpId);
+    }
+
+    private Map<String,Object> createBookingFromVerifiedOtp(PublicBookingRequest request,UUID otpId){
         Map<String,Object> otp=jdbc.queryForMap("SELECT mobile,patient_mrn FROM public_booking_otp WHERE id=?",otpId);
         String mobile=(String)otp.get("mobile"); String verifiedMrn=(String)otp.get("patient_mrn");
         UUID patientId;
@@ -143,8 +163,6 @@ public class PublicBookingService {
             int age=Period.between(dob,LocalDate.now()).getYears();
             PatientCreateRequest create=new PatientCreateRequest(request.firstName().trim(),blankToNull(request.middleName()),request.lastName().trim(),dob,age,request.gender(),null,null,mobile,null,request.address()==null?"":request.address().trim(),"India",null,null,null,null,null,null,null);
             Patient created=patientService.create(create);
-            // PatientService persists through JPA, while AppointmentService inserts through JDBC.
-            // Flush the JPA insert before the JDBC appointment insert so the patient FK exists.
             patients.flush();
             patientId=created.getId();
         }
@@ -161,6 +179,7 @@ public class PublicBookingService {
         jdbc.update("UPDATE public_booking_config SET enabled=?,updated_at=CURRENT_TIMESTAMP WHERE id=1",enabled);return qrConfig();
     }
     public void requireBookingToken(String token){ensureConfig();Integer count=jdbc.queryForObject("SELECT count(*) FROM public_booking_config WHERE id=1 AND enabled=true AND public_token=?",Integer.class,token);if(count==null||count==0)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"This hospital booking QR is inactive or invalid.");}
+    public UUID findVerifiedOtpId(String token){ return findVerifiedOtp(token); }
     private UUID findVerifiedOtp(String token){
         List<UUID> ids=jdbc.query("SELECT id FROM public_booking_otp WHERE verified_at IS NOT NULL AND verification_token_hash IS NOT NULL AND expires_at>CURRENT_TIMESTAMP AND created_at>CURRENT_TIMESTAMP - INTERVAL '15 minutes' ORDER BY verified_at DESC LIMIT 200",(rs,n)->rs.getObject(1,UUID.class));
         for(UUID id:ids){String hash=jdbc.queryForObject("SELECT verification_token_hash FROM public_booking_otp WHERE id=?",String.class,id);if(encoder.matches(token,hash))return id;}

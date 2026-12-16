@@ -54,3 +54,11 @@ medaxis:
     # EC2 testing only: disabled by default and restricted to one test mobile number.
     ec2-test-otp-enabled: ${MEDAXIS_PUBLIC_EC2_TEST_OTP_ENABLED:false}
     ec2-test-otp-mobile: ${MEDAXIS_PUBLIC_EC2_TEST_OTP_MOBILE:}
+
+  payment:
+    slot-hold-minutes: ${MEDAXIS_PAYMENT_SLOT_HOLD_MINUTES:12}
+    sandpay:
+      base-url: ${MEDAXIS_SANDPAY_BASE_URL:http://127.0.0.1:4010/v1}
+      key-id: ${MEDAXIS_SANDPAY_KEY_ID:}
+      key-secret: ${MEDAXIS_SANDPAY_KEY_SECRET:}
+      webhook-secret: ${MEDAXIS_SANDPAY_WEBHOOK_SECRET:}

@@ -19,6 +19,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         this.jwt = jwt; this.users = users;
     }
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getServletPath();
+        return path.startsWith("/api/public/booking/")
+                || path.startsWith("/public/booking/")
+                || path.startsWith("/api/health/");
+    }
+
+    @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String header = request.getHeader("Authorization");
