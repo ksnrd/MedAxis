@@ -30,7 +30,7 @@ public class Patient {
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
-    @Column(name = "date_of_birth", nullable = false)
+    @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
 
     @Column(name = "age")
@@ -51,7 +51,7 @@ public class Patient {
     @Column(name = "email", length = 254)
     private String email;
 
-    @Column(name = "address", nullable = false, columnDefinition = "text")
+    @Column(name = "address", columnDefinition = "text")
     private String address;
 
     @Column(name = "country", length = 100)
