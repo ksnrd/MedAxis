@@ -2,6 +2,7 @@ package com.medaxis.publicbooking.service;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -40,7 +41,9 @@ public class CustomizedQrBookingService {
     @Transactional(readOnly=true)
     public java.util.List<Map<String,Object>> slots(String token, LocalDate date) {
         requireToken(token);
-        if(date.isBefore(LocalDate.now())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Select today or a future date.");
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
+        LocalTime currentTime = LocalTime.now(ZoneId.of("Asia/Kolkata"));
+        if(date.isBefore(today)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Select today or a future date.");
         Map<String,Object> doctor=findDoctor();
         return jdbc.queryForList("""
             SELECT to_char(slot_time,'HH24:MI') AS time,
@@ -50,15 +53,32 @@ public class CustomizedQrBookingService {
               (s.schedule_date+s.start_time),(s.schedule_date+s.end_time)-make_interval(mins=>s.slot_duration_minutes),
               make_interval(mins=>s.slot_duration_minutes)) slot_time
             WHERE s.doctor_id=? AND s.department_id=? AND s.schedule_date=? AND s.is_active=true
+              AND (NOT ? OR slot_time::time > ?)
+              AND NOT EXISTS (
+                SELECT 1 FROM appointment_unavailability u
+                WHERE u.is_active=true
+                  AND ? BETWEEN u.start_date AND u.end_date
+                  AND (
+                    u.scope_type='HOSPITAL'
+                    OR (u.scope_type='DEPARTMENT' AND u.department_id=s.department_id)
+                    OR (u.scope_type='DOCTOR' AND u.doctor_id=s.doctor_id)
+                  )
+                  AND (
+                    u.is_full_day=true
+                    OR (slot_time::time >= u.start_time AND slot_time::time < u.end_time)
+                  )
+              )
             ORDER BY slot_time
-            """, doctor.get("id"),date,doctor.get("id"),date,doctor.get("id"),doctor.get("department_id"),date);
+            """, doctor.get("id"),date,doctor.get("id"),date,doctor.get("id"),doctor.get("department_id"),date,date.equals(today),currentTime,date);
     }
 
     @Transactional
     public Map<String,Object> book(String token, CustomizedQrBookingRequest request) {
         requireToken(token);
-        if(request.appointmentDate().isBefore(LocalDate.now()) ||
-          (request.appointmentDate().equals(LocalDate.now()) && request.appointmentTime().isBefore(LocalTime.now())))
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
+        LocalTime currentTime = LocalTime.now(ZoneId.of("Asia/Kolkata"));
+        if(request.appointmentDate().isBefore(today) ||
+          (request.appointmentDate().equals(today) && !request.appointmentTime().isAfter(currentTime)))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Appointment date and time cannot be in the past.");
         Map<String,Object> doctor=findDoctor();
         String mobile=request.mobile().replaceAll("\\D","");

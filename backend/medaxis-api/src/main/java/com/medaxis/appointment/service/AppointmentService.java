@@ -57,7 +57,10 @@ public class AppointmentService {
 
     @Transactional(readOnly = true)
     public List<Map<String,Object>> slots(UUID doctorId, LocalDate date) {
-        return jdbc.queryForList("""
+        UUID departmentId = jdbc.queryForObject(
+            "SELECT department_id FROM doctors WHERE id=?", UUID.class, doctorId);
+
+        List<Map<String,Object>> slots = jdbc.queryForList("""
             SELECT to_char(slot_time, 'HH24:MI') AS time,
                    EXISTS (
                      SELECT 1 FROM appointments a
@@ -73,6 +76,12 @@ public class AppointmentService {
             WHERE s.doctor_id=? AND s.schedule_date=? AND s.is_active=true
             ORDER BY slot_time
             """, doctorId, date, doctorId, date);
+
+        return slots.stream()
+            .filter(slot -> !isUnavailable(
+                departmentId, doctorId, date,
+                LocalTime.parse(slot.get("time").toString())))
+            .toList();
     }
 
     @Transactional
@@ -99,6 +108,9 @@ public class AppointmentService {
             request.appointmentTime());
         if (validSlot == null || validSlot == 0)
             throw new IllegalArgumentException("The selected time is not available in the doctor's schedule.");
+        if (isUnavailable(request.departmentId(), request.doctorId(),
+                request.appointmentDate(), request.appointmentTime()))
+            throw new IllegalArgumentException("This appointment slot is blocked due to an active unavailability period. Please select another time.");
         Integer held = jdbc.queryForObject("""
             SELECT count(*) FROM public_booking_slot_holds
             WHERE doctor_id=? AND appointment_date=? AND appointment_time=?
@@ -167,6 +179,8 @@ public class AppointmentService {
               AND mod(extract(epoch FROM (? - s.start_time))/60, s.slot_duration_minutes::numeric)=0
             """, Integer.class, doctorId, departmentId, date, time, time, time);
         if(valid==null || valid==0) throw new IllegalArgumentException("The selected time is not in the doctor's active schedule.");
+        if (isUnavailable(departmentId, doctorId, date, time))
+            throw new IllegalArgumentException("This appointment slot is blocked due to an active unavailability period. Please select another time.");
         try {
             String oldStatus = (String) current.get("status");
             jdbc.update("UPDATE appointments SET appointment_date=?, appointment_time=?, status='Booked', updated_at=CURRENT_TIMESTAMP WHERE id=?",
@@ -264,6 +278,28 @@ public class AppointmentService {
             throw new IllegalArgumentException("This schedule has active appointments. Reschedule or cancel them before removing availability.");
         int deleted = jdbc.update("DELETE FROM doctor_schedules WHERE id=?", id);
         if (deleted == 0) throw new IllegalArgumentException("Doctor schedule not found.");
+    }
+
+
+    private boolean isUnavailable(UUID departmentId, UUID doctorId,
+                                  LocalDate date, LocalTime time) {
+        Integer count = jdbc.queryForObject("""
+            SELECT COUNT(*)
+            FROM appointment_unavailability u
+            WHERE u.is_active = TRUE
+              AND ? BETWEEN u.start_date AND u.end_date
+              AND (
+                    u.scope_type = 'HOSPITAL'
+                    OR (u.scope_type = 'DEPARTMENT' AND u.department_id = ?)
+                    OR (u.scope_type = 'DOCTOR' AND u.doctor_id = ?)
+                  )
+              AND (
+                    u.is_full_day = TRUE
+                    OR (? >= u.start_time AND ? < u.end_time)
+                  )
+            """, Integer.class, date, departmentId, doctorId, time, time);
+
+        return count != null && count > 0;
     }
 
     private String clean(String value) { return value==null || value.isBlank() ? null : value.trim(); }
