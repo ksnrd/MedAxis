@@ -396,7 +396,7 @@ button:focus-visible,.nav-btn:focus-visible,.module-card:focus-visible{
 <div class="nav-module-group" data-nav-group="accounts"><button type="button" class="nav-group-toggle" onclick="toggleNavGroup('accounts')"><span class="nav-icon">₹</span><span>Hospital Accounts</span><span class="nav-chevron">›</span></button><div class="nav-submenu"><button class="nav-btn" data-view="opbilling"><span class="nav-icon">₹</span>OP Billing</button></div></div>
 <div class="nav-module-group" data-nav-group="pharmacy"><button type="button" class="nav-group-toggle" onclick="toggleNavGroup('pharmacy')"><span class="nav-icon">💊</span><span>Pharmacy</span><span class="nav-chevron">›</span></button><div class="nav-submenu"><button class="nav-btn" data-view="pharmacy"><span class="nav-icon">🧾</span>Dispensing &amp; Billing</button><button class="nav-btn" data-view="medicationMaster"><span class="nav-icon">📦</span>Medication Master</button></div></div>
 <div class="nav-module-group" data-nav-group="admin"><button type="button" class="nav-group-toggle" onclick="toggleNavGroup('admin')"><span class="nav-icon">⚙</span><span>Admin</span><span class="nav-chevron">›</span></button><div class="nav-submenu">
-<button class="nav-btn" data-view="circulars"><span class="nav-icon">📢</span>Manage Circulars</button><button class="nav-btn" data-view="users"><span class="nav-icon">♙</span>User & Role Management</button><button class="nav-btn" data-view="doctorschedule"><span class="nav-icon">◷</span>Doctor Slot Configuration</button><button class="nav-btn" data-view="departments" data-admin-only="true"><span class="nav-icon">▦</span>Department Master</button><button class="nav-btn" data-view="employees" data-admin-only="true"><span class="nav-icon">♟</span>Employee Master</button><button class="nav-btn" data-view="services" data-admin-only="true"><span class="nav-icon">₹</span>Service Master</button><a class="nav-btn" href="qr-management.html" data-view="qrmanagement" data-admin-only="true" style="text-decoration:none"><span class="nav-icon">▦</span>QR Appointment Booking</a><a class="nav-btn" href="customized-qr-management.html" data-view="customizedqrmanagement" data-admin-only="true" style="text-decoration:none"><span class="nav-icon">▣</span>Customized QR Management</a></div></div>
+<button class="nav-btn" data-view="circulars"><span class="nav-icon">📢</span>Manage Circulars</button><button class="nav-btn" data-view="users"><span class="nav-icon">♙</span>User & Role Management</button><button class="nav-btn" data-view="doctorschedule"><span class="nav-icon">◷</span>Doctor Slot Configuration</button><button class="nav-btn" data-view="unavailability" data-admin-only="true"><span class="nav-icon">⛔</span>Appointment Unavailability</button><button class="nav-btn" data-view="departments" data-admin-only="true"><span class="nav-icon">▦</span>Department Master</button><button class="nav-btn" data-view="employees" data-admin-only="true"><span class="nav-icon">♟</span>Employee Master</button><button class="nav-btn" data-view="services" data-admin-only="true"><span class="nav-icon">₹</span>Service Master</button><a class="nav-btn" href="qr-management.html" data-view="qrmanagement" data-admin-only="true" style="text-decoration:none"><span class="nav-icon">▦</span>QR Appointment Booking</a><a class="nav-btn" href="customized-qr-management.html" data-view="customizedqrmanagement" data-admin-only="true" style="text-decoration:none"><span class="nav-icon">▣</span>Customized QR Management</a></div></div>
 <button class="nav-btn" data-view="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
 <button class="nav-btn" data-view="audit"><span class="nav-icon">◷</span>Audit Log</button>
 </aside>
@@ -766,6 +766,35 @@ button:focus-visible,.nav-btn:focus-visible,.module-card:focus-visible{
  <div class="actions"><button type="reset" class="btn btn-light" onclick="resetDoctorScheduleForm()">Clear</button><button type="submit" class="btn btn-primary" id="saveDoctorScheduleButton">Save Availability</button></div></form></div>
  <div class="panel" style="margin-top:18px"><div class="panel-head"><h2>Configured Schedules</h2><button class="btn btn-outline btn-small" onclick="loadDoctorSchedules()">Refresh</button></div><div class="toolbar"><input id="scheduleSearch" class="search" placeholder="Search doctor or department..." oninput="renderDoctorSchedules()"></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Department</th><th>Doctor</th><th>Hours</th><th>Slot</th><th>Action</th></tr></thead><tbody id="doctorScheduleRows"></tbody></table></div><div id="doctorScheduleEmpty" class="empty">No schedules configured.</div></div>
 </section>
+<section id="unavailabilityView" class="hidden" data-admin-only="true">
+ <div class="page-head"><div><h1>Appointment Unavailability</h1><p class="subtitle">Block appointment slots for the entire hospital, a department or an individual doctor.</p></div><span class="tag">APPOINTMENT CONTROL</span></div>
+ <div class="form-card">
+  <div class="panel-head"><h2>Create Unavailability</h2></div>
+  <div id="unavailabilityAlert" class="alert"></div>
+  <form id="unavailabilityForm" novalidate>
+   <div class="grid">
+    <div class="field"><label for="unavailabilityScope">Scope *</label><select id="unavailabilityScope" required><option value="HOSPITAL">Hospital-wide</option><option value="DEPARTMENT">Department</option><option value="DOCTOR">Doctor</option></select></div>
+    <div class="field hidden" id="unavailabilityDepartmentField"><label for="unavailabilityDepartment">Department *</label><select id="unavailabilityDepartment"><option value="">-- Select Department --</option></select></div>
+    <div class="field hidden" id="unavailabilityDoctorField"><label for="unavailabilityDoctor">Doctor *</label><select id="unavailabilityDoctor"><option value="">-- Select Doctor --</option></select></div>
+    <div class="field"><label for="unavailabilityStartDate">Start Date *</label><input id="unavailabilityStartDate" type="date" required></div>
+    <div class="field"><label for="unavailabilityEndDate">End Date *</label><input id="unavailabilityEndDate" type="date" required></div>
+    <div class="field"><label for="unavailabilityFullDay">Duration *</label><select id="unavailabilityFullDay"><option value="true">Full day</option><option value="false">Partial day</option></select></div>
+    <div class="field hidden" id="unavailabilityStartTimeField"><label for="unavailabilityStartTime">Start Time *</label><input id="unavailabilityStartTime" type="time"></div>
+    <div class="field hidden" id="unavailabilityEndTimeField"><label for="unavailabilityEndTime">End Time *</label><input id="unavailabilityEndTime" type="time"></div>
+    <div class="field full"><label for="unavailabilityReason">Reason</label><input id="unavailabilityReason" maxlength="500" placeholder="e.g. Public holiday, doctor leave, hospital maintenance"></div>
+   </div>
+   <p class="notice">Existing appointments are protected. If appointments overlap the requested period, the system will show the conflicts and will not save the block.</p>
+   <div class="actions"><button type="reset" class="btn btn-light" onclick="resetUnavailabilityForm()">Clear</button><button type="submit" class="btn btn-primary" id="saveUnavailabilityButton">Save Unavailability</button></div>
+  </form>
+  <div id="unavailabilityConflicts" class="hidden" style="margin-top:18px"></div>
+ </div>
+ <div class="panel" style="margin-top:18px">
+  <div class="panel-head"><h2>Unavailability Records</h2><button class="btn btn-outline btn-small" type="button" onclick="loadUnavailability()">Refresh</button></div>
+  <div class="toolbar"><input id="unavailabilitySearch" class="search" placeholder="Search scope, department, doctor or reason..." oninput="renderUnavailability()"></div>
+  <div class="table-wrap"><table><thead><tr><th>Scope</th><th>Department / Doctor</th><th>Period</th><th>Time</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead><tbody id="unavailabilityRows"></tbody></table></div>
+  <div id="unavailabilityEmpty" class="empty hidden">No unavailability records found.</div>
+ </div>
+</section>
 <section id="opregisterView" class="hidden">
 <div class="page-head"><div><h1>OP Registration</h1><p class="subtitle">Register an outpatient visit for an existing patient.</p></div><span class="tag">OUTPATIENT</span></div>
 <div class="form-card">
@@ -865,7 +894,7 @@ let patientCache=[];
 function getPatients(){return patientCache}
 function savePatients(rows){patientCache=rows}
 const MEDAXIS_ROLE_VIEWS={
- Administrator:["home","qrmanagement","dashboard","register","patients","details","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars","doctorschedule","users","departments","employees","services","pharmacy","medicationMaster"],
+ Administrator:["home","qrmanagement","dashboard","register","patients","details","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars","doctorschedule","unavailability","users","departments","employees","services","pharmacy","medicationMaster"],
  Doctor:["home","dashboard","patients","opmanagement","appointments","doctorworkbench"],
  Receptionist:["home","dashboard","register","patients","opmanagement","opbilling","appointments","pharmacy","medicationMaster"],
  Nurse:["home","dashboard","patients","opmanagement"]
@@ -889,6 +918,7 @@ const MEDAXIS_MODULES={
   {view:"circulars",title:"Manage Circulars",description:"Publish notices and optionally attach an image",icon:"📢"},
   {view:"users",title:"User & Role Management",description:"Manage staff roles and module access",icon:"♙"},
   {view:"doctorschedule",title:"Doctor Slot Configuration",description:"Configure doctor availability and appointment slots",icon:"◷"},
+  {view:"unavailability",title:"Appointment Unavailability",description:"Block appointment slots hospital-wide, by department or by doctor",icon:"⛔"},
   {view:"departments",title:"Department Master",description:"Manage hospital departments",icon:"▦"},
   {view:"employees",title:"Employee Master",description:"Manage employee and doctor records",icon:"♟"},
   {view:"services",title:"Service Master",description:"Maintain billable services, departments, rates and GST",icon:"₹"}
@@ -1037,7 +1067,128 @@ document.getElementById("createStaffForm").addEventListener("submit",async funct
 
 let departmentMasterCache=[],employeeMasterCache=[];
 function masterAlert(id,type,message){const el=document.getElementById(id);if(!el)return;el.className="alert "+type;el.textContent=message;el.style.display="block";}
+let unavailabilityCache=[];
+async function unavailabilityApiRequest(path="",options={}){
+ if(!medaxisAdminToken)throw new Error("Please verify your Administrator account in User & Role Management first.");
+ const response=await fetch(MEDAXIS_API_BASE_URL+"/admin/appointment-unavailability"+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+medaxisAdminToken,...(options.headers||{})}});
+ const body=await response.json().catch(()=>null);
+ if(!response.ok)throw new Error(body?.message||body?.error||("HTTP "+response.status));
+ return body;
+}
+
 async function masterApiRequest(path,options={}){if(!medaxisAdminToken)throw new Error("Please verify your Administrator account in User & Role Management first.");const response=await fetch(MEDAXIS_API_BASE_URL+"/admin/masters"+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+medaxisAdminToken,...(options.headers||{})}});const body=await response.json().catch(()=>null);if(!response.ok)throw new Error(body?.message||body?.error||("HTTP "+response.status));return body;}
+
+function initializeUnavailabilityForm(){
+ const department=document.getElementById("unavailabilityDepartment");
+ const doctor=document.getElementById("unavailabilityDoctor");
+ if(department)department.innerHTML='<option value="">-- Select Department --</option>'+appointmentDepartmentCache.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");
+ if(doctor)doctor.innerHTML='<option value="">-- Select Doctor --</option>'+appointmentDoctorCache.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' — '+esc(d.department_name)+'</option>').join("");
+ const today=new Date().toISOString().slice(0,10);
+ const start=document.getElementById("unavailabilityStartDate");
+ const end=document.getElementById("unavailabilityEndDate");
+ if(start&&!start.value)start.value=today;
+ if(end&&!end.value)end.value=today;
+ toggleUnavailabilityFields();
+}
+function toggleUnavailabilityFields(){
+ const scope=document.getElementById("unavailabilityScope")?.value;
+ const fullDay=document.getElementById("unavailabilityFullDay")?.value==="true";
+ document.getElementById("unavailabilityDepartmentField").classList.toggle("hidden",scope!=="DEPARTMENT");
+ document.getElementById("unavailabilityDoctorField").classList.toggle("hidden",scope!=="DOCTOR");
+ document.getElementById("unavailabilityStartTimeField").classList.toggle("hidden",fullDay);
+ document.getElementById("unavailabilityEndTimeField").classList.toggle("hidden",fullDay);
+}
+document.getElementById("unavailabilityScope").addEventListener("change",toggleUnavailabilityFields);
+document.getElementById("unavailabilityFullDay").addEventListener("change",toggleUnavailabilityFields);
+async function loadUnavailability(){
+ try{
+  initializeUnavailabilityForm();
+  unavailabilityCache=await unavailabilityApiRequest()||[];
+  renderUnavailability();
+ }catch(error){
+  masterAlert("unavailabilityAlert","error",error.message);
+ }
+}
+function renderUnavailability(){
+ const q=(document.getElementById("unavailabilitySearch")?.value||"").toLowerCase();
+ const rows=unavailabilityCache.filter(x=>[x.scopeType,x.department,x.doctor,x.reason].join(" ").toLowerCase().includes(q));
+ document.getElementById("unavailabilityRows").innerHTML=rows.map(x=>{
+  const target=x.scopeType==="HOSPITAL"?"Entire Hospital":x.scopeType==="DEPARTMENT"?(x.department||"Department"):(x.doctor||"Doctor");
+  const period=String(x.startDate||"")+" to "+String(x.endDate||"");
+  const time=x.fullDay?"Full day":String(x.startTime||"").slice(0,5)+" - "+String(x.endTime||"").slice(0,5);
+  return '<tr><td>'+esc(x.scopeType)+'</td><td>'+esc(target)+'</td><td>'+esc(period)+'</td><td>'+esc(time)+'</td><td>'+esc(x.reason||"—")+'</td><td>'+(x.active?'<span class="badge">Active</span>':'<span class="badge">Inactive</span>')+'</td><td><button class="btn btn-outline btn-small" onclick="setUnavailabilityStatus(\''+esc(x.id)+'\','+(!x.active)+')">'+(x.active?"Deactivate":"Activate")+'</button></td></tr>';
+ }).join("");
+ document.getElementById("unavailabilityEmpty").classList.toggle("hidden",rows.length>0);
+}
+
+
+function resetUnavailabilityForm(){
+ document.getElementById("unavailabilityForm").reset();
+ document.getElementById("unavailabilityConflicts").innerHTML="";
+ document.getElementById("unavailabilityConflicts").classList.add("hidden");
+ const alert=document.getElementById("unavailabilityAlert");
+ alert.style.display="none";
+ initializeUnavailabilityForm();
+}
+function renderUnavailabilityConflicts(conflicts){
+ const container=document.getElementById("unavailabilityConflicts");
+ if(!conflicts?.length){container.innerHTML="";container.classList.add("hidden");return;}
+ container.innerHTML='<h3>Existing appointments — resolve before saving</h3><div class="table-wrap"><table><thead><tr><th>Appointment</th><th>Patient</th><th>Date</th><th>Time</th><th>Department</th><th>Doctor</th><th>Status</th></tr></thead><tbody>'+
+ conflicts.map(x=>'<tr><td>'+esc(x.appointmentNumber||"—")+'</td><td>'+esc(x.patientName||"—")+'<br>'+esc(x.mrn||"")+'</td><td>'+esc(x.appointmentDate||"")+'</td><td>'+esc(String(x.appointmentTime||"").slice(0,5))+'</td><td>'+esc(x.department||"—")+'</td><td>'+esc(x.doctor||"—")+'</td><td>'+esc(x.status||"—")+'</td></tr>').join("")+
+ '</tbody></table></div>';
+ container.classList.remove("hidden");
+}
+document.getElementById("unavailabilityForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ const button=document.getElementById("saveUnavailabilityButton");
+ const scope=document.getElementById("unavailabilityScope").value;
+ const fullDay=document.getElementById("unavailabilityFullDay").value==="true";
+ const startDate=document.getElementById("unavailabilityStartDate").value;
+ const endDate=document.getElementById("unavailabilityEndDate").value;
+ const startTime=document.getElementById("unavailabilityStartTime").value;
+ const endTime=document.getElementById("unavailabilityEndTime").value;
+ if(scope==="DEPARTMENT"&&!document.getElementById("unavailabilityDepartment").value){masterAlert("unavailabilityAlert","error","Please select a department.");return;}
+ if(scope==="DOCTOR"&&!document.getElementById("unavailabilityDoctor").value){masterAlert("unavailabilityAlert","error","Please select a doctor.");return;}
+ if(!startDate||!endDate||endDate<startDate){masterAlert("unavailabilityAlert","error","Please enter a valid date range.");return;}
+ if(!fullDay&&(!startTime||!endTime||endTime<=startTime)){masterAlert("unavailabilityAlert","error","Please enter a valid partial-day time range.");return;}
+ const payload={
+  scopeType:scope,
+  departmentId:scope==="DEPARTMENT"?document.getElementById("unavailabilityDepartment").value:null,
+  doctorId:scope==="DOCTOR"?document.getElementById("unavailabilityDoctor").value:null,
+  startDate,endDate,fullDay,
+  startTime:fullDay?null:startTime,
+  endTime:fullDay?null:endTime,
+  reason:document.getElementById("unavailabilityReason").value.trim()||null
+ };
+ button.disabled=true;
+ document.getElementById("unavailabilityConflicts").classList.add("hidden");
+ try{
+  const result=await unavailabilityApiRequest("",{method:"POST",body:JSON.stringify(payload)});
+  if(result.saved===false){
+   masterAlert("unavailabilityAlert","error",result.message||"Existing appointments conflict with this block. No block was saved.");
+   renderUnavailabilityConflicts(result.conflicts||[]);
+   return;
+  }
+  masterAlert("unavailabilityAlert","success",result.message||"Unavailability saved successfully.");
+  this.reset();
+  initializeUnavailabilityForm();
+  await loadUnavailability();
+ }catch(error){
+  masterAlert("unavailabilityAlert","error",error.message);
+ }finally{
+  button.disabled=false;
+ }
+});
+async function setUnavailabilityStatus(id,active){
+ try{
+  const result=await unavailabilityApiRequest("/"+encodeURIComponent(id)+"/status",{method:"PATCH",body:JSON.stringify({active})});
+  masterAlert("unavailabilityAlert","success",result.message||"Unavailability status updated.");
+  await loadUnavailability();
+ }catch(error){
+  masterAlert("unavailabilityAlert","error",error.message);
+ }
+}
+
 async function loadDepartmentMaster(){try{departmentMasterCache=await masterApiRequest("/departments");renderDepartmentMaster();const select=document.getElementById("masterEmployeeDepartment");if(select){const current=select.value;select.innerHTML='<option value="">-- Select Department --</option>'+departmentMasterCache.filter(d=>d.active).map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");if(departmentMasterCache.some(d=>d.id===current&&d.active))select.value=current;}}catch(error){masterAlert("departmentMasterAlert","error",error.message);}}
 function renderDepartmentMaster(){const q=(document.getElementById("departmentMasterSearch")?.value||"").toLowerCase();const rows=departmentMasterCache.filter(d=>[d.code,d.name].join(" ").toLowerCase().includes(q));document.getElementById("departmentMasterRows").innerHTML=rows.map(d=>'<tr><td>'+esc(d.code)+'</td><td><strong>'+esc(d.name)+'</strong></td><td>'+(d.active?'<span class="badge">Active</span>':'Inactive')+'</td><td><button class="btn btn-outline btn-small" onclick="setDepartmentMasterStatus(\''+esc(d.id)+'\','+(!d.active)+')">'+(d.active?'Deactivate':'Activate')+'</button></td></tr>').join("");document.getElementById("departmentMasterEmpty").classList.toggle("hidden",rows.length>0);}
 async function setDepartmentMasterStatus(id,active){try{await masterApiRequest("/departments/"+encodeURIComponent(id)+"/status",{method:"PATCH",body:JSON.stringify({active})});masterAlert("departmentMasterAlert","success","Department status updated.");await loadDepartmentMaster();}catch(error){masterAlert("departmentMasterAlert","error",error.message);}}
@@ -1184,7 +1335,7 @@ document.getElementById("serviceMasterForm").addEventListener("submit",async fun
  catch(error){masterAlert("serviceMasterAlert","error",error.message);}finally{b.disabled=false;}
 });
 
-function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}if(view!=="home"&&typeof setSidebarCollapsed==="function")setSidebarCollapsed(false);["home","moduleLanding","dashboard","register","patients","details","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars","doctorschedule","users","departments","employees","services","pharmacy","medicationMaster"].forEach(v=>{const el=document.getElementById(v+"View");if(el)el.classList.toggle("hidden",v!==view);});document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));document.querySelectorAll(".nav-module-group").forEach(group=>{const active=!!group.querySelector('.nav-btn[data-view="'+view+'"]');group.classList.toggle("module-context-hidden",view==="home"||view==="audit"?true:!active);group.classList.toggle("expanded",active);});document.querySelectorAll(".nav-group-toggle").forEach(b=>b.classList.remove("active"));const activeGroup=document.querySelector(".nav-module-group.expanded .nav-btn.active");activeGroup?.closest(".nav-module-group")?.querySelector(".nav-group-toggle")?.classList.add("active");if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")loadDashboard();if(view==="patients")renderPatients();if(view==="opmanagement")renderOPManagement();if(view==="opbilling"&&window.loadOpBilling)window.loadOpBilling();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="departments")loadDepartmentMaster();if(view==="employees")loadEmployeeMaster();if(view==="services")loadServiceMaster();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(view==="medicationMaster"){loadMedicationMaster();}if(view==="pharmacy"){if(window.resetPharmacyDispensingSession)window.resetPharmacyDispensingSession();renderPharmacyMedicines();renderPharmacyHistory();}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
+function showView(view){const allowed=MEDAXIS_ROLE_VIEWS[medaxisCurrentRole]||["home"];if(!allowed.includes(view)){alert("Your assigned role does not have access to this module.");return;}if(view!=="home"&&typeof setSidebarCollapsed==="function")setSidebarCollapsed(false);["home","moduleLanding","dashboard","register","patients","details","opmanagement","opbilling","appointments","doctorworkbench","audit","circulars","doctorschedule","users","departments","employees","services","unavailability","pharmacy","medicationMaster"].forEach(v=>{const el=document.getElementById(v+"View");if(el)el.classList.toggle("hidden",v!==view);});document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));document.querySelectorAll(".nav-module-group").forEach(group=>{const active=!!group.querySelector('.nav-btn[data-view="'+view+'"]');group.classList.toggle("module-context-hidden",view==="home"||view==="audit"?true:!active);group.classList.toggle("expanded",active);});document.querySelectorAll(".nav-group-toggle").forEach(b=>b.classList.remove("active"));const activeGroup=document.querySelector(".nav-module-group.expanded .nav-btn.active");activeGroup?.closest(".nav-module-group")?.querySelector(".nav-group-toggle")?.classList.add("active");if(view==="home"){const date=document.getElementById("homeDate");if(date)date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadCirculars();}if(view==="dashboard")loadDashboard();if(view==="patients")renderPatients();if(view==="opmanagement")renderOPManagement();if(view==="opbilling"&&window.loadOpBilling)window.loadOpBilling();if(view==="appointments")renderAppointments();if(view==="doctorworkbench")loadDoctorWorkbench();if(view==="audit")loadAuditLogs();if(view==="circulars")loadCirculars();if(view==="doctorschedule")loadDoctorSchedules();if(view==="unavailability")loadUnavailability();if(view==="departments")loadDepartmentMaster();if(view==="employees")loadEmployeeMaster();if(view==="services")loadServiceMaster();if(view==="users"){document.getElementById("javaAdminEmail").value=window.medaxisCurrentUser?.email||"";if(medaxisAdminToken){document.getElementById("javaAdminLoginPanel").classList.add("hidden");document.getElementById("javaStaffManagement").classList.remove("hidden");loadMedAxisStaff();}}if(view==="medicationMaster"){loadMedicationMaster();}if(view==="pharmacy"){if(window.resetPharmacyDispensingSession)window.resetPharmacyDispensingSession();renderPharmacyMedicines();renderPharmacyHistory();}if(window.medaxisAuditLog)window.medaxisAuditLog("PAGE_VIEW",view,"Opened "+view+" module");window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll("button.nav-btn[data-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const sidebarToggle=document.getElementById("sidebarToggle"),mainLayout=document.querySelector(".layout");
 function setSidebarCollapsed(collapsed){
